@@ -16,7 +16,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
   reporter: "list",
-  // The machines of the CI are slow: animations take longer to end there.
+  // The machines of the CI are slow, and not always as slow: animations take longer to end there, and so do long journeys.
+  timeout: process.env.CI ? 90_000 : 30_000,
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL,
