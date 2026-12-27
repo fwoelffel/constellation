@@ -1,0 +1,62 @@
+# Contributing
+
+For people and coding agents alike. `CLAUDE.md` imports this file; it also holds the architecture, the commands and the decisions.
+
+## Before you start
+- **A feature**: read `PRODUCT.md` first. Constellation is a personal tool, and "Lasting limits" lists what it will not do. From outside, open an issue before writing code.
+- **Anything visible**: read `DESIGN.md` first, and use the vocabulary of `PRODUCT.md` (star, galaxy, notebook…) in the interface and in the code.
+
+## Branches
+- Trunk-based: short branches from `main`, named `<type>/<topic>` with the types below, such as `feat/due-dates`.
+- The history is linear: rebase on `main`, then fast-forward. Outside contributions go through a pull request.
+
+## Commits
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<scope>): <subject>`
+
+| Type | For |
+| --- | --- |
+| `feat` | something new for the person using the app or hosting it |
+| `fix` | a bug they could meet |
+| `perf` | same behaviour, faster or lighter |
+| `refactor` | same behaviour, other code |
+| `test` | tests only |
+| `docs` | documentation only |
+| `build` | dependencies, Vite, Docker image |
+| `ci` | GitHub workflows |
+| `chore` | the rest |
+
+- **Scope**: the layer, when the change sits in one: `domain`, `application`, `adapters`, `ui`, `server`. Otherwise none.
+- **Subject**: in English, imperative, lower case, no full stop, 72 characters at most for the whole line. It says what changes for the user or the reader, not which files moved.
+- **Body**: optional, a line or two on why. Leave out what the diff or the README already says.
+- **Trailers**: only `BREAKING CHANGE:` and issue references. Tools and agents do not sign.
+- **Breaking** (`!` after the type or scope, and a `BREAKING CHANGE:` line saying what to do): a saved or exported sky no longer opens, a URL parameter changes meaning, or a host has to change their setup.
+- **One commit, one change**, which passes `./scripts/check.sh` on its own. A refactoring that prepares a feature is its own commit, before it.
+
+```text
+feat(ui): let the sky be paused
+fix(server): refuse a sky larger than the limit
+build: update Vite to 8.5
+feat(adapters)!: keep one file per galaxy
+```
+
+## Code
+- **Everything is in English**: code, interface, documents, commit messages.
+- **Rules of goals and links live in `src/domain/`**, as pure functions that return a `Result`. The interface shows the refusal; it does not decide it.
+- **Skies already saved must keep opening.** A new field is optional, `parseSky` checks it, and a test opens a sky without it.
+- **Sentences built from data** go in `src/ui/wording.ts`.
+- **Accessibility is part of the change**: keyboard, visible focus, a name for screen readers, "Reduce motion", and no state given by colour alone.
+- **Dependencies**: the latest versions of Node (`.nvmrc`, `engines`, Docker, CI) and of every package. An exception goes in "Decisions" of `CLAUDE.md` with its reason, and is lifted as soon as possible. Dependabot proposes the updates, except `.nvmrc` and `engines`: change them by hand along with the Docker image. The server has no dependency, and the app only React: adding one is a decision to note there too.
+- **No secrets** in the code, the tests or the demo sky.
+
+## Tests
+- A fix starts with a test that fails without it.
+- **Unit tests** sit next to the file (`goal.test.ts`) and cover the logic. **Playwright tests** (`e2e/*.e2e.ts`) cover what only a browser shows: focus, layout, storage, gestures. Reuse `e2e/helpers.ts`.
+- In Playwright, wait for a state, not for a fixed time: CI is much slower than your computer. A fixed pause is only for the gesture itself (a finger held still, an animation interrupted) or to show that nothing moves. Find elements by role and name.
+- Locally, Playwright reuses whatever already runs on port 4310, even the app of another worktree. `CI=1` makes it start its own, or fail if the port is taken.
+- For layout, focus or touch, also run `ENGINES="chromium firefox webkit" ./scripts/e2e.sh`: Safari and Firefox have broken there before.
+
+## Before you merge
+1. `E2E=1 ./scripts/check.sh` exits with 0. A change to documents only can leave out `E2E=1`.
+2. Every document the change makes wrong is updated in the same commit: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CLAUDE.md`.
+3. If the interface no longer looks like the pictures of the README, retake them from `docs/demo-sky.json`: 1440 × 860 at double density, with the clock set to 15 May 2027.
+4. What was not checked is said in the pull request, or to the person who asked for the change.

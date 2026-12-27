@@ -1,0 +1,38 @@
+# Constellation
+
+A starry sky where every star is a goal, which lights up once it is achieved. A personal tool first. What the product is and is not: `PRODUCT.md`. How it looks: `DESIGN.md`.
+
+## Stack
+Vite, React, TypeScript, Vitest, Playwright. No account, no environment variable. Two modes, chosen at build time:
+- **browser** (default): front end only, the sky stays in the browser;
+- **server** (`--mode server`, Docker image): a small Node server without dependencies keeps the sky in `sky.json`.
+
+## Architecture
+Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
+- `src/domain/` — goals, links, rules of the graph and progress. No framework.
+- `src/application/` — use cases and ports.
+- `src/adapters/` — implementations of the ports (memory, localStorage, server).
+- `src/ui/` — React components; does not know the adapters.
+- `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
+- `src/main.tsx` — assembly.
+
+## URL parameters
+- `?sky=<path or URL>`: shows that JSON file (the one of the "Export" button) without touching the sky of the browser. Another site must allow it to be read (CORS).
+- `?readonly=true`: read only. The padlock of the bar turns it on or off.
+
+## Commands
+- `./scripts/check.sh` — quality gate
+- `E2E=1 ./scripts/check.sh` — adds the Playwright tests (`scripts/e2e.sh`), as in CI
+- `npm run dev`; in server mode, `npm run dev:server` (sky in `data/`)
+- `npm run build` — the browser mode, which the CI publishes from `main` to https://constellation.fwoelffel.me (GitHub Pages)
+- `npm run build:server` — app and server, as in the `Dockerfile`
+
+## Contributing
+Commit format, branches, code, tests and what to check before merging:
+
+@CONTRIBUTING.md
+
+## Decisions
+- 2026-12-26 · Vite rather than Next.js: the app needs no server.
+- 2026-12-27 · Optional personal server, still without Next.js: it only keeps one file.
+- 2026-12-27 · Oxlint rather than ESLint: typescript-eslint does not support TypeScript 7.

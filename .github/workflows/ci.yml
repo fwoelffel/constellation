@@ -1,0 +1,29 @@
+name: ci
+on: [pull_request, push]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: E2E=1 ./scripts/check.sh
+      - run: docker build .
+      # The demo: the browser mode, with a sky to look at (?sky=demo-sky.json).
+      - run: npm run build && cp docs/demo-sky.json dist/
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+  publish:
+    needs: check
+    # GitHub Pages needs a public repository.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: publish

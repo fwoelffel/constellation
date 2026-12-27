@@ -1,0 +1,75 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+One person, for their own goals. It is a personal tool first.
+
+They open it at the big moments: mostly at the start of the year to set their goals, then from time to time to see where they are. It is not a daily to-do list.
+
+## Product Purpose
+
+Set goals, for example those of the year, and see at a glance how they connect and move forward. Every goal is a star, which lights up once it is achieved.
+
+**Success:** a year later, they still open it. They come back because they enjoy it, and their goals were not forgotten in February.
+
+## Positioning
+
+The goals form a sky, not a list. A sub-goal can serve several goals at once, and progress climbs from link to link without anything to enter. The competition has not been studied: no comparison may be claimed.
+
+## Operating Context
+
+- One long session to set and link goals, then short visits, sometimes several weeks apart.
+- On a computer, in a browser. A phone is used occasionally.
+- The app can be open in several tabs, which stay in step.
+
+## Capabilities and Constraints
+
+**What the app does**
+- Create, edit, link, check and delete goals, from the sky or from their card.
+- Place the stars automatically, and tidy the sky on request.
+- Group goals in galaxies; a goal can be in several.
+- Bring out due dates that have passed or are less than 30 days away, in the sky and in the notebook.
+
+**Lasting limits**
+- No reminders or notifications: the app never nags, its user comes to it.
+- Done or not done: no percentage to enter, no target figure, no notes.
+- Computers first: a phone must remain usable, but the experience is designed for a large screen.
+
+**Current state, not final**
+- No account. The goals stay in the browser or, chosen at installation, in a file on one's own server.
+- The interface is in English only.
+
+**Vocabulary**
+- **Star**: a goal. **Main star**: without a parent. **Parent star**: with at least one sub-goal.
+- **Constellation**: all the goals linked together. **Galaxy**: a named group of goals, linked or not.
+- **Notebook**: the list of what is overdue, due soon or to do next.
+- **Free** or **synced**: a parent goal is checked on its own, or only with its sub-goals.
+
+## Brand Commitments
+
+- **Name:** "Constellation", a working name.
+- **Voice:** speaks to "you", in short sentences. A refusal says what is wrong and a deletion says what is kept.
+
+## Evidence on Hand
+
+No testimonial, usage figure, customer or outside signal: do not make any up.
+
+## Product Principles
+
+1. **You find your way back after weeks.** The state of the sky can be understood without remembering the last visit.
+2. **A pleasure, never a debt.** You come back because it is pleasant, not because the app asks for it.
+3. **See before managing.** Links and progress are read at a glance; there is as little to enter as possible.
+4. **Nothing is lost in silence.** A refused entry stays in its field, a deletion is confirmed, and a save that fails is reported.
+
+## Accessibility & Inclusion
+
+- Everything can be done with the keyboard, with a focus that is always visible.
+- The state of a star is never given by colour alone.
+- "Reduce motion" removes all movement; a button can also pause the sky.
+- Refusals are tied to their field for screen readers. It has not been tried with a real screen reader yet.

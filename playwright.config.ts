@@ -1,0 +1,42 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { defineConfig } from "@playwright/test";
+
+const baseURL = "http://127.0.0.1:4310";
+const serverURL = "http://127.0.0.1:4311";
+// ENGINES="firefox webkit" (Safari's engine) runs the same tests elsewhere.
+const engines = (process.env.ENGINES ?? "chromium").split(" ") as "chromium"[];
+// The sky of the server mode: never data/. The workers get it from here too.
+process.env.SKY_FOLDER ??= mkdtempSync(join(tmpdir(), "constellation-"));
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "**/*.e2e.ts",
+  forbidOnly: !!process.env.CI,
+  fullyParallel: true,
+  reporter: "list",
+  use: {
+    baseURL,
+    locale: "en-GB",
+    timezoneId: "Europe/Paris",
+    viewport: { width: 1280, height: 800 },
+  },
+  projects: [
+    ...engines.map((name) => ({ name, testIgnore: "**/e2e/server/**", use: { browserName: name } })),
+    // One worker: these tests share the file of one server.
+    { name: "server", testDir: "e2e/server", workers: 1, use: { browserName: engines[0]!, baseURL: serverURL } },
+  ],
+  webServer: [
+    {
+      command: "npm run dev -- --host 127.0.0.1 --port 4310 --strictPort",
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npm run build:server && node dist-server/main.js "${process.env.SKY_FOLDER}" 4311`,
+      url: serverURL,
+      reuseExistingServer: false,
+    },
+  ],
+});
