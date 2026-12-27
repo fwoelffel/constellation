@@ -21,6 +21,7 @@ import { GalaxyPicker, type Picker } from "./GalaxyPicker";
 import { GoalFields, readGoalFields, StoredInput } from "./GoalFields";
 import { Icon } from "./Icon";
 import { starElement } from "./Star";
+import { isTouch } from "./touch";
 import { errorText, longDate, plannedText, progressText, removalQuestion, TYPES } from "./wording";
 
 type Props = {
@@ -199,7 +200,8 @@ export function GoalCard(props: Props) {
     flushSync(() => void session.editGoal(goal.id, { due: null }));
     // Removing means removing, whatever was typed in the field.
     field.value = "";
-    field.focus();
+    // On a phone, a date field with the focus opens its calendar.
+    (isTouch() ? form.current!.closest(".card")!.querySelector("h2")! : field).focus();
   }
 
   // Same for the row of a removed parent.
@@ -216,7 +218,7 @@ export function GoalCard(props: Props) {
   return (
     <Card label={`Goal “${goal.title}”`} heading="Goal" onClose={() => flush() && onClose()}>
       <form ref={form} onInput={() => setError(null)} onBlur={saveOnBlur} onKeyDown={onFieldKey} noValidate>
-        <GoalFields title={goal.title} due={goal.due} autoFocus={!startWithChild} error={error} />
+        <GoalFields title={goal.title} due={goal.due} autoFocus={!startWithChild && !isTouch()} error={error} />
         {/* Always takes its room, or saving a date would move what is being clicked. */}
         <button type="button" className="remove-due" hidden={!goal.due} onClick={removeDue}>
           <Icon name="noDate" />

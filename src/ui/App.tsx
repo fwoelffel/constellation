@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import type { PauseStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SessionError, SkySession } from "@/application/sky-session";
@@ -16,6 +16,7 @@ import { Notebook } from "./Notebook";
 import { Voyage } from "./Voyage";
 import { Sky } from "./Sky";
 import { starElement } from "./Star";
+import { isTouch } from "./touch";
 import { bulkText, droppedText, linkErrorText, offlineText } from "./wording";
 import "./styles.css";
 
@@ -223,6 +224,15 @@ export function App({ session, pauseStore, file, isShared }: Props) {
   useEffect(() => {
     if (isFrozen) document.querySelector<HTMLElement>(".panel :focus")?.blur();
   }, [isFrozen]);
+
+  // A field would raise the keyboard of a phone over a card that is only being read: its heading gets the focus.
+  // Before the effects of the card, which look for a lost focus.
+  useLayoutEffect(() => {
+    const panel = document.querySelector(".panel");
+    if (!isTouch() || (openId === null && open?.kind !== "galaxies") || !panel || panel.contains(document.activeElement)) return;
+    panel.querySelector("h2")!.focus({ preventScroll: true });
+    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView(); // when the whole page scrolls
+  }, [openId, open?.kind]);
 
   // Safari and Firefox leave the field of a new card half out of a low window.
   useEffect(() => {

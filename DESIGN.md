@@ -215,6 +215,8 @@ The rhythm is tight: 8px between related elements, 12px between the fields of a 
 
 **The Whole Sky First Rule.** On touch screens, the sky opens on all its stars and stays framed when the room changes, until the hand moves it. A finger pulls a star by its light alone: anywhere else, it moves the sky.
 
+**The Quiet Keyboard Rule.** On touch screens, opening something to read it puts the focus on its heading, not in a field: the keyboard would hide it. Only what starts by typing, such as a new goal, opens it.
+
 ## Elevation & Depth
 
 Depth comes from tones first: the sky at the back, the panel a little lighter, the fields and lists sunk into it. Shadows are short and kept for what can be handled.
@@ -257,7 +259,7 @@ Due dates, beside the star.
 - **Overdue:** a solid `coral` tag, pointed on the left, with dark text. The shape changes with the colour, which is therefore never alone in saying it.
 
 ### Cards / Containers
-- **Card:** it fills the panel, without a frame or shadow of its own. Title and "Close" button at the top.
+- **Card:** it fills the panel, without a frame or shadow of its own. Title and "Close" button at the top, where they stay on touch screens while the card scrolls.
 - **List:** `list` background, 1px border, 8px corners, rows of at least 42px (46px on touch screens). A hairline separates the rows; a warm glow comes from the left when a row is done.
 - **Sub-goals:** a vertical line links their boxes, like the links of the sky, and takes the light of the checked ones.
 - **Separator:** a hairline ending in two dots, like two linked stars.

@@ -7,6 +7,7 @@ import { Card } from "./Card";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { faulty, Refusal } from "./Refusal";
+import { isTouch } from "./touch";
 import { countText } from "./wording";
 
 type Props = {
@@ -81,7 +82,7 @@ export function GalaxiesCard({ session, isFrozen, galaxies, sky, onClose }: Prop
           ))}
         </ul>
         <form className="add-field" onSubmit={add} noValidate>
-          <AddField label="New galaxy" errorId="galaxy-error" ref={field} autoFocus {...fault()} />
+          <AddField label="New galaxy" errorId="galaxy-error" ref={field} autoFocus={!isTouch()} {...fault()} />
         </form>
         {/* Last, so that it moves nothing when it appears. */}
         <Refusal id="galaxy-error" error={refused?.error} />

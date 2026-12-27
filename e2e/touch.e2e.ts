@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, card, create, goal, open, seedRaw, star } from "./helpers";
+import { button, card, create, goal, open, seedRaw, star, titleField } from "./helpers";
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Playwright gives Firefox no coarse pointer");
@@ -113,10 +113,33 @@ test("leaves the end of a card within reach under a notice, in a low window", as
   await button(page, "Zoom in").tap({ timeout: 3_000 });
 });
 
+test("does not bring the calendar back once the due date is removed", async ({ page }) => {
+  await open(page, [goal("a", "Seedlings", 440, 400, { due: "2027-02-01" })]);
+  await star(page, "Seedlings").tap();
+  await button(page, "Remove the due date").tap();
+  await expect(card(page, "Seedlings").getByRole("heading", { name: "Goal", exact: true })).toBeFocused();
+  await expect(page.locator('input[name="due"]')).toHaveValue("");
+});
+
 test("keeps the first goal in view once its card is closed", async ({ page }) => {
   await open(page);
   await create(page, "Orchard");
   await expect(star(page, "Orchard").locator(".glyph")).toBeInViewport({ ratio: 1 });
+});
+
+test("opens a card at its top, without the keyboard, and keeps Close at hand", async ({ page }) => {
+  await open(page, orchard());
+  await star(page, "Orchard").tap();
+  await expect(card(page, "Orchard").getByRole("heading", { name: "Goal", exact: true })).toBeFocused();
+  await expect(titleField(page)).toBeInViewport({ ratio: 1 });
+  await button(page, "Delete").scrollIntoViewIfNeeded();
+  await expect(titleField(page)).not.toBeInViewport();
+  const close = card(page, "Orchard").getByRole("button", { name: "Close" });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.tap();
+  await expect(card(page, "Orchard")).toBeHidden();
+  await button(page, "New goal").tap();
+  await expect(titleField(page)).toBeFocused();
 });
 
 test("puts the panel beside the sky on a phone held sideways", async ({ page }) => {

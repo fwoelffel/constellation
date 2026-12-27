@@ -523,6 +523,7 @@ input[type="checkbox"]:checked {
   }
 
   .panel {
+    overflow: clip; /* it does not scroll by itself: the header of a card would stick to it */
     max-height: none;
   }
 }
@@ -1216,6 +1217,7 @@ input[type="checkbox"]:checked {
   color: #e6edff;
   font-size: 15px;
   font-weight: 600;
+  outline: none; /* it gets the focus on a touch screen, but nothing can be done with it */
 }
 
 .close {
@@ -2195,6 +2197,21 @@ dialog[open]::backdrop {
   /* The name of a star that comes into view, above the zoom keys. */
   .sky-scroll {
     scroll-padding: 8px 8px 70px;
+  }
+
+  /* Close stays at hand, whatever the length of the card. */
+  :root,
+  .panel {
+    scroll-padding-top: 58px;
+  }
+
+  .card > header {
+    position: sticky;
+    z-index: 2; /* above the boxes to tick */
+    top: 0;
+    margin: -14px -18px 0;
+    padding: 7px 18px;
+    background: #141d3e;
   }
 
   /* Safari gives its own height to its own lists. */
