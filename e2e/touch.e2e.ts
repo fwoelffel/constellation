@@ -4,6 +4,12 @@ import { button, card, goal, open, seedRaw, star } from "./helpers";
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Playwright gives Firefox no coarse pointer");
 
+
+const orchard = () => [
+  goal("p", "Orchard", 640, 200),
+  goal("a", "Seedlings", 440, 400, { parentIds: ["p"] }),
+  goal("b", "Watering", 840, 400, { parentIds: ["p"] }),
+];
 test("gives fingers 44 px to aim at, and fields that do not zoom the page", async ({ page }) => {
   await seedRaw(page, JSON.stringify({
     version: 1,
@@ -48,4 +54,21 @@ test("gives fingers 44 px to aim at, and fields that do not zoom the page", asyn
   await button(page, "Galaxies").tap();
   await expect(page.getByRole("region", { name: "Galaxies" })).toBeVisible();
   expect(await small()).toEqual([]);
+});
+
+test("leaves the end of a card within reach under a notice, in a low window", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 300 });
+  await open(page, orchard());
+  await button(page, "More").tap();
+  await button(page, "Tidy the sky").tap();
+  await expect(button(page, "Put it back")).toBeInViewport({ ratio: 1 });
+  await button(page, "Zoom in").tap({ timeout: 3_000 });
+});
+
+test("puts the panel beside the sky on a phone held sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await open(page, orchard());
+  const [night, panel] = [(await page.locator(".night").boundingBox())!, (await page.locator(".panel").boundingBox())!];
+  expect(panel.x).toBeGreaterThanOrEqual(night.x + night.width - 1);
+  expect(night.height).toBeGreaterThan(240);
 });
