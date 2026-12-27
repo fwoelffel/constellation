@@ -187,7 +187,7 @@ The signals, kept for time and danger.
 
 ### Hierarchy
 - **Tally** (600, 22px): the number of goals done, at the top of the notebook. The only large figure.
-- **Brand** (600, 15px, 0.08em; 0.04em on a phone): the name "Constellation" in the bar.
+- **Brand** (600, 15px, 0.08em; 0.04em on a narrow screen): the name "Constellation" in the bar. On a phone held upright, only screen readers get it.
 - **Title** (600, 15px): the title of a card.
 - **Body** (400, 14px): regular text, fields, keys, choices. This is the base, `1rem`.
 - **Label** (400, 13px): secondary text (`--small`), in `text-muted`: labels, section headings, notes. The rows of a list have the same size, in `text`.
@@ -205,7 +205,8 @@ A top bar of at least 56px, then the sky, which takes all the rest. One card at 
 The rhythm is tight: 8px between related elements, 12px between the fields of a form, 14px before a block, 18px before a section. A card has a margin of 14px at the top, 18px on the sides and 24px at the bottom.
 
 - **1180px and below:** the messages go under the buttons of the bar.
-- **760px and below:** the panel goes under the sky and takes at most 55% of the height. The buttons of the bar keep only their icon, except "New goal".
+- **760px and below:** the panel goes under the sky and takes at most 55% of the height. The buttons of the bar keep only their icon, except "New goal". Those that are not needed every time fold into a "More" menu, where their names are written.
+- **520px and below:** the bar loses the name of the app, and fits on one row.
 - **Low window** (340px high and below, or 600px on a narrow screen): the page scrolls. On a narrow screen, the sky keeps at least 140px.
 
 ### Named Rules
@@ -239,7 +240,7 @@ Icons are drawn on a 16px grid, with a single 1.5px line with round ends, unfill
 ### Buttons
 Backlit keys: unlit at rest, they light up when pointed at.
 - **Shape:** 6px corners, `edge` border, gradient from `key-top` to `key-bottom`, padding of 7px 13px 11px. The thicker bottom holds the lamp.
-- **Lamp:** a 5px `beam` dot. On hover and focus, it opens into two linked stars over almost the whole width.
+- **Lamp:** a 5px `beam` dot. On hover and focus, it opens into two linked stars over almost the whole width, and stays so while its menu is open.
 - **Hover / Focus:** the edge lightens towards `beam` and the text becomes `text-bright`, in 180ms (`--quick`). The keyboard adds a 2px `focus` outline, 2px away.
 - **Active:** the key goes down by 1px.
 - **Disabled:** 0.45 opacity, lamp closed.

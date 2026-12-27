@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import type { PauseStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SessionError, SkySession } from "@/application/sky-session";
@@ -54,6 +54,7 @@ export function App({ session, pauseStore, file, isShared }: Props) {
   const galaxiesButton = useRef<HTMLButtonElement>(null);
   const newButton = useRef<HTMLButtonElement>(null);
   const tidyButton = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const unreadable = storage === "unreadable";
   const isOffline = storage === "offline";
   const readOnly = isLocked || isOffline;
@@ -96,13 +97,16 @@ export function App({ session, pauseStore, file, isShared }: Props) {
   /** Saves what is being typed. False if it was refused: the card stays, with the reason. */
   const leave = () => editor.current?.flush() ?? true;
 
+  /** A button of the bar, or the menu that holds it on a phone. */
+  const shown = (button: RefObject<HTMLButtonElement | null>) => (button.current?.checkVisibility() ? button : moreButton);
+
   function createNew() {
     if (leave()) setOpen({ kind: "new", draft: open?.kind === "new" ? open.draft + 1 : 0 });
   }
   const refused = open?.kind === "link" ? open.refused : undefined;
 
   function close(focusId: GoalId | null = goalId) {
-    const opener = open?.kind === "galaxies" ? galaxiesButton : newButton;
+    const opener = open?.kind === "galaxies" ? shown(galaxiesButton) : newButton;
     flushSync(() => setOpen(null));
     const target = focusId === null ? null : starElement(focusId);
     (target ?? opener.current)?.focus({ preventScroll: openId !== null }); // the camera goes back to what was in view
@@ -133,7 +137,7 @@ export function App({ session, pauseStore, file, isShared }: Props) {
 
   function undoTidy() {
     session.undoTidy();
-    tidyButton.current?.focus();
+    shown(tidyButton).current?.focus();
   }
 
   function undoBulk() {
@@ -233,12 +237,35 @@ export function App({ session, pauseStore, file, isShared }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      // An open dialog takes Escape for itself.
-      if (event.key === "Escape" && !isFrozen && !document.querySelector("dialog[open]")) close();
+      // An open dialog or menu takes Escape for itself.
+      if (event.key === "Escape" && !isFrozen && !document.querySelector("dialog[open], :popover-open")) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // Turned on its side, a phone has room for the buttons of the menu in the bar.
+  useEffect(() => {
+    const isNarrow = matchMedia("(max-width: 760px)");
+    const fold = () => document.getElementById("tools")!.hidePopover();
+    isNarrow.addEventListener("change", fold);
+    return () => isNarrow.removeEventListener("change", fold);
+  }, []);
+
+  const galaxiesKey = (className: string, ref?: RefObject<HTMLButtonElement | null>) =>
+    !readOnly && (
+      <button
+        ref={ref}
+        type="button"
+        className={className}
+        onClick={() => leave() && setOpen({ kind: "galaxies" })}
+        disabled={unreadable}
+        title="Galaxies"
+      >
+        <Icon name="galaxy" />
+        <span className="label">Galaxies</span>
+      </button>
+    );
 
   return (
     <>
@@ -254,18 +281,7 @@ export function App({ session, pauseStore, file, isShared }: Props) {
             ))}
           </select>
         )}
-        {!readOnly && (
-          <button
-            ref={galaxiesButton}
-            type="button"
-            onClick={() => leave() && setOpen({ kind: "galaxies" })}
-            disabled={unreadable}
-            title="Galaxies"
-          >
-            <Icon name="galaxy" />
-            <span className="label">Galaxies</span>
-          </button>
-        )}
+        {galaxiesKey("unfolded", galaxiesButton)}
         {/* Notices live in the top bar, where they cannot cover a star. */}
         <div className="notices">
           <p role="status">
@@ -306,31 +322,41 @@ export function App({ session, pauseStore, file, isShared }: Props) {
           </button>
         )}
         {!readOnly && (
-          <>
-            <button ref={newButton} type="button" className="primary" onClick={createNew} disabled={unreadable}>
-              <Icon name="newStar" />
-              New goal
-            </button>
+          <button ref={newButton} type="button" className="primary" onClick={createNew} disabled={unreadable}>
+            <Icon name="newStar" />
+            New goal
+          </button>
+        )}
+        {/* On a phone, a menu holds what is not needed every time. Elsewhere, its buttons are in the bar. */}
+        <button ref={moreButton} type="button" className="folded" popoverTarget="tools" aria-label="More">
+          <Icon name="more" />
+        </button>
+        <div id="tools" className="tools" popover="auto" onClick={(event) => event.currentTarget.hidePopover()}>
+          {galaxiesKey("folded")}
+          {!readOnly && (
             <button ref={tidyButton} type="button" onClick={tidy} disabled={scope.shown.length === 0} title="Tidy the sky">
               <Icon name="tidy" />
               <span className="label">Tidy the sky</span>
             </button>
-          </>
-        )}
-        {!readOnly && !isShared && (
-          <>
-            <button type="button" onClick={() => leave() && filePicker.current!.click()} aria-label="Import" title="Import">
-              <Icon name="import" />
-            </button>
-            <input ref={filePicker} type="file" accept=".json,application/json" hidden onChange={(e) => void readFile(e.currentTarget)} />
-          </>
-        )}
-        <button type="button" onClick={exportSky} disabled={unreadable || isUnknown} aria-label="Export" title="Export">
-          <Icon name="export" />
-        </button>
-        <button type="button" aria-label="Read only" title="Read only" aria-pressed={isLocked} onClick={toggleReadOnly}>
-          <Icon name={isLocked ? "locked" : "unlocked"} />
-        </button>
+          )}
+          {!readOnly && !isShared && (
+            <>
+              <button type="button" onClick={() => leave() && filePicker.current!.click()} aria-label="Import" title="Import">
+                <Icon name="import" />
+                <span className="folded">Import</span>
+              </button>
+              <input ref={filePicker} type="file" accept=".json,application/json" hidden onChange={(e) => void readFile(e.currentTarget)} />
+            </>
+          )}
+          <button type="button" onClick={exportSky} disabled={unreadable || isUnknown} aria-label="Export" title="Export">
+            <Icon name="export" />
+            <span className="folded">Export</span>
+          </button>
+          <button type="button" aria-label="Read only" title="Read only" aria-pressed={isLocked} onClick={toggleReadOnly}>
+            <Icon name={isLocked ? "locked" : "unlocked"} />
+            <span className="folded">Read only</span>
+          </button>
+        </div>
       </header>
       <div className="workspace">
         <main className={isPaused ? "night paused" : "night"}>

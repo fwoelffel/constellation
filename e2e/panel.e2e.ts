@@ -147,10 +147,30 @@ test("keeps the top bar short on a phone, and its buttons named", async ({ page 
   await page.setViewportSize({ width: 375, height: 812 });
   await seedRaw(page, JSON.stringify({ version: 1, goals: garden(), galaxies: [{ id: "g", name: "House" }] }));
   await open(page);
-  expect((await page.locator(".top-bar").boundingBox())!.height).toBeLessThanOrEqual(112);
-  await expect(button(page, "Galaxies")).toBeVisible();
-  await expect(button(page, "Tidy the sky")).toBeVisible();
   await expect(button(page, /^Notebook\s*1 overdue$/)).toBeVisible();
+  for (const width of [320, 375, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    expect((await page.locator(".top-bar").boundingBox())!.height).toBeLessThanOrEqual(64);
+  }
+  await expect(button(page, "Galaxies")).toBeHidden();
+  await star(page, "Piano").click();
+  await button(page, "More").click();
+  for (const name of ["Galaxies", "Tidy the sky", "Import", "Export", "Read only"]) await expect(button(page, name)).toBeVisible();
+  // Escape closes the menu alone, and the focus finds its way back from what the menu opened.
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Galaxies")).toBeHidden();
+  await expect(card(page, "Piano")).toBeVisible();
+  // Nor does it stay open over a bar that has room for its buttons again.
+  await button(page, "More").click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator("#tools:popover-open")).toHaveCount(0);
+  await expect(button(page, "Export")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await button(page, "More").click();
+  await button(page, "Galaxies").click();
+  await expect(button(page, "Export")).toBeHidden();
+  await page.getByRole("region", { name: "Galaxies" }).getByRole("button", { name: "Close" }).click();
+  await expect(button(page, "More")).toBeFocused();
 });
 
 test("ties a refusal to its field, and goes there", async ({ page }) => {

@@ -126,7 +126,7 @@ button:not(:where(.star, .name, .close, .zoom *)) {
       color: var(--text-bright);
     }
 
-    &:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], .primary)::after {
+    &:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], .primary, :has(+ :popover-open))::after {
       width: calc(100% - 18px);
       opacity: 1;
       filter: drop-shadow(0 0 3px var(--beam));
@@ -330,10 +330,42 @@ input[type="checkbox"]:checked {
     padding: 8px;
   }
 
+  .top-bar select {
+    flex: 1 1 100px;
+    min-width: 0;
+  }
+
   .top-bar .primary {
     padding-inline: 10px;
   }
+}
 
+/* One row for the bar: the name of the app is on its icon and its tab. */
+@media (max-width: 520px) {
+  .top-bar h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .top-bar {
+    justify-content: flex-end;
+  }
+
+  .top-bar select {
+    max-width: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .top-bar .primary .icon {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
   .workspace {
     flex-direction: column;
   }
@@ -348,7 +380,7 @@ input[type="checkbox"]:checked {
 
 /* No room to spare: the icons speak for the buttons, but for the one that matters most. Their names stay for those who listen. */
 @media (max-width: 760px), (max-width: 1180px) and (max-height: 500px) {
-  .top-bar .icon:not(.primary *) {
+  .top-bar .icon:not(.primary *, :popover-open *) {
     margin: 0;
   }
 
@@ -356,7 +388,6 @@ input[type="checkbox"]:checked {
     margin-left: 6px;
   }
 
-  /* Two rows on a phone, even in a wide font. */
   .top-bar h1 {
     margin-right: 0;
     letter-spacing: 0.04em;
@@ -364,15 +395,69 @@ input[type="checkbox"]:checked {
 
   /* Nothing to say: no empty line either. */
   .notices:has(> :only-child:empty) {
-    margin-top: -8px;
+    position: absolute;
   }
 
-  .label {
+  .label:not(:popover-open *) {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* The keys of the bar that are not needed every time. A phone has no room for them: they fold into a menu. */
+.tools {
+  display: contents;
+  color: inherit; /* browsers give their own to a popover, even in the bar */
+}
+
+.folded {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .unfolded {
+    display: none;
+  }
+
+  .folded {
+    display: revert;
+  }
+
+  .tools:not(:popover-open) {
+    display: none;
+  }
+
+  .tools:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    inset: 60px 8px auto auto; /* where a browser cannot place it beside its key */
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: linear-gradient(#18214a, #111938);
+    color: var(--text);
+  }
+
+  .tools button {
+    text-align: left;
+  }
+
+  .tools button > .icon {
+    display: inline;
+    margin-right: 7px;
+  }
+}
+
+@supports (position-area: block-end) {
+  .tools:popover-open {
+    inset: auto;
+    margin: 4px 0;
+    position-area: block-end span-inline-start;
   }
 }
 

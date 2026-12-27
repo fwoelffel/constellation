@@ -15,7 +15,6 @@ test("gives fingers 44 px to aim at, and fields that do not zoom the page", asyn
     ],
   }));
   await open(page);
-  test.skip(!(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)), "no coarse pointer here");
   /** What a finger can hit around each control: a label counts for its box. */
   const small = () => page.evaluate(() => {
     const controls = [...document.querySelectorAll<HTMLElement>("button:not(.star), select, input, summary")];
@@ -44,6 +43,8 @@ test("gives fingers 44 px to aim at, and fields that do not zoom the page", asyn
   const sizes = await page.locator("select, .card input:not([type=checkbox], [type=radio])").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)));
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
   await page.keyboard.press("Escape");
+  await button(page, "More").tap();
+  expect(await small()).toEqual([]);
   await button(page, "Galaxies").tap();
   await expect(page.getByRole("region", { name: "Galaxies" })).toBeVisible();
   expect(await small()).toEqual([]);
