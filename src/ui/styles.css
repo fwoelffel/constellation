@@ -356,8 +356,10 @@ input[type="checkbox"]:checked {
     margin-left: 6px;
   }
 
+  /* Two rows on a phone, even in a wide font. */
   .top-bar h1 {
-    margin-right: 4px;
+    margin-right: 0;
+    letter-spacing: 0.04em;
   }
 
   /* Nothing to say: no empty line either. */

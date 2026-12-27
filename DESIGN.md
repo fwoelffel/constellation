@@ -187,7 +187,7 @@ The signals, kept for time and danger.
 
 ### Hierarchy
 - **Tally** (600, 22px): the number of goals done, at the top of the notebook. The only large figure.
-- **Brand** (600, 15px, 0.08em): the name "Constellation" in the bar.
+- **Brand** (600, 15px, 0.08em; 0.04em on a phone): the name "Constellation" in the bar.
 - **Title** (600, 15px): the title of a card.
 - **Body** (400, 14px): regular text, fields, keys, choices. This is the base, `1rem`.
 - **Label** (400, 13px): secondary text (`--small`), in `text-muted`: labels, section headings, notes. The rows of a list have the same size, in `text`.
