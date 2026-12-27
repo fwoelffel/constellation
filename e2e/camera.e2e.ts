@@ -96,9 +96,10 @@ test("zooms from the keyboard, at once when the system asks to reduce motion", a
   await page.keyboard.press("+");
   expect(await zoom(page)).toBeCloseTo(1.4);
   await page.keyboard.press("0");
-  expect(await zoom(page)).toBeLessThan(0.6);
+  const whole = await zoom(page);
+  expect(whole).toBeLessThan(0.6);
   await button(page, "Zoom in").press("Enter");
-  expect(await zoom(page)).toBeGreaterThan(0.6);
+  expect(await zoom(page)).toBeCloseTo(whole * 1.4);
 });
 
 /** How far a star is from the middle of the sky on screen. */

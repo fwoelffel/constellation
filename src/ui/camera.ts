@@ -109,6 +109,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     stop();
     if (isStill() || !isSettled) {
       put(place, at, height);
+      goal = zoom;
       return onArrival();
     }
     const [from, low] = [under(at), zoom];
