@@ -31,6 +31,9 @@
   --zoom: 1;
 
   color-scheme: dark;
+  overscroll-behavior-y: contain; /* pulling a card down does not reload the page */
+  -webkit-text-size-adjust: 100%; /* Safari enlarges some texts on a phone on its side */
+  text-size-adjust: 100%;
   font-family: system-ui, sans-serif;
   font-size: 14px;
   color: var(--text);
@@ -42,6 +45,7 @@
 }
 
 body {
+  touch-action: manipulation; /* two quick taps on a button do not zoom the page */
   margin: 0;
   overflow: hidden;
 }
