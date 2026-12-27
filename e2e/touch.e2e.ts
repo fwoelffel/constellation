@@ -1,15 +1,32 @@
-import { expect, test } from "@playwright/test";
-import { button, card, goal, open, seedRaw, star } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { button, card, create, goal, open, seedRaw, star } from "./helpers";
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Playwright gives Firefox no coarse pointer");
 
+type Point = { x: number; y: number };
 
 const orchard = () => [
   goal("p", "Orchard", 640, 200),
   goal("a", "Seedlings", 440, 400, { parentIds: ["p"] }),
   goal("b", "Watering", 840, 400, { parentIds: ["p"] }),
 ];
+
+/** One finger that goes through these points. Only Chromium lets a test do it. */
+async function swipe(page: Page, ...points: Point[]) {
+  const touch = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: Point[]) => touch.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await send("touchStart", [points[0]!]);
+  for (const point of points.slice(1)) await send("touchMove", [point]);
+  await page.waitForTimeout(100); // held still: the sky does not fly on
+  await send("touchEnd", []);
+}
+
+const centre = async (page: Page, title: string): Promise<Point> => {
+  const { x, y, width, height } = (await star(page, title).locator(".glyph").boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
 test("gives fingers 44 px to aim at, and fields that do not zoom the page", async ({ page }) => {
   await seedRaw(page, JSON.stringify({
     version: 1,
@@ -56,6 +73,37 @@ test("gives fingers 44 px to aim at, and fields that do not zoom the page", asyn
   expect(await small()).toEqual([]);
 });
 
+test("shows every star at first, and again once a card is closed", async ({ page }) => {
+  await open(page, orchard());
+  const isAllInView = () => page.locator(".sky-scroll").evaluate((room) => {
+    const { left, right, top, bottom } = room.getBoundingClientRect();
+    return [...room.querySelectorAll(".star .glyph")].every((glyph) => {
+      const box = glyph.getBoundingClientRect();
+      return box.left >= left && box.right <= right && box.top >= top && box.bottom <= bottom;
+    });
+  });
+  await expect.poll(isAllInView).toBe(true);
+  await star(page, "Watering").tap();
+  await expect.poll(isAllInView).toBe(false);
+  await card(page, "Watering").getByRole("button", { name: "Close" }).tap();
+  await expect.poll(isAllInView).toBe(true);
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect.poll(isAllInView).toBe(true);
+});
+
+test("zooms from the first view, not from another", async ({ page }) => {
+  await open(page, orchard());
+  const zoom = () => page.locator(".sky-scroll").evaluate((room) => parseFloat(getComputedStyle(room).getPropertyValue("--zoom")));
+  const first = await zoom();
+  expect(first).toBeLessThan(1);
+  await button(page, "Zoom in").tap();
+  await expect.poll(zoom).toBeCloseTo(first * 1.4);
+  await button(page, "Show all").tap();
+  await expect.poll(zoom).toBeCloseTo(first);
+  await button(page, "Zoom out").tap();
+  await expect.poll(zoom).toBeLessThanOrEqual(first);
+});
+
 test("leaves the end of a card within reach under a notice, in a low window", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 300 });
   await open(page, orchard());
@@ -65,10 +113,39 @@ test("leaves the end of a card within reach under a notice, in a low window", as
   await button(page, "Zoom in").tap({ timeout: 3_000 });
 });
 
+test("keeps the first goal in view once its card is closed", async ({ page }) => {
+  await open(page);
+  await create(page, "Orchard");
+  await expect(star(page, "Orchard").locator(".glyph")).toBeInViewport({ ratio: 1 });
+});
+
 test("puts the panel beside the sky on a phone held sideways", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   await open(page, orchard());
   const [night, panel] = [(await page.locator(".night").boundingBox())!, (await page.locator(".panel").boundingBox())!];
   expect(panel.x).toBeGreaterThanOrEqual(night.x + night.width - 1);
   expect(night.height).toBeGreaterThan(240);
+});
+
+test("moves the sky with a finger put beside a star, and opens the star under one that trembles", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "no finger to move here");
+  await open(page, orchard());
+  await page.getByRole("region", { name: "Notebook" }).getByRole("button", { name: "Close" }).tap();
+  const before = await centre(page, "Orchard");
+  const beside = { x: before.x, y: before.y + 34 }; // on its title
+  await swipe(page, beside, { x: beside.x + 30, y: beside.y + 30 }, { x: beside.x + 60, y: beside.y + 60 });
+  const after = await centre(page, "Orchard");
+  expect(after.x - before.x).toBeGreaterThan(40);
+  expect(after.y - before.y).toBeGreaterThan(40);
+  await expect(card(page, "Orchard")).toBeHidden();
+  await swipe(page, after, { x: after.x + 6, y: after.y + 5 });
+  await expect(card(page, "Orchard")).toBeVisible();
+});
+
+test("opens the nearest star when a finger just misses it", async ({ page }) => {
+  await open(page, orchard());
+  await page.getByRole("region", { name: "Notebook" }).getByRole("button", { name: "Close" }).tap();
+  const { x, y } = await centre(page, "Seedlings");
+  await page.touchscreen.tap(x, y - 20); // Chromium finds the star by itself, Safari does not
+  await expect(card(page, "Seedlings")).toBeVisible();
 });

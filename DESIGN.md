@@ -211,7 +211,9 @@ The rhythm is tight: 8px between related elements, 12px between the fields of a 
 - **Low window** (340px high and below, or 480px on a narrow screen): the page scrolls. On a narrow screen, the sky keeps at least 140px. The messages stay at the bottom of the screen.
 
 ### Named Rules
-**The Forty-Four Rule.** On touch screens, everything that can be touched offers at least 44px, even if the sensitive area has to extend around a smaller drawing.
+**The Forty-Four Rule.** On touch screens, everything that can be touched offers at least 44px, even if the sensitive area has to extend around a smaller drawing. In the sky, a tap goes to the nearest star within 24px.
+
+**The Whole Sky First Rule.** On touch screens, the sky opens on all its stars and stays framed when the room changes, until the hand moves it. A finger pulls a star by its light alone: anywhere else, it moves the sky.
 
 ## Elevation & Depth
 

@@ -2186,6 +2186,17 @@ dialog[open]::backdrop {
     font-size: 16px;
   }
 
+  /* A phone has enough to do with moving the sky. */
+  .panning .dots::before,
+  .panning :is(.messenger, .swell, .satellite > svg) {
+    animation-play-state: paused;
+  }
+
+  /* The name of a star that comes into view, above the zoom keys. */
+  .sky-scroll {
+    scroll-padding: 8px 8px 70px;
+  }
+
   /* Safari gives its own height to its own lists. */
   select {
     padding-right: 28px;

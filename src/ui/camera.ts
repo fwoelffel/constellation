@@ -1,4 +1,6 @@
+import { STAR_BOX } from "@/domain/layout";
 import type { Elastic } from "./elastic";
+import { isTouch } from "./touch";
 
 type Point = Readonly<{ x: number; y: number }>;
 
@@ -6,10 +8,16 @@ const FURTHEST = 0.4;
 const CLOSEST = 2.5;
 const READABLE = 0.75;
 const LEAN = 1.15; // towards an open star
-// Around the whole sky: the zoom buttons are down there, larger for fingers.
-const MARGIN = { x: 16, y: matchMedia("(pointer: coarse)").matches ? 60 : 48 };
+const MARGIN = { x: 16, y: 48 }; // around the whole sky: the zoom buttons are down there
+// The same for fingers, around the stars alone: a phone has no room for the empty edges of the sky.
+// Half a title on each side, and one under the last star, above larger buttons.
+const EDGES = { x: STAR_BOX.width / 2 + 4, top: 28, bottom: 60 + STAR_BOX.below };
+const FAINTEST = 0.1;
+const AFTER_PINCH_MS = 200;
+const REACH = 24; // px around a star that a finger can miss it by
 const FLIGHT_MS = 700;
 const SLOP = 4; // px before a press becomes a drag
+const TREMBLE = 12; // the same for a finger
 
 const glide = (n: number) => (n < 0.5 ? 4 * n ** 3 : 1 - (2 - 2 * n) ** 3 / 2);
 const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,12 +40,14 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   const middle = (): Point => ({ x: room.clientWidth / 2, y: room.clientHeight / 2 });
 
   // What was in view before a star opened, to go back there: `place` is in the corner of the room.
-  type View = Readonly<{ place: Point; height: number; beyond: Point }>;
+  type View = Readonly<{ place: Point; height: number; beyond: Point; isWhole: boolean }>;
   const corner = { x: 0, y: 0 };
   let before: View | null = null;
   let seen: View | null = null; // at the click under way
   let flight: "there" | "back" | null = null;
   let land = () => {};
+  let isWhole = false; // everything is in view, and stays so when the room changes. Only for fingers.
+  let measured = middle(); // for which size of the room the sky was last put in place
 
   /** The point of the sky at a point of the room. */
   function under(point: Point): Point {
@@ -46,6 +56,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   }
 
   function put(place: Point, at: Point, to = zoom) {
+    measured = middle();
     if (to !== zoom) room.style.setProperty("--zoom", `${(zoom = to)}`);
     room.scrollTo({ left: beyond.x + place.x * zoom - at.x, top: beyond.y + place.y * zoom - at.y, behavior: "instant" });
   }
@@ -56,12 +67,44 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     room.style.setProperty("--beyond-y", `${next.y}px`);
   }
 
-  const fitting = () => {
-    const { width, height } = sky.getBoundingClientRect();
-    const [spareX, spareY] = [room.clientWidth - 2 * MARGIN.x, room.clientHeight - 2 * MARGIN.y];
-    return Math.min(1, (spareX * zoom) / width, (spareY * zoom) / height);
-  };
-  const within = (value: number) => Math.min(CLOSEST, Math.max(Math.min(FURTHEST, fitting()), value));
+  /** The view of everything: `place`, in the sky, goes to `at`, in the room. */
+  function whole(): { place: Point; height: number; at: Point } {
+    const stars = [...sky.querySelectorAll<HTMLElement>(".star")];
+    if (!isTouch() || stars.length === 0) {
+      const { width, height } = sky.getBoundingClientRect();
+      const [spareX, spareY] = [room.clientWidth - 2 * MARGIN.x, room.clientHeight - 2 * MARGIN.y];
+      return {
+        place: { x: width / zoom / 2, y: height / zoom / 2 },
+        height: Math.min(1, (spareX * zoom) / width, (spareY * zoom) / height),
+        at: middle(),
+      };
+    }
+    const [xs, ys] = [stars.map((star) => star.offsetLeft + star.offsetWidth / 2), stars.map((star) => star.offsetTop + STAR_BOX.above)];
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const spare = { x: room.clientWidth - 2 * EDGES.x, y: room.clientHeight - EDGES.top - EDGES.bottom };
+    return {
+      place: { x: (left + right) / 2, y: (top + bottom) / 2 },
+      height: Math.max(FAINTEST, Math.min(1, spare.x / (right - left), spare.y / (bottom - top))),
+      at: { x: room.clientWidth / 2, y: EDGES.top + Math.max(0, spare.y) / 2 },
+    };
+  }
+
+  /** Lets any point of the sky go to the middle, without moving what is in view. */
+  function loosen() {
+    const { place } = view();
+    seeBeyond(middle());
+    put(place, corner);
+  }
+
+  function frame() {
+    seeBeyond(middle());
+    const { place, height, at } = whole();
+    put(place, at, height);
+    goal = zoom;
+    isWhole = true;
+  }
+
+  const within = (value: number) => Math.min(CLOSEST, Math.max(Math.min(FURTHEST, whole().height), value));
 
   function stop() {
     cancelAnimationFrame(request);
@@ -88,6 +131,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   let anchor: { at: Point; place: Point } | null = null;
 
   function zoomTo(next: number, at: Point) {
+    isWhole = false;
     if (flight) stop();
     if (!anchor || Math.hypot(anchor.at.x - at.x, anchor.at.y - at.y) > 2) anchor = { at, place: under(at) };
     const { place } = anchor;
@@ -138,16 +182,17 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
 
   function showAll() {
     if (isTravelling()) return;
-    const { width, height } = sky.getBoundingClientRect();
-    const [place, whole] = [{ x: width / zoom / 2, y: height / zoom / 2 }, fitting()];
-    flyTo(place, whole, middle(), () => {
+    const { place, height, at } = whole();
+    if (isTouch()) loosen();
+    flyTo(place, height, at, () => {
       if (before) return;
+      if (isTouch()) return frame();
       seeBeyond({ x: 0, y: 0 });
-      put(place, middle());
+      put(place, at);
     });
   }
 
-  const view = (): View => ({ place: under(corner), height: zoom, beyond });
+  const view = (): View => ({ place: under(corner), height: zoom, beyond, isWhole });
 
   /** Puts a star in the middle, a little closer. */
   function show(star: HTMLElement) {
@@ -157,17 +202,30 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     if ((isStill() || isTravelling()) && isVisible && zoom >= READABLE) return;
     if (flight === "back") flight = "there";
     before ??= seen ?? view();
-    const { place } = view();
-    seeBeyond({ x: room.clientWidth / 2, y: room.clientHeight / 2 }); // or a star near an edge cannot be in the middle
-    put(place, corner);
+    isWhole = false;
+    loosen(); // or a star near an edge cannot be in the middle
     // Where it rests: it may be on its springs.
     const centre = { x: star.offsetLeft + star.offsetWidth / 2, y: star.offsetTop + star.offsetHeight / 2 };
-    flyTo(centre, before.height < READABLE ? 1 : Math.min(CLOSEST, before.height * LEAN));
+    flyTo(centre, before.height < READABLE ? 1 : Math.min(CLOSEST, before.height * LEAN), middle(), () => {
+      // The room may have changed on the way: the keyboard of a phone went away, for instance.
+      seeBeyond(middle());
+      put(centre, middle());
+    });
   }
 
   /** Goes back to what was in view before. */
   function leave() {
     if (!before) return;
+    if (before.isWhole) {
+      loosen();
+      const { place, height, at } = whole();
+      flyTo(place, height, at, () => {
+        before = null;
+        frame();
+      });
+      if (flight) flight = "back";
+      return;
+    }
     // The room may have another size by now: where the sky will be is measured, not guessed.
     const [there, here] = [before, view()];
     const jumpTo = ({ place, height, beyond }: View) => {
@@ -190,6 +248,8 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   let pressed: Element | null = null; // the star under the first finger
   let isHolding = false;
   let pinch: { place: Point; spread: number; zoom: number } | null = null;
+  let squeezing = 0;
+  let pinchedAt = 0;
   let trail: (Point & { time: number })[] = [];
 
   const local = (event: MouseEvent): Point => {
@@ -209,15 +269,31 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     if (!flight || pointers.size > 0) stop(); // a press alone does not end a flight: it may be a double click
     if (pointers.size === 0) {
       isDragging = false;
-      pressed = (event.target as Element).closest(".star");
+      // The box of a star is mostly empty, but for satellites that come and go: a finger there moves the sky.
+      const target = event.target as Element;
+      const isBeside = !target.closest(".glyph") || target.closest(".satellites");
+      pressed = event.pointerType === "touch" && isBeside ? null : target.closest(".star");
     }
     letGo(); // a second finger pinches
     pointers.set(event.pointerId, local(event));
     trail = [];
+    pinch = startPinch();
+  }
+
+  function startPinch() {
     const fingers = [...pointers.values()];
-    pinch = fingers.length === 2
-      ? { place: under(between(fingers)), spread: Math.max(1, spread(fingers)), zoom }
-      : null;
+    return fingers.length === 2 ? { place: under(between(fingers)), spread: Math.max(1, spread(fingers)), zoom } : null;
+  }
+
+  /** Once per frame: each finger tells its own moves, and a zoom is a lot of work for a phone. */
+  function squeeze() {
+    cancelAnimationFrame(squeezing);
+    squeezing = 0;
+    const fingers = [...pointers.values()];
+    if (!pinch || fingers.length !== 2) return;
+    put(pinch.place, between(fingers), within((pinch.zoom * spread(fingers)) / pinch.spread));
+    goal = zoom;
+    isWhole = false;
   }
 
   function onMove(event: PointerEvent) {
@@ -225,10 +301,11 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     if (!before) return;
     const now = local(event);
     if (!isDragging) {
-      if (!pinch && Math.hypot(now.x - before.x, now.y - before.y) < SLOP) return;
+      if (!pinch && Math.hypot(now.x - before.x, now.y - before.y) < (event.pointerType === "touch" ? TREMBLE : SLOP)) return;
       isDragging = true;
       if (flight) stop();
       isHolding = !pinch && pressed !== null && elastic.grab(pressed, under(before));
+      if (!isHolding) isWhole = false;
       room.classList.add("panning");
     }
     if (flight) stop(); // it started under the hand
@@ -236,9 +313,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     if (!room.hasPointerCapture(event.pointerId)) room.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, now);
     if (pinch) {
-      const fingers = [...pointers.values()];
-      put(pinch.place, between(fingers), within((pinch.zoom * spread(fingers)) / pinch.spread));
-      goal = zoom;
+      squeezing ||= requestAnimationFrame(squeeze);
     } else if (pointers.size === 1) {
       if (isHolding) elastic.hold(under(now));
       else room.scrollBy({ left: before.x - now.x, top: before.y - now.y, behavior: "instant" });
@@ -247,8 +322,10 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   }
 
   function onUp(event: PointerEvent) {
+    if (squeezing) squeeze();
     if (!pointers.delete(event.pointerId)) return;
-    pinch = null;
+    if (pinch) pinchedAt = event.timeStamp;
+    pinch = startPinch(); // a palm may have come and gone
     if (pointers.size > 0 || !isDragging) return;
     room.classList.remove("panning");
     // The end of a drag is not a click on the star that happens to be there.
@@ -256,6 +333,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     window.addEventListener("click", ignore, { capture: true, once: true });
     setTimeout(() => window.removeEventListener("click", ignore, true));
 
+    if (event.timeStamp - pinchedAt < AFTER_PINCH_MS) return letGo(); // the second finger only follows the first
     const [first, last] = [trail[0], trail.at(-1)];
     if (!first || !last || last.time === first.time || event.timeStamp - last.time > 60 || isStill()) return letGo();
     const span = last.time - first.time;
@@ -278,6 +356,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
       stop();
+      isWhole = false;
       room.scrollLeft += event.deltaX * unit;
       return;
     }
@@ -292,6 +371,29 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
     else if (event.key === "0") showAll();
   }
 
+  /** From afar, a star is smaller than a finger: the nearest one takes the tap. */
+  function onClick(event: MouseEvent) {
+    const { target, clientX, clientY, detail } = event;
+    if (!isTouch() || detail === 0) return; // from the keyboard, or from here
+    const near = [...sky.querySelectorAll<HTMLElement>(".star")].map((star) => {
+      const { x, y, width, height } = star.querySelector(".glyph")!.getBoundingClientRect();
+      return { star, away: Math.hypot(x + width / 2 - clientX, y + height / 2 - clientY) };
+    }).filter(({ away }) => away <= REACH).sort((a, b) => a.away - b.away)[0];
+    if (!near || near.star.contains(target as Element)) return;
+    event.stopPropagation();
+    near.star.click();
+  }
+
+  // A panel, a rotation or a keyboard changes the room: what was in the middle stays there.
+  const resizing = new ResizeObserver(() => {
+    const [was, is] = [measured, middle()];
+    if (!isTouch() || flight || (was.x === is.x && was.y === is.y)) return;
+    if (isWhole) return frame();
+    const place = under(was);
+    seeBeyond(is);
+    put(place, is);
+  });
+
   const listeners = new AbortController();
   const { signal } = listeners;
   room.addEventListener("pointerdown", onDown, { signal });
@@ -300,6 +402,7 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   room.addEventListener("pointercancel", onUp, { signal });
   room.addEventListener("wheel", onWheel, { signal, passive: false });
   room.addEventListener("keydown", onKey, { signal });
+  room.addEventListener("click", onClick, { signal, capture: true });
   // The browser brings what gets the focus into view: not to be undone by the rest of a flight.
   document.addEventListener("keydown", ({ key }) => key === "Tab" && flight && land(), { signal, capture: true });
   // What opens a star is a click, even from the keyboard. Its card then takes some of the room, and moves the sky.
@@ -310,11 +413,15 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
 
   // The first stars are in the middle of the sky, which may be wider than the room beside the notebook.
   room.scrollLeft = (room.scrollWidth - room.clientWidth) / 2;
+  if (isTouch()) frame();
+  resizing.observe(room);
 
   function dispose() {
     listeners.abort();
+    resizing.disconnect();
     cancelAnimationFrame(request);
     cancelAnimationFrame(settling);
+    cancelAnimationFrame(squeezing);
     for (const name of ["--zoom", "--beyond-x", "--beyond-y"]) room.style.removeProperty(name);
   }
 
