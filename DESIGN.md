@@ -246,7 +246,7 @@ Icons are drawn on a 16px grid, with a single 1.5px line with round ends, unfill
 Backlit keys: unlit at rest, they light up when pointed at.
 - **Shape:** 6px corners, `edge` border, gradient from `key-top` to `key-bottom`, padding of 7px 13px 11px. The thicker bottom holds the lamp.
 - **Lamp:** a 5px `beam` dot. On hover and focus, it opens into two linked stars over almost the whole width, and stays so while its menu is open.
-- **Hover / Focus:** the edge lightens towards `beam` and the text becomes `text-bright`, in 180ms (`--quick`). The keyboard adds a 2px `focus` outline, 2px away.
+- **Hover / Focus:** the edge lightens towards `beam` and the text becomes `text-bright`, in 180ms (`--quick`). The keyboard adds a 2px `focus` outline, 2px away. Hover styles go under `(hover: hover)`: after a tap, a phone would leave them on.
 - **Active:** the key goes down by 1px.
 - **Disabled:** 0.45 opacity, lamp closed.
 - **Primary:** a lighter gradient, a glow from below, text at 600, the lamp always open. Only one per area: the bar, the open card, the empty sky.

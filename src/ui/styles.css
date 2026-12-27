@@ -84,9 +84,12 @@ select {
   cursor: pointer;
 }
 
-button:hover,
-select:hover {
-  border-color: var(--cold);
+/* Always asked for with (hover: hover): after a tap, a phone leaves it on until the next one. */
+@media (hover: hover) {
+  button:hover,
+  select:hover {
+    border-color: var(--cold);
+  }
 }
 
 /* Backlit keys. The lamp of a key is a star: pointed at, it opens into two stars and their link. */
@@ -121,15 +124,28 @@ button:not(:where(.star, .name, .close, .zoom *)) {
   }
 
   &:not(:where(:disabled)) {
-    &:is(:hover, :focus-visible) {
+    &:focus-visible {
       border-color: color-mix(in srgb, var(--beam) 50%, var(--edge));
       color: var(--text-bright);
     }
 
-    &:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], .primary, :has(+ :popover-open))::after {
+    &:is(:focus-visible, [aria-expanded="true"], [aria-pressed="true"], .primary, :has(+ :popover-open))::after {
       width: calc(100% - 18px);
       opacity: 1;
       filter: drop-shadow(0 0 3px var(--beam));
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: color-mix(in srgb, var(--beam) 50%, var(--edge));
+        color: var(--text-bright);
+      }
+
+      &:hover::after {
+        width: calc(100% - 18px);
+        opacity: 1;
+        filter: drop-shadow(0 0 3px var(--beam));
+      }
     }
 
     &:active {
@@ -208,9 +224,14 @@ input:is([type="checkbox"], [type="radio"]):checked::before {
   rotate: 0deg;
 }
 
-input:is([type="checkbox"], [type="radio"]):hover,
 input[type="radio"]:checked {
   border-color: var(--beam);
+}
+
+@media (hover: hover) {
+  input:is([type="checkbox"], [type="radio"]):hover {
+    border-color: var(--beam);
+  }
 }
 
 input[type="radio"]::before {
@@ -634,9 +655,16 @@ input[type="checkbox"]:checked {
   font-size: var(--small);
 }
 
-.zoom button:hover {
+.zoom button:active {
   color: var(--text-bright);
   background: var(--border);
+}
+
+@media (hover: hover) {
+  .zoom button:hover {
+    color: var(--text-bright);
+    background: var(--border);
+  }
 }
 
 .novas,
@@ -1452,8 +1480,10 @@ input[type="checkbox"]:checked {
   --lit: linear-gradient(90deg, color-mix(in srgb, var(--warm) 10%, transparent), transparent 70%);
 }
 
-.links-section li:hover {
-  background-color: #141d43;
+@media (hover: hover) {
+  .links-section li:hover {
+    background-color: #141d43;
+  }
 }
 
 .links-section li > :checked ~ .name,
