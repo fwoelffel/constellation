@@ -4,6 +4,8 @@
 
 Every goal is a star. Link the ones that serve each other, and watch constellations light up as you achieve them.
 
+**[Try the demo](https://constellation.fwoelffel.me/?sky=demo-sky.json)**, or [start your own sky](https://constellation.fwoelffel.me): it stays in your browser.
+
 ![A sky of goals: achieved ones shine in gold, the others wait to be lit, and the notebook lists what comes next](docs/sky.webp)
 
 ## Why
