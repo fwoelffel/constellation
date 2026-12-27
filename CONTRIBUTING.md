@@ -45,7 +45,7 @@ feat(adapters)!: keep one file per galaxy
 - **Skies already saved must keep opening.** A new field is optional, `parseSky` checks it, and a test opens a sky without it.
 - **Sentences built from data** go in `src/ui/wording.ts`.
 - **Accessibility is part of the change**: keyboard, visible focus, a name for screen readers, "Reduce motion", and no state given by colour alone.
-- **Dependencies**: the latest versions of Node (`.nvmrc`, `engines`, Docker, CI) and of every package. An exception goes in "Decisions" of `CLAUDE.md` with its reason, and is lifted as soon as possible. Dependabot proposes the updates, except `.nvmrc` and `engines`: change them by hand along with the Docker image. The server has no dependency, and the app only React: adding one is a decision to note there too.
+- **Dependencies**: the latest versions of Node (`.nvmrc`, `engines`, Docker, CI) and of every package. An exception goes in "Decisions" of `CLAUDE.md` with its reason, and is lifted as soon as possible. Dependabot proposes the updates, and the CI merges the minor ones once it has passed. Major versions and GitHub Actions wait for a review. `.nvmrc` and `engines` are not covered: change them by hand along with the Docker image. The server has no dependency, and the app only React: adding one is a decision to note there too.
 - **No secrets** in the code, the tests or the demo sky.
 
 ## Tests
