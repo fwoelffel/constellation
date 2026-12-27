@@ -26,6 +26,7 @@ import { errorText, longDate, plannedText, progressText, removalQuestion, TYPES 
 
 type Props = {
   ref: Ref<Editor>;
+  linked: GoalId | undefined; // a sub-goal just linked, to show in the list
   startWithChild: boolean; // a goal just created: the next thing to type is its first sub-goal
   isFrozen: boolean; // nothing can be changed for now
   session: SkySession;
@@ -39,7 +40,7 @@ type Props = {
 };
 
 export function GoalCard(props: Props) {
-  const { ref, startWithChild, isFrozen, session, galaxies, sky, goal, onClose, onOpen, onLink, onDeleted } = props;
+  const { ref, linked, startWithChild, isFrozen, session, galaxies, sky, goal, onClose, onOpen, onLink, onDeleted } = props;
   const [error, setError] = useState<SessionError | null>(null);
   const [childError, setChildError] = useState<SessionError | null>(null);
   const [doneOnError, setDoneOnError] = useState<string | null>(null);
@@ -303,6 +304,7 @@ export function GoalCard(props: Props) {
               <LinkRow key={child.id} goal={child} onOpen={onOpen} onRemove={setRemovingId}>
                 <input
                   type="checkbox"
+                  autoFocus={child.id === linked}
                   aria-label={child.title}
                   checked={child.done}
                   onChange={(e) => check(child.id, e.target.checked)}

@@ -172,3 +172,11 @@ test("opens the nearest star when a finger just misses it", async ({ page }) => 
   await page.touchscreen.tap(x, y - 20); // Chromium finds the star by itself, Safari does not
   await expect(card(page, "Seedlings")).toBeVisible();
 });
+
+test("comes back to the card of the goal once it is linked", async ({ page }) => {
+  await open(page, [...orchard(), goal("c", "Pruning", 640, 600)]);
+  await star(page, "Orchard").tap();
+  await button(page, "Link an existing goal").tap();
+  await star(page, "Pruning").tap();
+  await expect(card(page, "Orchard").getByRole("checkbox", { name: "Pruning" })).toBeFocused();
+});

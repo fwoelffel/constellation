@@ -24,7 +24,7 @@ import "./styles.css";
 type Open =
   | { kind: "new"; draft: number }
   | { kind: "galaxies" }
-  | { kind: "goal"; id: GoalId; isNew?: boolean }
+  | { kind: "goal"; id: GoalId; isNew?: boolean; linked?: GoalId }
   | { kind: "link"; id: GoalId; refused?: { target: GoalId; error: SessionError } }
   | null;
 
@@ -120,7 +120,9 @@ export function App({ session, pauseStore, file, isShared }: Props) {
       return;
     }
     const outcome = session.linkGoals(open.id, id);
-    if (outcome.ok) close();
+    // A finger may have picked a star whose name was hidden: the card tells which, and can undo it.
+    if (outcome.ok && isTouch()) setOpen({ kind: "goal", id: open.id, linked: id });
+    else if (outcome.ok) close();
     else setOpen({ ...open, refused: { target: id, error: outcome.error } });
   }
 
@@ -464,6 +466,7 @@ export function App({ session, pauseStore, file, isShared }: Props) {
                 key={goal.id}
                 ref={editor}
                 startWithChild={open.isNew ?? false}
+                linked={open.linked}
                 isFrozen={isFrozen}
                 session={session}
                 galaxies={galaxies}
@@ -482,7 +485,7 @@ export function App({ session, pauseStore, file, isShared }: Props) {
             {open?.kind === "link" && goal && (
               <Card label="Link a goal" heading="Link a goal" onClose={() => close()}>
                 <p>Choose the sub-goal of “{goal.title}”</p>
-                <p className="more">Click its star in the sky.</p>
+                <p className="more">Choose its star in the sky.</p>
                 {refused && (
                   <p role="alert">
                     {linkErrorText(refused.error, sky.find((g) => g.id === refused.target)?.title ?? "", goal.title)}
