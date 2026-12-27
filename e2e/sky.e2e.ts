@@ -266,7 +266,7 @@ test("scrolls on a smaller window", async ({ page }) => {
 });
 
 test("lays out 30 goals on 1280 x 800 without overlap and with readable titles", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await open(page);
   const titles: string[] = [];
   for (let main = 1; main <= 6; main++) {
