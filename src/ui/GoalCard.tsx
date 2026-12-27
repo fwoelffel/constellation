@@ -21,8 +21,8 @@ import { GalaxyPicker, type Picker } from "./GalaxyPicker";
 import { GoalFields, readGoalFields, StoredInput } from "./GoalFields";
 import { Icon } from "./Icon";
 import { starElement } from "./Star";
-import { isTouch } from "./touch";
-import { errorText, longDate, plannedText, progressText, removalQuestion, TYPES } from "./wording";
+import { isIOS, isTouch } from "./touch";
+import { doneTodayText, errorText, longDate, plannedText, progressText, removalQuestion, TYPES } from "./wording";
 
 type Props = {
   ref: Ref<Editor>;
@@ -100,9 +100,16 @@ export function GoalCard(props: Props) {
 
   /** Saves the done date if it changed, or says why not. */
   function saveDoneOn(): string | null {
-    const { value, validity } = doneOnForm.current!.elements.namedItem("doneOn") as HTMLInputElement;
+    const field = doneOnForm.current!.elements.namedItem("doneOn") as HTMLInputElement;
+    const { value, validity } = field;
     if (validity.badInput) return errorText.DONE_ON_INVALID!;
     if (value === storedDoneOn) return null;
+    // Safari on a phone writes today in an empty field as soon as its calendar opens: only looking must not check
+    // the goal. The "Done" box is there for today. https://bugs.webkit.org/show_bug.cgi?id=223465
+    if (isIOS() && !goal.done && storedDoneOn === "" && value === session.getState().today) {
+      field.value = "";
+      return doneTodayText;
+    }
     const outcome = session.setDoneOn(goal.id, value || null);
     if (outcome.ok) return null;
     // Its own planned day is being replaced: only a sub-goal can be in the way.

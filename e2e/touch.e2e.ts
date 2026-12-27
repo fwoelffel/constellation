@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, card, create, goal, open, seedRaw, star, titleField } from "./helpers";
+import { alert, button, card, create, doneBox, doneOnField, goal, open, seedRaw, star, titleField } from "./helpers";
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Playwright gives Firefox no coarse pointer");
@@ -179,4 +179,23 @@ test("comes back to the card of the goal once it is linked", async ({ page }) =>
   await button(page, "Link an existing goal").tap();
   await star(page, "Pruning").tap();
   await expect(card(page, "Orchard").getByRole("checkbox", { name: "Pruning" })).toBeFocused();
+});
+
+test("does not check a goal because Safari wrote today in its empty date", async ({ page }) => {
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS) as (...query: string[]) => boolean;
+    CSS.supports = (...query: string[]) => query[0] === "-webkit-touch-callout" || supports(...query);
+  });
+  await open(page, orchard());
+  await star(page, "Seedlings").tap();
+  await doneOnField(page).fill("2027-01-10");
+  await doneOnField(page).blur();
+  await expect(doneOnField(page)).toHaveValue("");
+  await expect(doneBox(page)).not.toBeChecked();
+  await expect(alert(page, "For today, check “Done”.")).toBeVisible();
+  await doneOnField(page).fill("2027-01-09");
+  await doneOnField(page).blur();
+  await page.reload();
+  await star(page, "Seedlings").tap();
+  await expect(doneOnField(page)).toHaveValue("2027-01-09");
 });

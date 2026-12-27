@@ -17,6 +17,9 @@ export const errorText: Partial<Record<SessionError, string>> = {
   SKY_OFFLINE: "Not saved yet: the server could not be reached.",
 };
 
+/** Why Safari on a phone cannot take today from the calendar. */
+export const doneTodayText = "For today, check “Done”.";
+
 /** What became of a change that the server did not keep. */
 export const droppedText: Record<Dropped, string> = {
   outdated: "Your sky has changed on another device. What you just changed was not saved: do it again.",
