@@ -15,6 +15,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/ui/` — React components; does not know the adapters.
 - `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
 - `src/main.tsx` — assembly.
+- `public/` — the icons and the manifest, for the home screen of a phone.
 
 ## URL parameters
 - `?sky=<path or URL>`: shows that JSON file (the one of the "Export" button) without touching the sky of the browser. Another site must allow it to be read (CORS).

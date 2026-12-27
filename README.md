@@ -40,6 +40,13 @@ npm run dev
 
 Open the address it prints: the sky is yours to fill, and it is kept in the browser. To look around first, add `?sky=/docs/demo-sky.json` to the address. It opens the sky of the pictures above and leaves yours alone.
 
+## On a phone
+Open the address in the browser of the phone. Added to the home screen, it opens like an app, without the bars of the browser. The icon always opens your own sky, even if you add it from the address of a shared one.
+
+> **Safari, on a Mac as well as on an iPhone or an iPad, deletes the sky of a site you have not used for a while**: after seven days of browsing without a visit to it. The home screen of a phone is not concerned. If you already have a sky in Safari, export it first: the app on the home screen starts empty, and you import the file there.
+
+Between two devices, export the sky from one and import it into the other, or [host it](#host-your-sky).
+
 ## Host your sky
 A container serves the app and keeps the sky in a file, `sky.json`, so that you find it on all your devices.
 
