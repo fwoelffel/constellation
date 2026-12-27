@@ -1339,6 +1339,17 @@ input[type="checkbox"]:checked {
   font-size: 1rem;
 }
 
+/* On an iPhone or an iPad, the date fields draw themselves: wider than the card, with the date in the middle. */
+@supports (-webkit-touch-callout: none) {
+  .card input[type="date"] {
+    appearance: none;
+
+    &::-webkit-date-and-time-value {
+      text-align: start;
+    }
+  }
+}
+
 .card input[aria-invalid="true"] {
   border-color: var(--coral);
 }
