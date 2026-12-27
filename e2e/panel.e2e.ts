@@ -173,6 +173,15 @@ test("keeps the top bar short on a phone, and its buttons named", async ({ page 
   await expect(button(page, "More")).toBeFocused();
 });
 
+test("keeps one row on the narrowest phone, even with ten goals overdue", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 812 });
+  const goals = Array.from({ length: 10 }, (_, i) => goal(`g${i}`, `Goal ${i}`, 100 * i, 200, { due: "2027-01-02" }));
+  await seedRaw(page, JSON.stringify({ version: 1, goals, galaxies: [{ id: "g", name: "House" }] }));
+  await open(page);
+  await expect(button(page, /^Notebook\s*10 overdue$/)).toBeVisible();
+  expect((await page.locator(".top-bar").boundingBox())!.height).toBeLessThanOrEqual(64);
+});
+
 test("ties a refusal to its field, and goes there", async ({ page }) => {
   await open(page);
   await button(page, "New goal").click();

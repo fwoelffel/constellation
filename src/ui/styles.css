@@ -356,7 +356,7 @@ input[type="checkbox"]:checked {
   }
 
   .top-bar select {
-    flex: 1 1 100px;
+    flex: 1 1 60px; /* gives way before the bar takes a second row */
     min-width: 0;
   }
 
