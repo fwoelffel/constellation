@@ -29,7 +29,7 @@ test("pauses what moves on its own, and remembers it", async ({ page }) => {
   ]);
   const moving = () =>
     page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect!.getComputedTiming().iterations === Infinity).length);
-  expect(await moving()).toBeGreaterThan(0);
+  await expect.poll(moving).toBeGreaterThan(0);
   await button(page, "Pause the motion of the sky").click();
   await expect.poll(moving).toBe(0);
   await page.reload();
