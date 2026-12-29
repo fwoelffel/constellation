@@ -23,7 +23,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 
 ## Commands
 - `npm run check` — lint, types and unit tests
-- `npm run test:e2e` — the Playwright tests, in Chromium, as in CI. `npx playwright install` downloads the browsers
+- `npm run test:e2e` — the Playwright tests, in Chromium; the CI also runs them in Firefox and WebKit. `npx playwright install` downloads the browsers
 - `npm run dev`; in server mode, `npm run dev:server` (sky in `data/`)
 - `npm run build` — the browser mode, which the CI publishes from `main` to https://constellation.fwoelffel.me (GitHub Pages)
 - `npm run build:server` — app and server, as in the `Dockerfile`, whose image the CI publishes from `main` to `ghcr.io/fwoelffel/constellation`
