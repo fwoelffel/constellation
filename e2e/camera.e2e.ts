@@ -275,6 +275,22 @@ test("keeps the star that gets the focus on the way back in view", async ({ page
   await expect(star(page, "Passport")).toBeInViewport({ ratio: 0.99 });
 });
 
+test("goes back to a star that was opened before the browser had brought it into view", async ({ page }) => {
+  await open(page, goals);
+  await closeNotebook(page);
+  await scrollTo(page, 0, 0);
+  // Safari brings what gets the focus into view a little later: Enter may come first.
+  await star(page, "Passport").evaluate((element: HTMLElement) => {
+    element.focus({ preventScroll: true });
+    element.click();
+  });
+  await settled(page);
+  await page.keyboard.press("Escape");
+  await settled(page);
+  await expect(star(page, "Passport")).toBeFocused();
+  await expect(star(page, "Passport")).toBeInViewport({ ratio: 0.99 });
+});
+
 test("goes back to the edge of the sky, that the card has moved", async ({ page }) => {
   await open(page, goals.slice(0, 2));
   await closeNotebook(page);
@@ -283,7 +299,9 @@ test("goes back to the edge of the sky, that the card has moved", async ({ page 
   await scrollTo(page, 5000, 0);
   const before = await view(page);
   await star(page, "Tickets").focus();
+  await settled(page); // the browser may bring it into view a little later
   await scrollTo(page, 5000, 0);
+  await settled(page);
   await page.keyboard.press("Enter");
   await settled(page);
   await page.keyboard.press("Escape");

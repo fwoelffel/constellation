@@ -405,8 +405,14 @@ export function createCamera(room: HTMLElement, elastic: Pick<Elastic, "grab" | 
   room.addEventListener("click", onClick, { signal, capture: true });
   // The browser brings what gets the focus into view: not to be undone by the rest of a flight.
   document.addEventListener("keydown", ({ key }) => key === "Tab" && flight && land(), { signal, capture: true });
+  // Safari does it a little later: Enter may come first, and the way back would miss the star.
+  let isAwaited = false;
+  room.addEventListener("focusin", () => (isAwaited = true), { signal });
+  room.addEventListener("scroll", () => (isAwaited = false), { signal });
   // What opens a star is a click, even from the keyboard. Its card then takes some of the room, and moves the sky.
-  document.addEventListener("click", () => {
+  document.addEventListener("click", ({ target, detail }) => {
+    const star = isAwaited && detail === 0 && !before && (target as Element).closest(".star:focus");
+    if (star) star.scrollIntoView({ block: "nearest", inline: "nearest" });
     seen = view();
     setTimeout(() => (seen = null));
   }, { signal, capture: true });
