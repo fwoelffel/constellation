@@ -8,7 +8,7 @@ An example of `compose.yaml` with Traefik. Replace the domain name and the netwo
 ```yaml
 services:
   constellation:
-    build: https://github.com/fwoelffel/constellation.git#main
+    image: ghcr.io/fwoelffel/constellation:latest
     restart: unless-stopped
     volumes:
       - ./data:/data
@@ -32,13 +32,14 @@ mkdir -p data && sudo chown 1000:1000 data
 Then start it. The same command updates it:
 
 ```bash
-docker compose up -d --build
+docker compose up -d --pull always
 ```
 
 - **Keep HTTPS**: over plain HTTP, browsers refuse to create goals.
 - **Keep the `Host` rule and do not publish the port**: this is what stops another site, open in your browser, from reaching your sky.
+- **On ARM**, such as a Raspberry Pi: the published image is for x86-64 only. Replace the `image` line with `build: https://github.com/fwoelffel/constellation.git#main`, and update with `docker compose up -d --build`.
 - **Another user**: add `user: "1234:1234"` to the service, and give them the folder.
-- **Going back to a version**: replace `#main` with the full hash of a commit.
+- **Going back to a version**: replace `latest` with one of the [published tags](https://github.com/fwoelffel/constellation/pkgs/container/constellation): the full hash of a commit, or a Git tag.
 - **Editing the file by hand**: the app shows the new content as soon as you come back to the page.
 - **Moving an existing sky**: export it from the old address, then import it into the new one.
 - **Backups**: none are made. A deletion is final.
