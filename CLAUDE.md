@@ -19,7 +19,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 
 ## URL parameters
 - `?sky=<path or URL>`: shows that JSON file (the one of the "Export" button) without touching the sky of the browser. Another site must allow it to be read (CORS).
-- `?readonly=true`: read only. The padlock of the bar turns it on or off.
+- `?readonly=true`: read only. "Read only", in the menu of the bar, turns it on or off.
 
 ## Commands
 - `npm run check` — lint, types and unit tests

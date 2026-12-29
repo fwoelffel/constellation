@@ -448,10 +448,22 @@ input[type="checkbox"]:checked {
   }
 }
 
-/* The keys of the bar that are not needed every time. A phone has no room for them: they fold into a menu. */
-.tools {
-  display: contents;
-  color: inherit; /* browsers give their own to a popover, even in the bar */
+/* The keys that are not needed every time fold into a menu. On a phone, "Galaxies" joins them. */
+.tools:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  inset: 60px 8px auto auto; /* where a browser cannot place it beside its key */
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: linear-gradient(#18214a, #111938);
+  color: var(--text);
+}
+
+.tools button {
+  text-align: left;
 }
 
 .folded {
@@ -465,32 +477,6 @@ input[type="checkbox"]:checked {
 
   .folded {
     display: revert;
-  }
-
-  .tools:not(:popover-open) {
-    display: none;
-  }
-
-  .tools:popover-open {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    inset: 60px 8px auto auto; /* where a browser cannot place it beside its key */
-    margin: 0;
-    padding: 8px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: linear-gradient(#18214a, #111938);
-    color: var(--text);
-  }
-
-  .tools button {
-    text-align: left;
-  }
-
-  .tools button > .icon {
-    display: inline;
-    margin-right: 7px;
   }
 }
 

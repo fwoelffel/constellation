@@ -66,7 +66,7 @@ test("gives fingers 44 px to aim at, and fields that do not zoom the page", asyn
   const sizes = await page.locator("select, .card input:not([type=checkbox], [type=radio])").evaluateAll((all) => all.map((e) => parseFloat(getComputedStyle(e).fontSize)));
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
   await page.keyboard.press("Escape");
-  await button(page, "More").tap();
+  await button(page, "Menu").tap();
   expect(await small()).toEqual([]);
   await button(page, "Galaxies").tap();
   await expect(page.getByRole("region", { name: "Galaxies" })).toBeVisible();
@@ -107,7 +107,7 @@ test("zooms from the first view, not from another", async ({ page }) => {
 test("leaves the end of a card within reach under a notice, in a low window", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 300 });
   await open(page, orchard());
-  await button(page, "More").tap();
+  await button(page, "Menu").tap();
   await button(page, "Tidy the sky").tap();
   await expect(button(page, "Put it back")).toBeInViewport({ ratio: 1 });
   await button(page, "Zoom in").tap({ timeout: 3_000 });

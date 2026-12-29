@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { alert, button, card, doneBox, goal, KEY, open, select, star, titleField } from "./helpers";
+import { alert, button, card, doneBox, goal, KEY, open, select, star, titleField, pickInMenu } from "./helpers";
 
 const file = (raw: string) => ({ name: "sky.json", mimeType: "application/json", buffer: Buffer.from(raw) });
 const garden = JSON.stringify({
@@ -15,7 +15,7 @@ const garden = JSON.stringify({
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 const pick = async (page: Page, raw: string) => {
   const chooser = page.waitForEvent("filechooser");
-  await button(page, "Import").click();
+  await pickInMenu(page, "Import");
   await (await chooser).setFiles(file(raw));
 };
 const confirm = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Import" });
@@ -26,7 +26,7 @@ test("an exported sky can be imported in an empty browser", async ({ page, brows
   await select(page, "Write");
   await titleField(page).fill("Write a novel"); // typed, not saved yet
   const download = page.waitForEvent("download");
-  await button(page, "Export").click();
+  await pickInMenu(page, "Export");
   expect((await download).suggestedFilename()).toBe("constellation-2027-01-10.json");
   const raw = await readFile(await (await download).path(), "utf8");
   expect(raw).toBe(await stored(page));
@@ -69,7 +69,10 @@ test("shows the sky of another site without touching the one of this browser", a
   const before = await stored(page);
   await page.goto("/?sky=https://example.com/sky.json");
   await expect(star(page, "Garden")).toBeVisible();
+  await button(page, "Menu").click();
+  await expect(button(page, "Export")).toBeVisible();
   await expect(button(page, "Import")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await select(page, "Garden");
   await doneBox(page).check();
   await expect(page.getByText(/^Your changes are not saved/)).toBeVisible();
@@ -86,10 +89,12 @@ test("says when the file of the address cannot be read", async ({ page }) => {
 test("a read-only sky can be explored, not changed", async ({ page }) => {
   await page.route("**/garden.json", (route) => route.fulfill({ body: garden }));
   await page.goto("/?sky=/garden.json&readonly=true");
+  await button(page, "Menu").click();
   await expect(lock(page)).toHaveAttribute("aria-pressed", "true");
   for (const name of ["New goal", "Tidy the sky", "Galaxies", "Import"]) {
     await expect(button(page, name)).toHaveCount(0);
   }
+  await page.keyboard.press("Escape");
   await expect(page.locator("input:enabled")).toHaveCount(0); // the notebook
   await star(page, "Garden").click();
   await expect(card(page, "Garden")).toContainText("4 January 2027");
@@ -105,12 +110,12 @@ test("the lock turns read-only on and off, through a reload", async ({ page }) =
   await open(page, [goal("p", "Piano", 200, 300)]);
   await select(page, "Piano");
   await titleField(page).fill("Violin"); // typed, not saved yet
-  await lock(page).click();
+  await pickInMenu(page, "Read only");
   await expect(card(page, "Violin")).toBeVisible();
   await expect(titleField(page)).toHaveCount(0);
   await page.reload();
   await expect(button(page, "New goal")).toHaveCount(0);
-  await lock(page).click();
+  await pickInMenu(page, "Read only");
   await expect(button(page, "New goal")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
 });

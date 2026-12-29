@@ -73,6 +73,7 @@ test("a sky that cannot be read never looks empty", async ({ page }) => {
   await visit(page);
   await expect(page.getByText("Your sky cannot be read from the server. Trying again…")).toBeVisible();
   await expect(page.getByText(/still empty/)).toHaveCount(0);
+  await button(page, "Menu").click();
   await expect(button(page, "Export")).toBeDisabled();
   await repair(page);
   await expect(star(page, "Piano")).toBeVisible({ timeout: 10_000 });

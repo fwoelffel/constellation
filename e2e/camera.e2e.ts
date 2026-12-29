@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, closeNotebook, goal, NOW, open, select, settled, star } from "./helpers";
+import { button, closeNotebook, goal, NOW, open, select, settled, star, pickInMenu } from "./helpers";
 
 const goals = [
   goal("p", "Travel", 200, 120),
@@ -253,7 +253,7 @@ test("goes back at once when the system asks to reduce motion, even far from the
 
 test("goes where a star will rest, not where its springs have it", async ({ page }) => {
   await open(page, goals);
-  await button(page, "Tidy the sky").click();
+  await pickInMenu(page, "Tidy the sky");
   await page.waitForTimeout(100);
   await page.getByRole("region", { name: "Notebook" }).getByRole("button", { name: /Tickets/ }).click();
   await settled(page);

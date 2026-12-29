@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { button, card, childField, doneBox, goal, open, star, titleField } from "./helpers";
+import { button, card, childField, doneBox, goal, open, star, titleField, pickInMenu } from "./helpers";
 
 /** Reaches a control with Tab only, and checks that its focus is visible. */
 async function tabTo(page: Page, target: Locator) {
@@ -71,7 +71,9 @@ test("creates, completes, links and deletes with the keyboard only", async ({ pa
   await expect(star(page, "Seedlings")).toHaveCount(0);
   await expect(button(page, "New goal")).toBeFocused();
 
+  await activate(page, button(page, "Menu"));
   await activate(page, button(page, "Tidy the sky"));
+  await expect(button(page, "Menu")).toBeFocused();
 });
 
 test("gives the focus back to the star when its card closes", async ({ page }) => {
@@ -167,7 +169,7 @@ test("does not move anything when the system asks to reduce motion", async ({ pa
   await doneBox(page).check();
   expect(await moving(page)).toBe(0);
   await page.keyboard.press("Escape");
-  await button(page, "Tidy the sky").click();
+  await pickInMenu(page, "Tidy the sky");
   expect(await moving(page)).toBe(0);
   const first = await star(page, "Move").boundingBox();
   await page.waitForTimeout(700);

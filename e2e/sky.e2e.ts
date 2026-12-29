@@ -307,7 +307,7 @@ test("shows the whole title of a hovered or focused star, however wide its lette
   await star(page, title).hover();
   await expect.poll(cut).toBe(false);
   await page.mouse.move(5, 795);
-  await button(page, "Read only").focus();
+  await button(page, "Menu").focus();
   await page.keyboard.press("Tab");
   await expect(star(page, title)).toBeFocused();
   await expect.poll(cut).toBe(false);

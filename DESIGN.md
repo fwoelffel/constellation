@@ -209,7 +209,7 @@ A top bar of at least 56px, then the sky, which takes all the rest. One card at 
 The rhythm is tight: 8px between related elements, 12px between the fields of a form, 14px before a block, 18px before a section. A card has a margin of 14px at the top, 18px on the sides and 24px at the bottom.
 
 - **1180px and below:** the messages go under the buttons of the bar.
-- **760px and below:** the buttons of the bar keep only their icon, except "New goal". Those that are not needed every time fold into a "More" menu, where their names are written.
+- **760px and below:** the buttons of the bar keep only their icon, except "New goal", and "Galaxies" joins the menu.
 - **760px and below held upright, or 559px and below:** the panel goes under the sky and takes at most 55% of the height. A phone on its side keeps it on the right: it lacks height, not width.
 - **520px and below:** the bar loses the name of the app, and fits on one row.
 - **Low window** (340px high and below, or 480px on a narrow screen): the page scrolls. On a narrow screen, the sky keeps at least 140px. The messages stay at the bottom of the screen.
@@ -276,7 +276,7 @@ Due dates, beside the star.
 - **Adding to a list:** a field and its "+" key (`AddField`).
 
 ### Navigation
-The bar holds the name, the choice of the galaxy, the messages and the actions of the sky. The lamp of the notebook stays open as long as it is shown.
+The bar holds the name, the choice of the galaxy, the messages and the actions of the sky. Those that are not needed every time (tidy, import, export, read only) fold into a menu at its end, where their names are written. The lamp of the notebook stays open as long as it is shown.
 
 ### Dialogs
 For deletions and replacements only. 490px wide, to hold three keys on one line. "Cancel" comes first and gets the focus; the dangerous action is last.

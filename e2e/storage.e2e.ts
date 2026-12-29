@@ -44,7 +44,8 @@ test("reports unreadable data and leaves it untouched", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(unreadable)).toBeVisible();
   await expect(button(page, "New goal").and(page.locator(":enabled"))).toHaveCount(0);
-  await expect(button(page, "Tidy the sky").and(page.locator(":enabled"))).toHaveCount(0);
+  await button(page, "Menu").click();
+  await expect(button(page, "Tidy the sky")).toBeDisabled();
   await page.reload();
   await expect(page.getByText(unreadable)).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBe(raw);

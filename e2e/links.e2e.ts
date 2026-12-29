@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alert, button, expectNoOverlap, goal, open, select, star } from "./helpers";
+import { alert, button, expectNoOverlap, goal, open, select, star, pickInMenu } from "./helpers";
 
 const banner = (page: Page, title: string) =>
   page.getByText(new RegExp(`Choose the sub-goal of “${title}”`));
@@ -99,6 +99,6 @@ test("tidies a tangled sky of 30 goals, 5 of them with several parents", async (
     return goal(`g${i}`, `Goal number ${i + 1} of the sky`, 560 + (i % 6) * 30, 300 + (i % 5) * 25, { parentIds: parents });
   });
   await open(page, goals);
-  await button(page, "Tidy the sky").click();
+  await pickInMenu(page, "Tidy the sky");
   await expectNoOverlap(page, goals.map((g) => g.title));
 });

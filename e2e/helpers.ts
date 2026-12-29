@@ -45,6 +45,12 @@ export const card = (page: Page, title: string) =>
   page.getByRole("region", { name: `Goal “${title}”`, exact: true });
 export const alert = (page: Page, text: string | RegExp) => page.getByRole("alert").filter({ hasText: text });
 
+/** Clicks a key of the menu of the bar. */
+export async function pickInMenu(page: Page, name: string) {
+  await button(page, "Menu").click();
+  await button(page, name).click();
+}
+
 export async function create(page: Page, title: string, due?: string) {
   await button(page, "New goal").click();
   await titleField(page).fill(title);

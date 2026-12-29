@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  alert, button, card, childField, clickFocuses, doneBox, dueField, goal, open, seedRaw, select, star, titleField,
-} from "./helpers";
+  alert, button, card, childField, clickFocuses, doneBox, dueField, goal, open, seedRaw, select, star, titleField, pickInMenu } from "./helpers";
 
 const notebook = (page: Page) => page.getByRole("region", { name: "Notebook" });
 
@@ -39,7 +38,7 @@ for (const [way, leave] of [
   ["the close button", (page: Page) => button(page, "Close").click()],
   ["New goal", (page: Page) => button(page, "New goal").click()],
   ["Notebook", (page: Page) => button(page, /^Notebook/).click()],
-  ["Tidy the sky", (page: Page) => button(page, "Tidy the sky").click()],
+  ["Tidy the sky", (page: Page) => pickInMenu(page, "Tidy the sky")],
 ] as const) {
   test(`keeps what is typed when leaving through ${way}, and stays if it is refused`, async ({ page }) => {
     await open(page, garden());
@@ -83,13 +82,14 @@ test("puts the stars back after a tidy, until a goal is added", async ({ page })
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, garden());
   const before = await place();
-  await button(page, "Tidy the sky").click();
+  await pickInMenu(page, "Tidy the sky");
   expect(await place()).not.toEqual(before);
   await undo.click();
+  await expect(button(page, "Menu")).toBeFocused();
   expect(await place()).toEqual(before);
   await expect(undo).toHaveCount(0);
 
-  await button(page, "Tidy the sky").click();
+  await pickInMenu(page, "Tidy the sky");
   await select(page, "Piano");
   await childField(page).fill("Scales");
   await childField(page).press("Enter");
@@ -154,23 +154,25 @@ test("keeps the top bar short on a phone, and its buttons named", async ({ page 
   }
   await expect(button(page, "Galaxies")).toBeHidden();
   await star(page, "Piano").click();
-  await button(page, "More").click();
+  await button(page, "Menu").click();
   for (const name of ["Galaxies", "Tidy the sky", "Import", "Export", "Read only"]) await expect(button(page, name)).toBeVisible();
   // Escape closes the menu alone, and the focus finds its way back from what the menu opened.
   await page.keyboard.press("Escape");
   await expect(button(page, "Galaxies")).toBeHidden();
   await expect(card(page, "Piano")).toBeVisible();
-  // Nor does it stay open over a bar that has room for its buttons again.
-  await button(page, "More").click();
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.locator("#tools:popover-open")).toHaveCount(0);
-  await expect(button(page, "Export")).toBeVisible();
+  // With more room, "Galaxies" goes back to the bar, alone.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(button(page, "Galaxies")).toBeVisible();
+  await expect(button(page, "Export")).toBeHidden();
+  await button(page, "Menu").click();
+  await expect(button(page, "Export")).toBeInViewport({ ratio: 1 });
+  await expect(button(page, "Galaxies")).toHaveCount(1);
+  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 375, height: 812 });
-  await button(page, "More").click();
-  await button(page, "Galaxies").click();
+  await pickInMenu(page, "Galaxies");
   await expect(button(page, "Export")).toBeHidden();
   await page.getByRole("region", { name: "Galaxies" }).getByRole("button", { name: "Close" }).click();
-  await expect(button(page, "More")).toBeFocused();
+  await expect(button(page, "Menu")).toBeFocused();
 });
 
 test("keeps one row on the narrowest phone, even with ten goals overdue", async ({ page }) => {

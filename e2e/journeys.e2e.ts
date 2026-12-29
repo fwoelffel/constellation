@@ -98,6 +98,7 @@ test("a loaded sky with long titles stays apart once tidied", async ({ page }) =
   }));
   await page.addInitScript(([k, v]) => localStorage.setItem(k!, v!), [KEY, JSON.stringify({ version: 1, goals })]);
   await page.goto("/");
+  await action(page, "Menu").click();
   await action(page, "Tidy the sky").click();
   await expectNoOverlap(page, goals.map((g) => g.title));
 });
