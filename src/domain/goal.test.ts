@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addGoal, checkPlanned, daysUntil, DUE_SOON_DAYS, dueStatusOf, editGoal, isLeaf, linkGoals,
-  plannedAhead, progressOf, removeGoal, setDone, setDoneOn, setSynced, TITLE_MAX, unlinkGoals,
+  addGoal, agendaOf, checkPlanned, daysUntil, DUE_SOON_DAYS, dueStatusOf, editGoal, isLeaf, linkGoals,
+  plannedAhead, progressOf, removeGoal, setDone, setDoneOn, setFailed, setSynced, TITLE_MAX, unlinkGoals,
   type Goal, type Result, type Sky,
 } from "./goal";
 
@@ -209,13 +209,13 @@ describe("done state and progress", () => {
 
   it("counts direct sub-goals only, and none for a leaf", () => {
     const sky = done(done(graph(), "plan"), "sleep");
-    expect(progressOf(sky, "shoes")).toEqual({ done: 0, total: 0 });
-    expect(progressOf(sky, "sleep")).toEqual({ done: 0, total: 0 });
-    expect(progressOf(sky, "health")).toEqual({ done: 1, total: 2 });
-    expect(progressOf(sky, "run")).toEqual({ done: 1, total: 2 });
-    expect(progressOf(sky, "work")).toEqual({ done: 1, total: 1 });
+    expect(progressOf(sky, "shoes")).toEqual({ done: 0, failed: 0, total: 0 });
+    expect(progressOf(sky, "sleep")).toEqual({ done: 0, failed: 0, total: 0 });
+    expect(progressOf(sky, "health")).toEqual({ done: 1, failed: 0, total: 2 });
+    expect(progressOf(sky, "run")).toEqual({ done: 1, failed: 0, total: 2 });
+    expect(progressOf(sky, "work")).toEqual({ done: 1, failed: 0, total: 1 });
     // a done parent keeps its real progress
-    expect(progressOf(done(sky, "health"), "health")).toEqual({ done: 1, total: 2 });
+    expect(progressOf(done(sky, "health"), "health")).toEqual({ done: 1, failed: 0, total: 2 });
   });
 });
 
@@ -228,7 +228,7 @@ describe("removeGoal", () => {
     expect(find(rest, "shoes").parentIds).toEqual([]);
     expect(find(rest, "shoes").done).toBe(true);
     expect(find(rest, "plan").parentIds).toEqual(["work"]);
-    expect(progressOf(rest, "health")).toEqual({ done: 0, total: 1 });
+    expect(progressOf(rest, "health")).toEqual({ done: 0, failed: 0, total: 1 });
     expect(snapshot(sky)).toBe(before);
   });
 
@@ -424,5 +424,83 @@ describe("done date", () => {
   it("gives each planned goal its own day, whatever checks it first", () => {
     const sky = on(on(synced(family(), "p"), "p", "2027-01-12"), "a", "2027-01-14");
     expect(read(checkPlanned(sky, "2027-01-20"))).toBe("p 2027-01-12, a 2027-01-14, b");
+  });
+});
+
+describe("failed goals", () => {
+  // p -> a, b, unless told otherwise
+  const family = (synced = false) => unwrap(setSynced(add(add(add([], "p"), "a", "p"), "b", "p"), "p", synced));
+  const failed = (sky: Sky, id: string) => unwrap(setFailed(sky, id, true));
+  const retried = (sky: Sky, id: string) => unwrap(setFailed(sky, id, false));
+  const read = (sky: Sky) => sky.map((g) => `${g.id}${g.done ? "*" : ""}${g.failed ? "!" : ""}`).join(" ");
+
+  it("fails alone, keeps its place and its links, and can be tried again", () => {
+    const sky = family();
+    expect(read(failed(sky, "a"))).toBe("p a! b");
+    expect(read(failed(sky, "p"))).toBe("p! a b");
+    expect(retried(failed(sky, "a"), "a")).toEqual(sky);
+    expect(setFailed(sky, "ghost", true)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
+  });
+
+  it("succeeds after all when it is checked", () => {
+    expect(read(done(failed(family(), "a"), "a"))).toBe("p a* b");
+  });
+
+  it("is no longer done, nor are the synced goals above it", () => {
+    expect(read(failed(done(family(true), "p"), "a"))).toBe("p a! b*");
+  });
+
+  it("still counts, so that a failure never lights a parent", () => {
+    const sky = failed(done(family(), "b"), "a");
+    expect(read(sky)).toBe("p a! b*");
+    expect(progressOf(sky, "p")).toEqual({ done: 1, failed: 1, total: 2 });
+    expect(read(done(sky, "p"))).toBe("p* a! b*");
+  });
+
+  it("is not lit by its sub-goals, free or synced, until it is tried again", () => {
+    for (const synced of [false, true]) {
+      const sky = done(done(failed(family(synced), "p"), "a"), "b");
+      expect(read(sky)).toBe("p! a* b*");
+      expect(read(retried(sky, "p"))).toBe(synced ? "p* a* b*" : "p a* b*");
+    }
+  });
+
+  it("refuses a synced check that would light a failed sub-goal", () => {
+    const sky = failed(family(true), "a");
+    expect(setDone(sky, "p", true)).toEqual({ ok: false, error: "CHECK_FAILED" });
+    expect(setDoneOn(sky, "p", "2027-01-10", "2027-01-10")).toEqual({ ok: false, error: "CHECK_FAILED" });
+  });
+
+  it("forgets its planned day, and that of a synced parent once it has come", () => {
+    const today = "2027-01-10";
+    const planned = unwrap(setDoneOn(family(true), "a", "2027-03-14", today));
+    const sky = failed(planned, "a");
+    expect(find(sky, "a").checkOn).toBeUndefined();
+    const parent = checkPlanned(unwrap(setDoneOn(sky, "p", "2027-02-01", today)), "2027-02-01");
+    expect(read(parent)).toBe("p a! b");
+    expect(find(parent, "p").checkOn).toBeUndefined();
+  });
+
+  it("has the day it failed, today at the latest, which goes with the failure", () => {
+    const today = "2027-01-10";
+    const on = (sky: Sky, day: string | null) => unwrap(setDoneOn(sky, "a", day, today));
+    const sky = on(failed(family(), "a"), today);
+    expect(read(sky)).toBe("p a! b");
+    expect(find(sky, "a").doneOn).toBe(today);
+    expect(find(on(sky, null), "a").doneOn).toBeUndefined();
+    expect(setDoneOn(sky, "a", "2027-01-11", today)).toEqual({ ok: false, error: "FAILED_AHEAD" });
+    for (const next of [retried(sky, "a"), done(sky, "a")]) expect(find(next, "a").doneOn).toBeUndefined();
+    // Set before the goal fails, it is kept; the day it was achieved is not the day it failed.
+    expect(find(failed(on(family(), "2027-01-03"), "a"), "a").doneOn).toBe("2027-01-03");
+    expect(find(failed(on(done(family(), "a"), "2027-01-03"), "a"), "a").doneOn).toBeUndefined();
+  });
+
+  it("is never due, and leaves the notebook, where its free parent is now to decide on", () => {
+    const today = "2027-01-10";
+    const agenda = (sky: Sky) => Object.values(agendaOf(sky, today, new Set(["a"]))).flat().map((g) => g.id);
+    const sky = failed(done(add(add(add([], "p"), "a", "p", "2027-01-01"), "b", "p"), "b"), "a");
+    expect(dueStatusOf(sky, "a", today)).toBe("none");
+    expect(agenda(sky)).toEqual(["p"]);
+    expect(agenda(unwrap(setSynced(sky, "p", true)))).toEqual([]);
   });
 });

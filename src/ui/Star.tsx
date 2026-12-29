@@ -43,8 +43,10 @@ type Props = {
 export function Star({ goal, progress, isParent, due, today, left, top, titleZoom, girth, arrival, turn, feed, reach, isAccomplished, isFresh, isGhost, isOpen, blur, steps, isOrigin, onSelect }: Props) {
   const ratio = isParent ? progress.done / progress.total : 0;
   // Dimmer than a done star, even with all its satellites lit: only its own check lights a star.
-  const light = goal.done ? 1 : ratio * 0.5;
+  const light = goal.done ? 1 : goal.failed ? 0 : ratio * 0.5;
   const isSynced = isParent && goal.synced;
+  const [firstTurn] = useState(turn); // back on screen, it does not die again
+  const isDying = goal.failed && turn && turn !== firstTurn;
   const [isBorn, setBorn] = useState(false); // what comes later, such as a badge, must not wait for the dust
   const classes = [
     "star",
@@ -52,6 +54,8 @@ export function Star({ goal, progress, isParent, due, today, left, top, titleZoo
     isParent && "parent",
     goal.done && "achieved",
     goal.done && turn && "ignite",
+    goal.failed && "failed",
+    isDying && "dying",
     isAccomplished && "accomplished",
     reach !== undefined && "chosen",
     isFresh && !isBorn && "fresh",
@@ -85,6 +89,18 @@ export function Star({ goal, progress, isParent, due, today, left, top, titleZoo
           <g className="spark">
             <path className="sparkle" d={SPARKLE} transform={isParent ? undefined : "scale(.92)"} />
           </g>
+          {goal.failed && (
+            <g className="death">
+              {isDying && (
+                <>
+                  <circle className="breath" r={24} fill="url(#red-light)" />
+                  <circle className="giant" r={isParent ? 7 : 5.5} fill="url(#red-giant)" />
+                  <circle className="envelope" r={isParent ? 7 : 5.5} />
+                </>
+              )}
+              <circle className="relic" r={isParent ? 3.8 : 3.3} />
+            </g>
+          )}
           {isParent && <Orbits id={goal.id} progress={progress} side="near" />}
           {goal.done && turn && (
             <g className="explosion">

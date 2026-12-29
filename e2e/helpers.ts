@@ -4,7 +4,7 @@ export const KEY = "constellation:sky";
 export const NOW = new Date("2027-01-10T12:00:00+01:00");
 
 export type StoredGoal = {
-  id: string; title: string; due: string | null; done: boolean; doneOn?: string; checkOn?: string; synced?: boolean; galaxyIds?: string[]; parentIds: string[]; x: number; y: number;
+  id: string; title: string; due: string | null; done: boolean; doneOn?: string; checkOn?: string; failed?: boolean; synced?: boolean; galaxyIds?: string[]; parentIds: string[]; x: number; y: number;
 };
 
 export const goal = (id: string, title: string, x: number, y: number, over: Partial<StoredGoal> = {}): StoredGoal => ({
@@ -31,7 +31,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A star button: its accessible name is "title, state[, due]". */
 export const star = (page: Page, title: string): Locator =>
-  page.getByRole("button", { name: new RegExp(`^${escape(title)}, (done|to do|\\d+ of \\d+)`) });
+  page.getByRole("button", { name: new RegExp(`^${escape(title)}, (done|failed|to do|\\d+ of \\d+)`) });
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 export const titleField = (page: Page) => page.getByRole("textbox").first();
@@ -39,6 +39,7 @@ export const dueField = (page: Page) => page.locator('input[name="due"]');
 export const doneOnField = (page: Page) => page.getByLabel(/^Completion date/);
 // Exact names: a sub-goal checkbox is named by its title, which may contain "done".
 export const doneBox = (page: Page) => page.getByRole("checkbox", { name: "Done", exact: true });
+export const failedBox = (page: Page) => page.getByRole("checkbox", { name: "Failed", exact: true });
 export const childField = (page: Page) => page.getByRole("textbox", { name: "New sub-goal", exact: true });
 export const card = (page: Page, title: string) =>
   page.getByRole("region", { name: `Goal “${title}”`, exact: true });

@@ -17,6 +17,7 @@
   --gold: #ffd98a; /* around what is done, from the faintest to the brightest */
   --glow: #ffe9b8;
   --white-hot: #fffaea;
+  --ember: #d14f3b; /* what is left of a failed goal: darker than coral, still 3:1 on the brightest part of the sky */
   --outline: #6f80b3; /* of a field: 3:1 on the panel */
   --edge: #35427a; /* of a key */
   --key: linear-gradient(#202b56, #161f42);
@@ -256,6 +257,20 @@ input[type="checkbox"]::before {
 input[type="checkbox"]:checked {
   border-color: transparent;
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--gold) 60%, transparent));
+}
+
+/* The ember of a failed star. */
+.failed-line input::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ember);
+  mask: none;
+}
+
+.failed-line input:checked {
+  border-color: var(--ember);
+  filter: none;
 }
 
 @media (forced-colors: active) {
@@ -718,7 +733,7 @@ input[type="checkbox"]:checked {
   animation: drift 60s linear infinite;
 }
 
-.dots.lit {
+.dots:is(.lit, .cut) {
   opacity: 0;
 }
 
@@ -813,6 +828,13 @@ input[type="checkbox"]:checked {
 
 .light.lit {
   opacity: 0.9;
+}
+
+/* Nothing climbs from a failed goal any more. */
+.light.cut {
+  stroke: var(--cold);
+  stroke-width: calc((0.9px + var(--soft, 0px)) * var(--thick, 1));
+  opacity: 0.7;
 }
 
 /* Nothing left to do in the whole constellation: its links keep some of the light. */
@@ -1069,6 +1091,11 @@ input[type="checkbox"]:checked {
   transform: none;
 }
 
+.satellite.failed .dark {
+  fill: var(--ember);
+  stroke: none;
+}
+
 /* Light carries the meaning: a done star shines, the halo of a parent grows with its progress. */
 .halo {
   position: absolute;
@@ -1115,7 +1142,30 @@ input[type="checkbox"]:checked {
   opacity: 0;
 }
 
-.explosion {
+.failed .core {
+  opacity: 0;
+}
+
+/* The dense heart left by a star that has died. */
+.relic {
+  fill: var(--ember);
+}
+
+.breath,
+.giant,
+.envelope {
+  opacity: 0;
+}
+
+.envelope {
+  fill: none;
+  stroke: #c2452f;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.explosion,
+.death {
   pointer-events: none;
 }
 
@@ -1301,7 +1351,8 @@ input[type="checkbox"]:checked {
   color: var(--amber);
 }
 
-.links-section .row small + small {
+.links-section .row small + small,
+.links-section li > small {
   color: var(--text-muted);
 }
 
@@ -1400,7 +1451,15 @@ input[type="checkbox"]:checked {
   margin: 0;
 }
 
-.done-line {
+/* What became of the goal: done or failed, never both. */
+.outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.done-line,
+.failed-line {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1703,6 +1762,134 @@ dialog .actions {
   }
 }
 
+/* A failed goal: its star swells into a red giant, sheds its envelope, and leaves a heart that cools down. Slow and
+   quiet, where a deleted one explodes. "scale", for "transform" already turns the diamond of a synced goal. */
+.failed .core {
+  transition: none;
+}
+
+.dying :is(.core, .breath, .giant, .envelope, .relic) {
+  animation: 2200ms var(--turn) ease-in-out backwards;
+}
+
+.dying .core {
+  animation-name: redden;
+}
+
+.dying .breath {
+  animation-name: breath;
+}
+
+.dying .giant {
+  animation-name: giant;
+}
+
+.dying .envelope {
+  animation-name: shed;
+  animation-timing-function: linear;
+}
+
+.dying .relic {
+  animation-name: cool;
+  animation-timing-function: ease-out;
+}
+
+@keyframes redden {
+  from {
+    stroke: var(--cold); /* not the color-mix() of a parent: Chromium goes through gold from there */
+    opacity: 1;
+    scale: 1;
+  }
+
+  42% {
+    stroke: #c2452f;
+    opacity: 1;
+    scale: 2;
+  }
+
+  56%,
+  to {
+    stroke: #c2452f;
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+@keyframes giant {
+  from {
+    opacity: 0;
+    scale: 1;
+  }
+
+  30%,
+  42% {
+    opacity: 1;
+    scale: 2;
+  }
+
+  60%,
+  to {
+    opacity: 0;
+    scale: 2.3;
+  }
+}
+
+@keyframes breath {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  42% {
+    opacity: 0.6;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+@keyframes shed {
+  from,
+  38% {
+    opacity: 0;
+    scale: 1.7;
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+
+  46% {
+    opacity: 0.85;
+  }
+
+  to {
+    opacity: 0;
+    scale: 4.2;
+  }
+}
+
+@keyframes cool {
+  from,
+  32% {
+    fill: #fff;
+    opacity: 0;
+    scale: 0.2;
+  }
+
+  52% {
+    fill: #fff;
+    opacity: 1;
+    scale: 1.25;
+  }
+
+  to {
+    fill: var(--ember);
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 /* A deleted goal: its star falls in on itself, then explodes. Its links are pulled back by what they held to. */
 .novas {
   overflow: visible;
@@ -1860,6 +2047,14 @@ dialog .actions {
 
 .light.turned.out {
   animation-name: drain;
+}
+
+.dots.cut {
+  transition: opacity 900ms var(--turn) ease-out;
+}
+
+.light.turned.cut {
+  animation: fade-in 900ms var(--turn) ease-out backwards;
 }
 
 @keyframes fill {

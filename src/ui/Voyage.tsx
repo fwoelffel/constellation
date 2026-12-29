@@ -8,11 +8,11 @@ type Props = { view: View; scope: Scope };
 
 const linksOf = ({ shown, ghosts }: Scope): Link[] => {
   const ids = new Set(shown.map(({ id }) => id));
-  return shown.flatMap(({ id, done, parentIds }) =>
+  return shown.flatMap(({ id, done, failed, parentIds }) =>
     parentIds
       .filter((parentId) => ids.has(parentId))
       .map((parentId) => ({
-        key: linkKey(parentId, id), childId: id, parentId, isLit: done, isFar: ghosts.has(id) || ghosts.has(parentId),
+        key: linkKey(parentId, id), childId: id, parentId, isLit: done, isCut: failed === true, isFar: ghosts.has(id) || ghosts.has(parentId),
       })),
   );
 };

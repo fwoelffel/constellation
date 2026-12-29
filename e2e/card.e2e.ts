@@ -373,12 +373,12 @@ test.describe("done date", () => {
     await expect(line(page)).toHaveText("Done");
     await expect(doneOnField(page)).toHaveValue("");
     await setDoneOn(page, "2027-01-03");
-    await expect(line(page)).toHaveText("Done on 3 January 2027");
+    await expect(line(page)).toHaveText("Done on 3 Jan 2027");
     await page.reload();
     await select(page, "Health");
-    await expect(line(page)).toHaveText("Done on 3 January 2027");
+    await expect(line(page)).toHaveText("Done on 3 Jan 2027");
     await setDoneOn(page, "2027-01-01");
-    await expect(line(page)).toHaveText("Done on 1 January 2027");
+    await expect(line(page)).toHaveText("Done on 1 Jan 2027");
     await setDoneOn(page, "");
     await expect(line(page)).toHaveText("Done");
     await expect(doneBox(page)).toBeChecked();
@@ -391,7 +391,7 @@ test.describe("done date", () => {
     await expect(doneBox(page)).not.toBeChecked();
     await expect(line(page)).toHaveText("Done");
     await doneBox(page).check();
-    await expect(line(page)).toHaveText("Done on 3 January 2027");
+    await expect(line(page)).toHaveText("Done on 3 Jan 2027");
     await doneBox(page).uncheck();
     await expect(doneOnField(page)).toHaveValue("");
   });
@@ -400,12 +400,12 @@ test.describe("done date", () => {
     await open(page, [goal("s", "Health", 300, 200), goal("y", "Yoga", 600, 300)]);
     await select(page, "Health");
     await setDoneOn(page, "2027-01-10");
-    await expect(line(page)).toHaveText("Done on 10 January 2027");
+    await expect(line(page)).toHaveText("Done on 10 Jan 2027");
     await expect(doneBox(page)).toBeChecked();
     await select(page, "Yoga");
     await doneOnField(page).fill("2027-01-10");
     await doneBox(page).click();
-    await expect(line(page)).toHaveText("Done on 10 January 2027");
+    await expect(line(page)).toHaveText("Done on 10 Jan 2027");
     await expect(doneBox(page)).toBeChecked();
   });
 
@@ -421,7 +421,7 @@ test.describe("done date", () => {
     await page.clock.setFixedTime(new Date("2027-03-20T12:00:00+01:00"));
     await page.reload();
     await select(page, "Health");
-    await expect(line(page)).toHaveText("Done on 14 March 2027");
+    await expect(line(page)).toHaveText("Done on 14 Mar 2027");
     await expect(doneBox(page)).toBeChecked();
   });
 
@@ -471,7 +471,7 @@ test.describe("done date", () => {
     await expect(card(page, "Health")).toContainText("Will be checked on 3 January 2028.");
     await expect(page.getByRole("status")).toHaveText("1 goal unchecked.");
     await button(page, "Undo").click();
-    await expect(line(page)).toHaveText("Done on 3 January 2027");
+    await expect(line(page)).toHaveText("Done on 3 Jan 2027");
     await expect(doneOnField(page)).toHaveValue("2027-01-03");
   });
 

@@ -54,15 +54,15 @@ function wake(far: number, total: number) {
 }
 
 /**
- * One satellite for each sub-goal, lit when it is done, with the trail it leaves. The 3D is in the keyframes, in
+ * One satellite for each sub-goal, lit when it is done, with the trail it leaves. The last ones are those that failed. The 3D is in the keyframes, in
  * transforms and opacities only: the graphics card moves them on its own.
  */
-export const Satellites = ({ id, progress: { done, total } }: Props) => (
+export const Satellites = ({ id, progress: { done, failed, total } }: Props) => (
   <span className="satellites" style={{ "--size": Math.min(1, 14 / total) } as CSSProperties}>
     {orbitsOf(id, total).map(({ tilt, far, flat, way, year, lead }, index) => (
       <span
         key={index}
-        className={index < done ? "satellite lit" : "satellite"}
+        className={index < done ? "satellite lit" : index >= total - failed ? "satellite failed" : "satellite"}
         style={{ "--tilt": `${tilt}deg`, "--far": `${far}px`, "--flat": flat * way, "--year": `${year}s`, "--lead": lead } as CSSProperties}
       >
         <svg className="trail" viewBox="-18 -18 36 36" aria-hidden="true">

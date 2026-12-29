@@ -101,7 +101,7 @@ export function Sky({ sky, scope: { shown, ghosts }, today, openId, linkingFrom,
                   if (!parent) return null;
                   const key = linkKey(parentId, child.goal.id);
                   const turn = motion.turns.get(child.goal.id);
-                  const state = child.goal.done ? "lit" : "out";
+                  const state = child.goal.done ? "lit" : child.goal.failed ? "cut" : "out";
                   const upwards = { pathLength: 1, x1: child.left, y1: child.top, x2: parent.left, y2: parent.top };
                   const downwards = {
                     pathLength: 1, x1: parent.left, y1: parent.top, x2: child.left, y2: child.top, "data-down": "",
@@ -156,7 +156,7 @@ export function Sky({ sky, scope: { shown, ghosts }, today, openId, linkingFrom,
             </svg>
             {/* What moves along each link, in the same order. Not in the SVG above: only out of it does the GPU move them. */}
             <div className="flows" aria-hidden="true">
-              {stars.flatMap(({ goal: { id, done, parentIds }, left, top }) =>
+              {stars.flatMap(({ goal: { id, done, failed, parentIds }, left, top }) =>
                 parentIds.filter((parentId) => byId.has(parentId)).map((parentId) => {
                   const turn = motion.turns.get(id);
                   const key = linkKey(parentId, id);
@@ -171,7 +171,7 @@ export function Sky({ sky, scope: { shown, ghosts }, today, openId, linkingFrom,
                       <span
                         className={[
                           "dots",
-                          done ? "lit" : "out",
+                          done ? "lit" : failed ? "cut" : "out",
                           motion.fresh.has(key) && "fresh",
                           motion.born.has(key) && "born",
                           (parentId === openId || id === openId) && "near",
@@ -181,7 +181,7 @@ export function Sky({ sky, scope: { shown, ghosts }, today, openId, linkingFrom,
                         <svg key="swell" className="swell" viewBox="-40 -3 80 6">
                           <path d="M-40 0C-14 0-12-2.4 0-2.4S14 0 40 0C14 0 12 2.4 0 2.4S-14 0-40 0Z" />
                         </svg>
-                      ) : (
+                      ) : !failed && (
                         <svg key="messenger" className="messenger" viewBox="-40 -3 80 6">
                           <path d="M0-2.2A2.2 2.2 0 0 1 0 2.2L-40 0Z" fill="url(#comet)" />
                         </svg>
@@ -208,6 +208,16 @@ export function Sky({ sky, scope: { shown, ghosts }, today, openId, linkingFrom,
                 <stop offset="0.12" stopColor="#fff" />
                 <stop offset="1" style={{ stopColor: "var(--beam)" }} stopOpacity="0" />
               </linearGradient>
+              {/* For the stars that die. */}
+              <radialGradient id="red-light">
+                <stop stopColor="#d8452f" stopOpacity="0.7" />
+                <stop offset="1" stopColor="#a3291c" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="red-giant">
+                <stop stopColor="#e2775c" />
+                <stop offset="0.45" stopColor="#b5321f" />
+                <stop offset="1" stopColor="#6b1510" />
+              </radialGradient>
               {[...motion.gone].map(([id, gone]) => <Nova key={id} id={id} gone={gone} />)}
             </svg>
             {stars.map(({ goal, ...star }) => (

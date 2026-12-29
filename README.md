@@ -27,6 +27,7 @@ Constellation is made for the few times a year when you look up: set your goals,
 ## What it does
 - **Goals that connect.** Break a goal into sub-goals, as deep as you like. One sub-goal can serve several goals: cooking at home helps you run a marathon *and* pay for the trip.
 - **Progress without data entry.** Check a star and it lights up. When the last sub-goal is done, the goal above it lights up too, and so on up the sky. Finish a whole constellation, and all of it shines at once.
+- **Failure has its place.** Mark a goal as failed: its star dies quietly and leaves an ember, with its links intact. You can always try again.
 - **What matters now.** The notebook lists what is overdue, what is due within 30 days and what you can do next.
 - **Galaxies.** Group goals by theme, such as health or travel, and look at one at a time.
 - **A sky that tidies itself.** Stars find their own place, and one button lays everything out again.

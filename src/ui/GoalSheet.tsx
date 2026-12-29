@@ -24,12 +24,13 @@ export function GoalSheet({ galaxies, sky, goal, onClose, onOpen }: Props) {
           {heading} ({goals.length})
         </h3>
         <ul>
-          {goals.map(({ id, title, done }) => (
+          {goals.map(({ id, title, done, failed }) => (
             <li key={id}>
               <input type="checkbox" aria-label={title} checked={done} disabled />
               <button type="button" className="name" aria-label={`Open “${title}”`} onClick={() => onOpen(id)}>
                 {title}
               </button>
+              {failed && <small>Failed</small>}
             </li>
           ))}
         </ul>
@@ -39,8 +40,8 @@ export function GoalSheet({ galaxies, sky, goal, onClose, onOpen }: Props) {
   return (
     <Card label={`Goal “${goal.title}”`} heading={goal.title} onClose={onClose}>
       <p>
-        {goal.done ? "Done" : "To do"}
-        {goal.done && goal.doneOn && ` on ${longDate(goal.doneOn)}`}
+        {goal.done ? "Done" : goal.failed ? "Failed" : "To do"}
+        {(goal.done || goal.failed) && goal.doneOn && ` on ${longDate(goal.doneOn)}`}
       </p>
       {goal.checkOn && <p className="more">Will be checked on {longDate(goal.checkOn)}.</p>}
       {goal.due && <p className="more">Due: {longDate(goal.due)}</p>}

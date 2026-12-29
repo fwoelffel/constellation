@@ -32,13 +32,14 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 
 **What the app does**
 - Create, edit, link, check and delete goals, from the sky or from their card.
+- Mark a goal as failed: it keeps its place and its links, is no longer due, can carry the day it failed, and can be tried again. It still counts in the progress of its parents, and never lights them.
 - Place the stars automatically, and tidy the sky on request.
 - Group goals in galaxies; a goal can be in several.
 - Bring out due dates that have passed or are less than 30 days away, in the sky and in the notebook.
 
 **Lasting limits**
 - No reminders or notifications: the app never nags, its user comes to it.
-- Done or not done: no percentage to enter, no target figure, no notes.
+- To do, done or failed: no percentage to enter, no target figure, no notes.
 - Computers first: a phone must remain usable, but the experience is designed for a large screen.
 
 **Current state, not final**
@@ -49,6 +50,7 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - **Star**: a goal. **Main star**: without a parent. **Parent star**: with at least one sub-goal.
 - **Constellation**: all the goals linked together. **Galaxy**: a named group of goals, linked or not.
 - **Notebook**: the list of what is overdue, due soon or to do next.
+- **Failed**: a goal given up, kept in the sky. A deleted goal leaves it.
 - **Free** or **synced**: a parent goal is checked on its own, or only with its sub-goals.
 
 ## Brand Commitments

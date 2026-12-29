@@ -28,17 +28,19 @@ const isOptionalDay = (value: unknown): value is string | undefined =>
 
 function parseGoal(raw: unknown): Goal | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { id, title, due, done, doneOn, checkOn, synced, parentIds, galaxyIds, x, y } = raw as Record<string, unknown>;
+  const { id, title, due, done, doneOn, checkOn, failed, synced, parentIds, galaxyIds, x, y } = raw as Record<string, unknown>;
   if (typeof id !== "string") return null;
   if (typeof title !== "string" || title !== title.trim() || titleError(title)) return null;
   if (due !== null && (typeof due !== "string" || !isDay(due))) return null;
   if (typeof done !== "boolean") return null;
   if (!isOptionalDay(doneOn) || !isOptionalDay(checkOn)) return null;
+  if (failed !== undefined && typeof failed !== "boolean") return null;
   if (synced !== undefined && typeof synced !== "boolean") return null;
   if (!isIdList(parentIds) || !(galaxyIds === undefined || isIdList(galaxyIds))) return null;
   if (!isPosition(x) || !isPosition(y)) return null;
   return {
-    id, title, due, done, ...(doneOn && { doneOn }), ...(!done && checkOn && { checkOn }), ...(synced && { synced }),
+    id, title, due, done, ...(doneOn && { doneOn }), ...(!done && !failed && checkOn && { checkOn }),
+    ...(!done && failed && { failed }), ...(synced && { synced }),
     parentIds, ...(galaxyIds && { galaxyIds }), x, y,
   };
 }

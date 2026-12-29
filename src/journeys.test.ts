@@ -55,8 +55,8 @@ describe("journeys", () => {
     const paint = make(s, "Painting", windows);
     value(s.setDone(quote, true));
 
-    expect(progressOf(s.getState().sky, house)).toEqual({ done: 1, total: 2 });
-    expect(progressOf(s.getState().sky, money)).toEqual({ done: 1, total: 1 });
+    expect(progressOf(s.getState().sky, house)).toEqual({ done: 1, failed: 0, total: 2 });
+    expect(progressOf(s.getState().sky, money)).toEqual({ done: 1, failed: 0, total: 1 });
     // quote completes roof, and roof completes money; windows still misses paint
     expect(s.getState().sky.filter((g) => g.done).map((g) => g.id)).toEqual([money, roof, quote]);
     expect(s.linkGoals(quote, money)).toEqual({ ok: false, error: "LINK_CYCLE" });
@@ -70,7 +70,7 @@ describe("journeys", () => {
     const sky = reloaded.getState().sky;
     expect(sky.find((g) => g.id === paint)!.parentIds).toEqual([]);
     expect(sky.find((g) => g.id === quote)!.parentIds).toEqual([roof]);
-    expect(progressOf(sky, house)).toEqual({ done: 1, total: 1 });
+    expect(progressOf(sky, house)).toEqual({ done: 1, failed: 0, total: 1 });
     // removing the unfinished branch completes the ring but checks nothing
     expect(sky.find((g) => g.id === house)!.done).toBe(false);
     expect(dueStatusOf(sky, house, "2027-11-30")).toBe("soon");
@@ -109,7 +109,7 @@ describe("journeys", () => {
     value(s.removeGoal(late));
     value(s.removeGoal(print));
     expect(flags()).toEqual({ "Photo album": true, "Christmas present": true });
-    expect(progressOf(s.getState().sky, album)).toEqual({ done: 0, total: 0 });
+    expect(progressOf(s.getState().sky, album)).toEqual({ done: 0, failed: 0, total: 0 });
     expect(dueStatusOf(s.getState().sky, album, "2027-11-30")).toBe("none");
     expect(open(d.store()).getState().sky).toEqual(s.getState().sky);
   });

@@ -10,7 +10,7 @@ export const VAST = 80;
 
 export const linkKey = (parentId: GoalId, childId: GoalId) => `${parentId} ${childId}`;
 
-/** The last time a star was lit or put out since the page was loaded, `time` ms after the change. */
+/** The last time a star was lit, put out or failed since the page was loaded, `time` ms after the change. */
 export type Turn = Readonly<{ time: number }>;
 /** A pulse of light received from a sub-goal. `count` tells one from the next. */
 export type Feed = Readonly<{ count: number; time: number }>;
@@ -77,7 +77,10 @@ function feastFrom(sky: Sky, last: Goal, time: number, count: number): Feast {
 /** What moves when the sky changes: light, or its end, goes from the bottom up. */
 export function moved(motion: Motion, sky: Sky): Motion {
   const before = new Map(motion.sky.map((goal) => [goal.id, goal]));
-  const turned = sky.filter((goal) => before.has(goal.id) && before.get(goal.id)!.done !== goal.done);
+  const turned = sky.filter(({ id, done, failed }) => {
+    const was = before.get(id);
+    return was && (was.done !== done || (failed && !was.failed));
+  });
   const isTurned = new Set(turned.map((goal) => goal.id));
 
   const arrivals = new Map<GoalId, number>();
@@ -94,6 +97,8 @@ export function moved(motion: Motion, sky: Sky): Motion {
   const turns = new Map(motion.turns);
   const feeds = new Map(motion.feeds);
   for (const { id } of turned) turns.set(id, { time: arrival(id) });
+  // Tried again: nothing goes out, it is only back.
+  for (const { id, done, failed } of sky) if (!done && !failed && before.get(id)?.failed) turns.delete(id);
   // A parent that lights up has its own flare.
   for (const id of new Set(turned.filter((goal) => goal.done).flatMap((goal) => goal.parentIds))) {
     if (!isTurned.has(id)) feeds.set(id, { count: (feeds.get(id)?.count ?? 0) + 1, time: arrival(id) });

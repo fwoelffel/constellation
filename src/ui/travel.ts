@@ -3,7 +3,7 @@ import { VAST } from "./motion";
 
 type Point = Readonly<{ x: number; y: number }>;
 type Seen = Point & Readonly<{ near: number }>; // 1 at the distance of the axis, more when closer
-export type Link = Readonly<{ key: string; parentId: GoalId; childId: GoalId; isLit: boolean; isFar: boolean }>;
+export type Link = Readonly<{ key: string; parentId: GoalId; childId: GoalId; isLit: boolean; isCut: boolean; isFar: boolean }>;
 export type Chart = Readonly<{
   zoom: number;
   isWhole: boolean; // every galaxy at once
@@ -68,7 +68,7 @@ export function travel(stage: HTMLElement, from: Chart, to: Chart): () => void {
   canvas.height = height * density;
   const context = canvas.getContext("2d")!;
   const styles = getComputedStyle(night);
-  const [warm, glow, todo] = ["--warm", "--glow", "--todo"].map((name) => styles.getPropertyValue(name)) as [string, string, string];
+  const [warm, glow, todo, cold] = ["--warm", "--glow", "--todo", "--cold"].map((name) => styles.getPropertyValue(name)) as [string, string, string, string];
   stage.replaceChildren(canvas);
   stage.style.setProperty("--zoom", `${from.zoom}`); // for the stars it takes in; the new sky starts at 1
 
@@ -106,7 +106,7 @@ export function travel(stage: HTMLElement, from: Chart, to: Chart): () => void {
     element.removeAttribute("data-goal");
     element.removeAttribute("data-blur");
     element.dataset.leaving = id; // its light goes with it
-    element.classList.remove("ignite", "fresh", "open");
+    element.classList.remove("ignite", "dying", "fresh", "open");
     element.querySelectorAll(".explosion, .burst").forEach((light) => light.remove());
     element.style.left = `${star.x}px`;
     element.style.top = `${star.y}px`;
@@ -221,7 +221,8 @@ export function travel(stage: HTMLElement, from: Chart, to: Chart): () => void {
       const [parent, child] = [travellers.get(link.parentId)!, travellers.get(link.childId)!];
       const [a, b] = [parent.at(time), child.at(time)];
       const strength = alpha(time) * handover * (link.isFar ? 0.4 : 1) * dimmed((a.near + b.near) / 2);
-      line(a, b, link.isLit ? warm : todo, link.isLit ? 1.8 : 2.1, strength * (link.isLit ? 0.9 : 1), link.isLit ? [] : [0, 7]);
+      if (link.isCut) line(a, b, cold, 0.9, strength * 0.7);
+      else line(a, b, link.isLit ? warm : todo, link.isLit ? 1.8 : 2.1, strength * (link.isLit ? 0.9 : 1), link.isLit ? [] : [0, 7]);
     }
 
     for (const star of travellers.values()) {

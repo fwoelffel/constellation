@@ -15,6 +15,7 @@ export function Notebook({ session, readOnly, sky, members, today, onOpen, onClo
   const { check, refusal } = useChecking(session, sky);
   const agenda = agendaOf(sky, today, ticked);
   const doneCount = members.filter((goal) => goal.done).length;
+  const failedCount = members.filter((goal) => goal.failed).length;
   const ids = new Set(members.map((goal) => goal.id));
   const [overdue, soon, next] = [agenda.overdue, agenda.soon, agenda.next].map((goals) => goals.filter(({ id }) => ids.has(id))) as [Goal[], Goal[], Goal[]];
 
@@ -47,7 +48,7 @@ export function Notebook({ session, readOnly, sky, members, today, onOpen, onClo
   return (
     <Card label="Notebook" heading="Notebook" onClose={onClose}>
       <p className="tally">
-        <strong>{doneCount}</strong> of {members.length} done
+        <strong>{doneCount}</strong> of {members.length} done{failedCount > 0 && `, ${failedCount} failed`}
       </p>
       {refusal}
       {section("Overdue", overdue, "overdue")}
@@ -55,6 +56,7 @@ export function Notebook({ session, readOnly, sky, members, today, onOpen, onClo
       {section("Next steps", next.slice(0, NEXT_SHOWN))}
       {next.length > NEXT_SHOWN && <p className="more">and {next.length - NEXT_SHOWN} more in the sky</p>}
       {members.every((goal) => goal.done) && <p className="more">Everything is done. Your whole sky is shining.</p>}
+      {failedCount > 0 && doneCount + failedCount === members.length && <p className="more">Nothing left to do.</p>}
     </Card>
   );
 }

@@ -9,6 +9,7 @@ export const errorText: Partial<Record<SessionError, string>> = {
   TITLE_TOO_LONG: `A title cannot be longer than ${TITLE_MAX} characters.`,
   DUE_INVALID: "This date does not exist.",
   DONE_ON_INVALID: "This date does not exist.",
+  FAILED_AHEAD: "A goal cannot have failed in the future.",
   GALAXY_NAME_EMPTY: "Give your galaxy a name.",
   GALAXY_NAME_TOO_LONG: `A name cannot be longer than ${GALAXY_NAME_MAX} characters.`,
   GALAXY_NAME_TAKEN: "Another galaxy already has this name.",
@@ -47,7 +48,7 @@ export function removalQuestion(child: Goal, parent: Goal, otherParents: readonl
   return sentences.join(" ");
 }
 
-export const progressText = ({ done, total }: Progress) => `${done} of ${total}`;
+export const progressText = ({ done, failed, total }: Progress) => `${done} of ${total}${failed > 0 ? `, ${failed} failed` : ""}`;
 
 export const bulkText = ({ done, count }: Bulk) =>
   done === undefined
@@ -89,9 +90,16 @@ function dueSentence(due: IsoDate, today: IsoDate): string {
 export const longDate = (day: IsoDate) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(day));
 
+/** Short enough to leave "Done" and "Failed" on one line, whatever the month. */
+export const shortDate = (day: IsoDate) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
+
 /** Why a goal with a planned day cannot be checked yet. */
 export const plannedText = ({ title, checkOn }: Goal) =>
   `“${title}” has a completion date in the future (${longDate(checkOn!)}). Change or remove this date to check it.`;
+
+/** Why a synced goal cannot be checked over a failed sub-goal. */
+export const failedText = ({ title }: Goal) => `“${title}” has failed. Uncheck “Failed” in its card, or remove its link, to check this goal.`;
 
 /** Due date of a notebook row. */
 export function dueLine(due: IsoDate, today: IsoDate): string {
@@ -102,9 +110,11 @@ export function dueLine(due: IsoDate, today: IsoDate): string {
   return longDate(due);
 }
 
+export const stateText = ({ done, failed }: Goal) => (done ? "done" : failed ? "failed" : "to do");
+
 /** Accessible name of a star: title, state, progress and type of a parent, then the due date if it stands out. */
 export function starName(goal: Goal, progress: Progress, isParent: boolean, status: DueStatus, today: IsoDate): string {
-  const parts = [goal.title, goal.done ? "done" : "to do"];
+  const parts = [goal.title, stateText(goal)];
   if (isParent) parts.push(progressText(progress));
   if (isParent && goal.synced) parts.push("synced");
   if (status !== "none") parts.push(dueSentence(goal.due!, today));

@@ -43,6 +43,7 @@ describe("parseSky", () => {
     ["impossible done date", { doneOn: "2027-02-30" }],
     ["numeric done date", { doneOn: 20270103 }],
     ["impossible planned date", { checkOn: "2027-02-30" }],
+    ["textual failed", { failed: "true" }],
     ["textual synced", { synced: "true" }],
     ["textual parentIds", { parentIds: "p" }],
     ["unknown parent", { parentIds: ["ghost"] }],
@@ -62,6 +63,12 @@ describe("parseSky", () => {
       [{ ...parent, checkOn: "2027-03-14" }, leaf],
     ]) expect(read(file(goals))).toEqual(goals);
     expect(read(file([parent, { ...leaf, checkOn: "2027-03-14" }]))).toEqual([parent, leaf]);
+  });
+
+  it("keeps a failed goal, which is neither done nor planned", () => {
+    const goals = [{ ...parent, failed: true, doneOn: "2027-01-03" }, leaf];
+    expect(read(file(goals))).toEqual(goals);
+    expect(read(file([{ ...goals[0], checkOn: "2027-03-14" }, { ...leaf, failed: true }]))).toEqual(goals);
   });
 
   it("keeps the type of a synced goal", () => {

@@ -28,6 +28,14 @@ it("feeds a parent that stays dark, once per check, and starves it one step afte
   expect(moved(out, pair(true, false)).feeds.get("p")!.count).toBe(2);
 });
 
+it("turns a star that fails without feeding its parent, and forgets it once tried again", () => {
+  const failing = moved(atRest(pair(false, false)), [goal("p", false), { ...goal("a", false, ["p"]), failed: true }]);
+  expect(object(failing.turns)).toEqual({ a: { time: 0 } });
+  expect(failing.arrivals.get("p")).toBe(STEP_MS);
+  expect(failing.feeds.size).toBe(0);
+  expect(moved(failing, pair(false, false)).turns.size).toBe(0);
+});
+
 it("does not move what is already on its way when something else changes", () => {
   const lit = moved(atRest(pair(false, false)), pair(true, true));
   expect(moved(lit, pair(false, true)).turns.get("p")).toEqual({ time: STEP_MS });

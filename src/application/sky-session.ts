@@ -35,6 +35,7 @@ export interface SkySession {
   unlinkGoals(parentId: GoalId, childId: GoalId): Outcome<void>;
   setDone(id: GoalId, done: boolean): Outcome<void>;
   setDoneOn(id: GoalId, day: IsoDate | null): Outcome<void>; // may check or uncheck the goal
+  setFailed(id: GoalId, failed: boolean): Outcome<void>;
   undoBulk(): void;
   setSynced(id: GoalId, synced: boolean): Outcome<void>;
   removeGoal(id: GoalId): Outcome<void>;
@@ -203,6 +204,7 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
         },
       );
     },
+    setFailed: (id, failed) => apply((sky) => goals.setFailed(sky, id, failed)),
     undoBulk() {
       if (state.bulk) apply(() => ({ ok: true, value: beforeBulk }));
     },

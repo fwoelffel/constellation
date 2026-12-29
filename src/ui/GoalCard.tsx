@@ -12,17 +12,17 @@ import {
 import { flushSync } from "react-dom";
 import type { SessionError, SkySession } from "@/application/sky-session";
 import { constellationOf, type Galaxy } from "@/domain/galaxy";
-import { isLeaf, plannedAhead, progressOf, type Goal, type GoalId, type Sky } from "@/domain/goal";
+import { isLeaf, progressOf, type Goal, type GoalId, type Sky } from "@/domain/goal";
 import { AddField } from "./AddField";
 import { Card, type Editor } from "./Card";
-import { useChecking } from "./checking";
+import { refusalText, useChecking } from "./checking";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { GalaxyPicker, type Picker } from "./GalaxyPicker";
 import { GoalFields, readGoalFields, StoredInput } from "./GoalFields";
 import { Icon } from "./Icon";
 import { starElement } from "./Star";
 import { isIOS, isTouch } from "./touch";
-import { doneTodayText, errorText, longDate, plannedText, progressText, removalQuestion, TYPES } from "./wording";
+import { doneTodayText, errorText, longDate, progressText, removalQuestion, shortDate, TYPES } from "./wording";
 
 type Props = {
   ref: Ref<Editor>;
@@ -98,7 +98,7 @@ export function GoalCard(props: Props) {
 
   const storedDoneOn = goal.doneOn ?? goal.checkOn ?? "";
 
-  /** Saves the done date if it changed, or says why not. */
+  /** Saves the day it was done, or failed, if it changed, or says why not. */
   function saveDoneOn(): string | null {
     const field = doneOnForm.current!.elements.namedItem("doneOn") as HTMLInputElement;
     const { value, validity } = field;
@@ -106,7 +106,7 @@ export function GoalCard(props: Props) {
     if (value === storedDoneOn) return null;
     // Safari on a phone writes today in an empty field as soon as its calendar opens: only looking must not check
     // the goal. The "Done" box is there for today. https://bugs.webkit.org/show_bug.cgi?id=223465
-    if (isIOS() && !goal.done && storedDoneOn === "" && value === session.getState().today) {
+    if (isIOS() && !goal.done && !goal.failed && storedDoneOn === "" && value === session.getState().today) {
       field.value = "";
       return doneTodayText;
     }
@@ -114,8 +114,7 @@ export function GoalCard(props: Props) {
     if (outcome.ok) return null;
     // Its own planned day is being replaced: only a sub-goal can be in the way.
     const others = sky.map((other) => (other.id === goal.id ? { ...other, checkOn: undefined } : other));
-    const planned = plannedAhead(others, goal.id);
-    return planned ? plannedText(planned) : errorText[outcome.error]!;
+    return errorText[outcome.error] ?? refusalText(others, goal.id)!;
   }
 
   // Safari brings what gets the focus into view a little later, and gives up when the sky moves meanwhile.
@@ -234,16 +233,25 @@ export function GoalCard(props: Props) {
         </button>
       </form>
       <div className="progress">
-        <div className="done-line">
-          <label
-            className="choice"
-            onPointerDown={() => (wanted.current = !goal.done)}
-            onKeyDown={() => (wanted.current = null)}
-          >
-            <input type="checkbox" checked={goal.done} onChange={(e) => toggleDone(e.target.checked)} />
-            Done
-          </label>
-          {goal.done && goal.doneOn && <span> on {longDate(goal.doneOn)}</span>}
+        <div className="outcomes">
+          <div className="done-line">
+            <label
+              className="choice"
+              onPointerDown={() => (wanted.current = !goal.done)}
+              onKeyDown={() => (wanted.current = null)}
+            >
+              <input type="checkbox" checked={goal.done} onChange={(e) => toggleDone(e.target.checked)} />
+              Done
+            </label>
+            {goal.done && goal.doneOn && <span> on {shortDate(goal.doneOn)}</span>}
+          </div>
+          <div className="failed-line">
+            <label className="choice">
+              <input type="checkbox" checked={goal.failed ?? false} onChange={(e) => session.setFailed(goal.id, e.target.checked)} />
+              Failed
+            </label>
+            {goal.failed && goal.doneOn && <span> on {shortDate(goal.doneOn)}</span>}
+          </div>
         </div>
         {refusedId === goal.id && refusal}
         <form
@@ -256,7 +264,7 @@ export function GoalCard(props: Props) {
         >
           <label>
             <span>
-              Completion date <small>(optional)</small>
+              {goal.failed ? "Failure date" : "Completion date"} <small>(optional)</small>
             </span>
             <StoredInput
               stored={storedDoneOn}
@@ -399,13 +407,14 @@ export function GoalCard(props: Props) {
 
 type LinkRowProps = { goal: Goal; onOpen: (id: GoalId) => void; onRemove: (id: GoalId) => void; children?: ReactNode };
 
-function LinkRow({ goal: { id, title }, onOpen, onRemove, children }: LinkRowProps) {
+function LinkRow({ goal: { id, title, failed }, onOpen, onRemove, children }: LinkRowProps) {
   return (
     <li>
       {children}
       <button type="button" className="name" aria-label={`Open “${title}”`} onClick={() => onOpen(id)}>
         {title}
       </button>
+      {failed && <small>Failed</small>}
       <button
         type="button"
         aria-label={`Remove the link with “${title}”`}

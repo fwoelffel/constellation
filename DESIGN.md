@@ -12,6 +12,7 @@ colors:
   focus: "#8fd0ff"
   amber: "#f5bd5c"
   coral: "#ff8a73"
+  ember: "#d14f3b"
   sky-top: "#04060f"
   sky-middle: "#0b1231"
   sky-horizon: "#222c5e"
@@ -163,6 +164,9 @@ The signals, kept for time and danger.
 - **Amber** (`amber`, #f5bd5c): a due date that is close, status messages.
 - **Coral** (`coral`, #ff8a73): overdue, refused, deleted.
 
+### Ember
+- **Ember** (`ember`, #d14f3b): the heart of a failed star, its satellite and its “Failed” box, and nothing else. Darker than coral, because a failure asks for nothing; no darker, to keep 3:1.
+
 ### Neutral
 - **Zenith, night, horizon** (`sky-top` #04060f, `sky-middle` #0b1231, `sky-horizon` #222c5e): the gradient of the sky, from top to bottom.
 - **Panel** (`panel-top` #141d3e, `panel-bottom` #0f1632): the background of the open card.
@@ -268,7 +272,7 @@ Due dates, beside the star.
 - **Style:** sunk into the panel, `field` background, 1px `outline` border, 6px corners. The label is always visible above.
 - **Focus:** a 2px `focus` outline.
 - **Error:** a `coral` border and a `coral` message under the field, tied to it for screen readers (`Refusal`). The focus goes to the field to correct.
-- **Boxes:** a 20px ring. Once checked, it gives way to a warm star that turns as it appears. A single choice keeps the ring and gets a `beam` dot.
+- **Boxes:** a 20px ring. Once checked, it gives way to a warm star that turns as it appears. A single choice keeps the ring and gets a `beam` dot, and the “Failed” box an `ember` one.
 - **Adding to a list:** a field and its "+" key (`AddField`).
 
 ### Navigation
@@ -278,20 +282,22 @@ The bar holds the name, the choice of the galaxy, the messages and the actions o
 For deletions and replacements only. 490px wide, to hold three keys on one line. "Cancel" comes first and gets the focus; the dangerous action is last.
 
 ### Stars
-A cold, hollow ring as long as the goal is to do, a four-branched star with a warm halo once it is done. A star grows with the number of its sub-goals, up to three times.
+A cold, hollow ring as long as the goal is to do, a four-branched star with a warm halo once it is done. A failed star is a small, full `ember` dot, without a halo. A star grows with the number of its sub-goals, up to three times.
 
 ### Satellites
-One per sub-goal, each on its own tilted orbit. Unlit, it is a small ring; lit, a bright dot followed by a trail, without a halo.
+One per sub-goal, each on its own tilted orbit. Unlit, it is a small ring; lit, a bright dot followed by a trail, without a halo; failed, a plain `ember` dot.
 
 ### Links
 They go from the centre of one star to the centre of the other, and the light always climbs from the sub-goal to its parent.
 - **To do:** dots that drift slowly, sometimes overtaken by a messenger.
 - **Done:** a `warm` line with a slow swell running along it.
+- **Failed:** a thin, still `cold` line. Nothing climbs any more.
 
 ### Motion
 One idea: the light climbs. A checked star flares up and sends a pulse along its links; its parent answers when the pulse arrives.
 - **Answer to a gesture:** 180ms (`--quick`).
 - **Arrival:** `cubic-bezier(0.16, 1, 0.3, 1)` (`--arrive`), without a bounce.
+- **Death of a star:** 2.2s, once, when a goal fails. It swells into a red giant, sheds its envelope and leaves its heart to cool. No shards and no pulse: only a deleted star explodes.
 - **Trip of a pulse:** 620ms (`--travel`), `cubic-bezier(0.4, 0, 0.6, 1)` (`--run`).
 
 ### Named Rules
