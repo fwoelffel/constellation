@@ -30,7 +30,7 @@ For people and coding agents alike. `CLAUDE.md` imports this file; it also holds
 - **Body**: optional, a line or two on why. Leave out what the diff or the README already says.
 - **Trailers**: only `BREAKING CHANGE:` and issue references. Tools and agents do not sign.
 - **Breaking** (`!` after the type or scope, and a `BREAKING CHANGE:` line saying what to do): a saved or exported sky no longer opens, a URL parameter changes meaning, or a host has to change their setup.
-- **One commit, one change**, which passes `./scripts/check.sh` on its own. A refactoring that prepares a feature is its own commit, before it.
+- **One commit, one change**, which passes `npm run check` on its own. A refactoring that prepares a feature is its own commit, before it.
 
 ```text
 feat(ui): let the sky be paused
@@ -53,10 +53,10 @@ feat(adapters)!: keep one file per galaxy
 - **Unit tests** sit next to the file (`goal.test.ts`) and cover the logic. **Playwright tests** (`e2e/*.e2e.ts`) cover what only a browser shows: focus, layout, storage, gestures. Reuse `e2e/helpers.ts`.
 - In Playwright, wait for a state, not for a fixed time: CI is much slower than your computer. A fixed pause is only for the gesture itself (a finger held still, an animation interrupted) or to show that nothing moves. Find elements by role and name.
 - Locally, Playwright reuses whatever already runs on port 4310, even the app of another worktree. `CI=1` makes it start its own, or fail if the port is taken.
-- For layout, focus or touch, also run `ENGINES="chromium firefox webkit" ./scripts/e2e.sh`: Safari and Firefox have broken there before.
+- For layout, focus or touch, also run `ENGINES="chromium firefox webkit" npm run test:e2e`: Safari and Firefox have broken there before.
 
 ## Before you merge
-1. `E2E=1 ./scripts/check.sh` exits with 0. A change to documents only can leave out `E2E=1`.
+1. `npm run check` and `npm run test:e2e` exit with 0. A change to documents only can leave out the second.
 2. Every document the change makes wrong is updated in the same commit: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CLAUDE.md`.
 3. If the interface no longer looks like the pictures of the README, retake them from `docs/demo-sky.json`: 1440 × 860 at double density, with the clock set to 15 May 2027. The animation, `docs/lighting.webp`, checks “Finish the beginner textbook” then “Have three friends read it” in the notebook: 1280 px wide, 15 frames a second, encoded with `img2webp -kmin 1 -kmax 4 -lossy -q 75` (with fewer key frames, the clouds smear).
 4. What was not checked is said in the pull request, or to the person who asked for the change.

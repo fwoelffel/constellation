@@ -8,7 +8,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
-      - run: E2E=1 ./scripts/check.sh
+      - run: npm run check
+      - run: npx playwright install chromium
+      - run: npm run test:e2e
       - run: docker build .
       # The demo: the browser mode, with a sky to look at (?sky=demo-sky.json).
       - run: npm run build && cp docs/demo-sky.json dist/

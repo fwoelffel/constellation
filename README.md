@@ -66,10 +66,10 @@ Open the address it prints. To see the sky of the pictures above, add `?sky=/doc
 `npm run dev:server` starts the app in server mode, with the sky in `data/sky.json`.
 
 ```bash
-./scripts/check.sh
+npm run check
 ```
 
-checks the code. `E2E=1 ./scripts/check.sh` adds the tests in a browser.
+checks the code. `npm run test:e2e` runs the tests in a browser, once `npx playwright install` has downloaded the browsers.
 
 The rules for commits, code and tests are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
