@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, closeNotebook, goal, open, select, settled, star } from "./helpers";
+import { button, closeNotebook, goal, NOW, open, select, settled, star } from "./helpers";
 
 const goals = [
   goal("p", "Travel", 200, 120),
@@ -292,17 +292,23 @@ test("goes back to the edge of the sky, that the card has moved", async ({ page 
 });
 
 test("opens the star that is pressed while the sky moves", async ({ page }) => {
+  await page.clock.install({ time: NOW });
   await open(page, goals);
   await scrollTo(page, 0, 0);
   await star(page, "Tickets").click();
   await settled(page);
+  // The time of the page waits: on a slow machine, the star would be gone before the press.
+  await page.clock.pauseAt(NOW.getTime() + 60_000);
+  const before = await centre(page, "Travel");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(180);
+  await page.clock.runFor(300);
   const { x, y } = await centre(page, "Travel");
+  expect(Math.hypot(x - before.x, y - before.y)).toBeGreaterThan(5);
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.waitForTimeout(120);
+  await page.clock.runFor(120);
   await page.mouse.up();
+  await page.clock.resume();
   await expect(page.locator(".star.open")).toContainText("Travel");
   await settled(page);
   expect(await offCentre(page, "Travel")).toBeLessThan(2);

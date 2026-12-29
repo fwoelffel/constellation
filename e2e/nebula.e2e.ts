@@ -3,7 +3,8 @@ import { button, doneBox, goal, open, select, star } from "./helpers";
 
 const goals = [goal("a", "Run", 200, 200, { done: true }), goal("b", "Swim", 500, 300)];
 
-test("draws the living sky behind the goals", async ({ page }) => {
+test("draws the living sky behind the goals", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox" && !!process.env.CI, "Firefox has no graphics card in CI");
   await open(page, goals);
   // It hides itself when a program does not compile.
   await expect(page.locator(".nebula")).toBeVisible();
