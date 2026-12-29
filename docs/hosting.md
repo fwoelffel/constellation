@@ -39,7 +39,7 @@ docker compose up -d --pull always
 - **Keep the `Host` rule and do not publish the port**: this is what stops another site, open in your browser, from reaching your sky.
 - **On ARM**, such as a Raspberry Pi: the published image is for x86-64 only. Replace the `image` line with `build: https://github.com/fwoelffel/constellation.git#main`, and update with `docker compose up -d --build`.
 - **Another user**: add `user: "1234:1234"` to the service, and give them the folder.
-- **Going back to a version**: replace `latest` with one of the [published tags](https://github.com/fwoelffel/constellation/pkgs/container/constellation): the full hash of a commit, or a Git tag.
+- **Going back to a version**: replace `latest` with one of the [published versions](https://github.com/fwoelffel/constellation/pkgs/container/constellation). For any other commit, replace the `image` line with `build: https://github.com/fwoelffel/constellation.git#` followed by its full hash.
 - **Editing the file by hand**: the app shows the new content as soon as you come back to the page.
 - **Moving an existing sky**: export it from the old address, then import it into the new one.
 - **Backups**: none are made. A deletion is final.
