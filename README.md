@@ -40,7 +40,7 @@ Constellation is made for the few times a year when you look up: set your goals,
 - **The goals of a year.** Set them in January, light them up as you go, and see in December what the year looked like.
 - **A big project.** Moving abroad, writing a book, changing careers: start from the dream, and split it until the next step is obvious.
 - **Learning something.** Map a skill as smaller ones, and see which of them unlock the next.
-- **Showing where you stand.** Export a sky, put the file next to the app, and open it in read-only mode: `?sky=<address of the file>&readonly=true`. On another site, the file must allow it to be read (CORS).
+- **Showing where you stand.** Export a sky, put the file next to the app, and open it in read-only mode: `?sky=<address of the file>&readonly=true`. On another site, the file must allow it to be read (CORS). The file also holds the history of your goals, such as old titles and past failures: remove `journal` from it if you would rather not share that.
 
 ## On a phone
 Open the address in the browser of the phone. Added to the home screen, it opens like an app, without the bars of the browser. The icon always opens your own sky, even if you add it from the address of a shared one.

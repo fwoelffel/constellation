@@ -2,6 +2,7 @@ import * as galaxy from "@/domain/galaxy";
 import type { Galaxy, GalaxyError, GalaxyId, View } from "@/domain/galaxy";
 import * as goals from "@/domain/goal";
 import type { GoalError, GoalId, IsoDate, Result, Sky } from "@/domain/goal";
+import { record, type Journal } from "@/domain/journal";
 import { hasOverlap } from "@/domain/layout";
 import type { Clock, Dropped, IdGenerator, SkyStore, StoredSky } from "./ports";
 
@@ -11,6 +12,7 @@ export type SkyState = Readonly<{
   sky: Sky;
   galaxies: readonly Galaxy[];
   view: View;
+  journal: Journal; // never shown
   today: IsoDate;
   storage: "ok" | "unreadable" | "unsaved" | "offline"; // offline: shown, but nothing can be changed
   notice?: Dropped; // what was just changed is gone, told until the next change
@@ -56,23 +58,24 @@ export interface SkySession {
 export function createSkySession({ store, clock, ids }: { store: SkyStore; clock: Clock; ids: IdGenerator }): SkySession {
   const listeners = new Set<() => void>();
 
-  type Loaded = Pick<SkyState, "sky" | "galaxies" | "view" | "storage">;
+  type Loaded = Pick<SkyState, "sky" | "galaxies" | "view" | "journal" | "storage">;
 
   function load(state?: SkyState): Loaded {
     const result = store.load();
     if (result.kind === "loaded") {
-      const { sky, galaxies = [], view = null } = result;
+      const { sky, galaxies = [], view = null, journal = [] } = result;
       // This tab stays on its galaxy.
       const wanted = result.opened !== undefined ? result.opened : state ? state.view : view;
-      return arrange({ sky, galaxies, view, storage: "ok" }, wanted);
+      return arrange({ sky, galaxies, view, journal, storage: "ok" }, wanted);
     }
     if (result.kind === "offline") {
-      const stored = result.stored ?? { sky: [], galaxies: [], view: null };
+      const stored = result.stored ?? { sky: [], galaxies: [], view: null, journal: [] };
       return arrange({ ...stored, storage: "offline" }, state?.view ?? stored.view);
     }
-    if (result.kind === "unreadable") return { sky: [], galaxies: [], view: null, storage: "unreadable" };
+    if (result.kind === "unreadable") return { sky: [], galaxies: [], view: null, journal: [], storage: "unreadable" };
     // The sky already on screen is kept.
-    return { sky: state?.sky ?? [], galaxies: state?.galaxies ?? [], view: state?.view ?? null, storage: "unsaved" };
+    const { sky, galaxies, view, journal } = state ?? { sky: [], galaxies: [], view: null, journal: [] };
+    return { sky, galaxies, view, journal, storage: "unsaved" };
   }
 
   // Another tab or device may have laid out a different view: not saved, or they would answer each other.
@@ -91,18 +94,25 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
     for (const listener of listeners) listener();
   }
 
-  type Change = Partial<Pick<SkyState, "sky" | "galaxies" | "view" | "bulk">>;
+  type Change = Partial<Pick<SkyState, "sky" | "galaxies" | "view" | "journal" | "bulk">>;
+
+  /** Everything to save after this change, which goes into the journal unless it brings its own. */
+  function merge(change: Change) {
+    const next = { ...state, ...change };
+    const now = clock.now();
+    return { ...next, journal: change.journal ?? record(state.journal, state.sky, next.sky, () => now) };
+  }
 
   function commit(change: Change) {
-    const { sky, galaxies, view } = { ...state, ...change };
-    const isSaved = store.save(sky, galaxies, view);
-    publish({ bulk: undefined, notice: undefined, ...change, storage: isSaved ? "ok" : "unsaved" });
+    const { sky, galaxies, view, journal } = merge(change);
+    const isSaved = store.save(sky, galaxies, view, journal);
+    publish({ bulk: undefined, notice: undefined, ...change, journal, storage: isSaved ? "ok" : "unsaved" });
   }
 
   function commitDerived(change: Change) {
-    const { sky, galaxies, view, storage } = { ...state, ...change };
-    const isSaved = store.saveDerived(sky, galaxies, view);
-    publish({ bulk: undefined, ...change, storage: storage === "offline" ? storage : isSaved ? "ok" : "unsaved" });
+    const { sky, galaxies, view, journal, storage } = merge(change);
+    const isSaved = store.saveDerived(sky, galaxies, view, journal);
+    publish({ bulk: undefined, ...change, journal, storage: storage === "offline" ? storage : isSaved ? "ok" : "unsaved" });
   }
 
   /** Why nothing can be changed now, if so. */
@@ -144,7 +154,11 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
     const today = clock.today();
     if (today !== state.today) publish({ today });
     const sky = goals.checkPlanned(state.sky, today);
-    if (sky !== state.sky) commitDerived({ sky });
+    if (sky === state.sky) return;
+    // Worked out again at each visit until it is saved: dated from the planned day, not from the visit.
+    const now = clock.now();
+    const at = ({ markedOn }: goals.Goal) => (markedOn ? new Date(`${markedOn}T00:00`).toISOString() : now);
+    commitDerived({ sky, journal: record(state.journal, state.sky, sky, at) });
   }
 
   function turned(id: GoalId, before: Sky, after: Sky): Bulk {
@@ -253,10 +267,10 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
     startOver() {
       if (state.storage === "unreadable") commit({ sky: [] });
     },
-    importSky({ sky, galaxies, view }) {
+    importSky({ sky, galaxies, view, journal }) {
       if (state.storage === "offline") return;
       beforeTidy = null;
-      commit({ sky, galaxies, view });
+      commit({ sky, galaxies, view, journal });
       refreshDay(); // the file may be older than a planned day
     },
     refreshDay,

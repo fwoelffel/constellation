@@ -6,6 +6,7 @@ const stored = {
   sky: [{ id: "a", title: "Sail", due: null, done: false, parentIds: [], galaxyIds: ["g"], x: 90, y: 40 }],
   galaxies: [{ id: "g", name: "Sea" }],
   view: "g",
+  journal: [],
 };
 afterEach(() => void vi.unstubAllGlobals());
 

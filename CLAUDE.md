@@ -9,7 +9,7 @@ Vite, React, TypeScript, Vitest, Playwright. No account, no environment variable
 
 ## Architecture
 Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
-- `src/domain/` — goals, links, rules of the graph and progress. No framework.
+- `src/domain/` — goals, links, rules of the graph, progress and journal. No framework.
 - `src/application/` — use cases and ports.
 - `src/adapters/` — implementations of the ports (memory, localStorage, server).
 - `src/ui/` — React components; does not know the adapters.
@@ -37,3 +37,4 @@ Commit format, branches, code, tests and what to check before merging:
 - 2026-12-26 · Vite rather than Next.js: the app needs no server.
 - 2026-12-27 · Optional personal server, still without Next.js: it only keeps one file.
 - 2026-12-27 · Oxlint rather than ESLint: typescript-eslint does not support TypeScript 7.
+- 2026-12-29 · A journal beside the sky rather than event sourcing: it touches less code, and cannot make the sky wrong.

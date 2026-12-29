@@ -9,5 +9,6 @@ export function createBrowserClock(): Clock {
       const now = new Date();
       return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     },
+    now: () => new Date().toISOString(),
   };
 }

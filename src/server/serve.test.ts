@@ -54,6 +54,12 @@ describe("sky API", () => {
     expect(await next.text()).toBe(sky());
   });
 
+  it("keeps the journal of the sky", async () => {
+    const journal = [{ at: "2027-05-04T12:00:00.000Z", id: "a", field: "title", to: "Piano" }];
+    await put(JSON.stringify({ version: 1, goals: [goal], journal }), "none");
+    expect(await (await get()).json()).toEqual({ version: 1, goals: [goal], journal });
+  });
+
   it("writes the known fields only", async () => {
     await put(JSON.stringify({ version: 1, goals: [{ ...goal, extra: 1 }], other: 2 }), "none");
     expect(await readFile(file(), "utf8")).toBe(sky());
@@ -70,7 +76,7 @@ describe("sky API", () => {
     ["no version", sky([]), undefined, 400],
     ["not JSON", "nope", "current", 400],
     ["a cycle", sky([{ ...goal, parentIds: ["a"] }]), "current", 400],
-    ["more than 1 MB", sky() + " ".repeat(1_000_000), "current", 413],
+    ["more than 10 MB", sky() + " ".repeat(10_000_000), "current", 413],
   ])("refuses %s and keeps the file", async (_, body, version, status) => {
     const current = versionOf(await put(sky(), "none"))!;
     const refused = await put(body, version && current);
@@ -81,7 +87,7 @@ describe("sky API", () => {
   it("refuses a body too long that does not announce its size", async () => {
     const body = new ReadableStream({
       start(controller) {
-        for (let i = 0; i < 20; i++) controller.enqueue(new Uint8Array(100_000));
+        for (let i = 0; i < 20; i++) controller.enqueue(new Uint8Array(1_000_000));
         controller.close();
       },
     });

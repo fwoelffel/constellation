@@ -30,7 +30,7 @@ function disk() {
 
 function open(store: SkyStore, today = "2027-10-20") {
   let n = 0;
-  return createSkySession({ store, clock: { today: () => today }, ids: { next: () => `x${(n += 7)}` } });
+  return createSkySession({ store, clock: { today: () => today, now: () => `${today}T12:00:00.000Z` }, ids: { next: () => `x${(n += 7)}` } });
 }
 
 function value<T>(outcome: Outcome<T>): T {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSky } from "./parse-sky";
+import { formatSky, parseSky } from "./parse-sky";
 
 const parent = { id: "p", title: "Cook", due: "2027-07-14", done: false, parentIds: [], x: 320, y: 100.5 };
 const leaf = { id: "c", title: "Bake bread", due: null, done: true, parentIds: ["p"], x: 320, y: 230 };
@@ -88,8 +88,8 @@ describe("parseSky", () => {
     const galaxies = [{ id: "g", name: "Home" }];
     const goals = [{ ...parent, galaxyIds: ["g"] }];
     const raw = (over: object) => JSON.stringify({ version: 1, goals, galaxies, view: "g", ...over });
-    expect(parseSky(raw({}))).toEqual({ sky: goals, galaxies, view: "g" });
-    expect(parseSky(raw({ view: "gone" }))).toEqual({ sky: goals, galaxies, view: null });
+    expect(parseSky(raw({}))).toEqual({ sky: goals, galaxies, view: "g", journal: [] });
+    expect(parseSky(raw({ view: "gone" }))).toEqual({ sky: goals, galaxies, view: null, journal: [] });
     for (const wrong of [
       { galaxies: [] },
       { galaxies: {} },
@@ -98,6 +98,23 @@ describe("parseSky", () => {
       { galaxies: [...galaxies, { id: "h", name: "HOME" }] },
       { goals: [{ ...parent, galaxyIds: "g" }] },
     ]) expect(parseSky(raw(wrong))).toBeNull();
+  });
+
+  it("reads the journal back, and opens a sky without it or with a damaged one", () => {
+    const at = "2027-05-04T12:00:00.000Z";
+    const journal = [
+      { at, id: "p", field: "title", from: "Bake", to: "Cook" },
+      { at, id: "c", field: "done", to: true },
+      { at, id: "c", field: "parentIds", from: "p" },
+    ];
+    const raw = (value?: unknown) => JSON.stringify({ version: 1, goals: [parent, leaf], journal: value });
+    expect(parseSky(formatSky(parseSky(raw(journal))!))).toEqual({ sky: [parent, leaf], galaxies: [], view: null, journal });
+    for (const wrong of [undefined, null, "lost", {}]) expect(parseSky(raw(wrong))).toMatchObject({ sky: [parent, leaf], journal: [] });
+    const damaged = [
+      null, 3, {}, { ...journal[0], at: "yesterday" }, { ...journal[0], id: 1 }, { ...journal[0], field: "x" },
+      { ...journal[0], to: 5 }, { ...journal[0], to: "" }, { at, id: "p", field: "due" },
+    ];
+    expect(parseSky(raw([...damaged, ...journal]))?.journal).toEqual(journal);
   });
 
   it("rejects an infinite position", () => {

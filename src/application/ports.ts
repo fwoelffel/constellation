@@ -1,9 +1,10 @@
 import type { Galaxy, View } from "@/domain/galaxy";
 import type { GoalId, IsoDate, Sky } from "@/domain/goal";
+import type { Journal } from "@/domain/journal";
 
 export type LoadResult =
   // Nothing stored yet = empty sky. `view` is the galaxy the places were worked out for, `opened` the one this device was on.
-  | { kind: "loaded"; sky: Sky; galaxies?: readonly Galaxy[]; view?: View; opened?: View }
+  | { kind: "loaded"; sky: Sky; galaxies?: readonly Galaxy[]; view?: View; journal?: Journal; opened?: View }
   | { kind: "unreadable" } // data exists but is not a valid sky
   | { kind: "unavailable" } // storage blocked
   | { kind: "offline"; stored?: StoredSky }; // the last sky the server confirmed, if any
@@ -13,9 +14,9 @@ export type Dropped = "outdated" | "failed";
 
 export interface SkyStore {
   load(): LoadResult;
-  save(sky: Sky, galaxies: readonly Galaxy[], view: View): boolean; // false = not kept
+  save(sky: Sky, galaxies: readonly Galaxy[], view: View, journal: Journal): boolean; // false = not kept
   /** What the user did not ask for and can be worked out again: places in the view just opened, goals checked by their date. */
-  saveDerived(sky: Sky, galaxies: readonly Galaxy[], view: View): boolean;
+  saveDerived(sky: Sky, galaxies: readonly Galaxy[], view: View, journal: Journal): boolean;
   onExternalChange(listener: (dropped?: Dropped) => void): () => void; // another tab or device wrote, or a change is dropped
 }
 
@@ -25,7 +26,7 @@ export interface PauseStore {
   save(isPaused: boolean): void;
 }
 
-export type StoredSky = Readonly<{ sky: Sky; galaxies: readonly Galaxy[]; view: View }>;
+export type StoredSky = Readonly<{ sky: Sky; galaxies: readonly Galaxy[]; view: View; journal: Journal }>;
 
 /** How a sky is written in a file. */
 export interface SkyFormat {
@@ -35,6 +36,7 @@ export interface SkyFormat {
 
 export interface Clock {
   today(): IsoDate;
+  now(): string; // ISO 8601, UTC
 }
 
 export interface IdGenerator {

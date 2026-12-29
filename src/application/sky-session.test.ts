@@ -30,7 +30,7 @@ function fakeStore(initial: LoadResult = { kind: "loaded", sky: [] }) {
 }
 
 function open(store: SkyStore, day = "2027-05-04") {
-  const clock = { day, today: () => clock.day };
+  const clock = { day, time: "12:00", today: () => clock.day, now: () => `${clock.day}T${clock.time}:00.000Z` };
   let n = 0;
   const session = createSkySession({ store, clock, ids: { next: () => `id-${++n}` } });
   return { session, clock };
@@ -45,7 +45,7 @@ describe("sky session", () => {
   it("starts from the stored sky and the current day, with a stable state", () => {
     const sky = [goal("a")];
     const { session } = open(createMemorySkyStore({ kind: "loaded", sky }), "2027-11-02");
-    expect(session.getState()).toEqual({ sky, galaxies: [], view: null, today: "2027-11-02", storage: "ok" });
+    expect(session.getState()).toEqual({ sky, galaxies: [], view: null, journal: [], today: "2027-11-02", storage: "ok" });
     expect(session.getState()).toBe(session.getState());
   });
 
@@ -241,7 +241,7 @@ describe("sky session", () => {
     const { store, state } = fakeStore(initial);
     const { session } = open(store);
     if (initial.kind === "loaded") session.tidy();
-    const imported = { sky: [goal("new", { galaxyIds: ["g"] })], galaxies: [{ id: "g", name: "Home" }], view: "g" };
+    const imported = { sky: [goal("new", { galaxyIds: ["g"] })], galaxies: [{ id: "g", name: "Home" }], view: "g", journal: [] };
     session.importSky(imported);
     expect(state.saved.at(-1)).toEqual(imported.sky);
     expect(session.getState()).toMatchObject({ ...imported, storage: "ok" });
@@ -273,7 +273,7 @@ describe("sky session", () => {
   describe("a sky kept elsewhere", () => {
     const galaxies = [{ id: "g", name: "Home" }, { id: "h", name: "Work" }];
     const sky = [goal("a", { galaxyIds: ["g"] }), goal("b", { x: 900, galaxyIds: ["h"] })];
-    const stored = { sky, galaxies, view: null };
+    const stored = { sky, galaxies, view: null, journal: [] };
 
     it("shows the sky and lets nothing change while it is offline", () => {
       const { store, state } = fakeStore({ kind: "offline", stored });
@@ -292,7 +292,7 @@ describe("sky session", () => {
       expect(session.removeGalaxy("g")).toEqual(refused);
       session.tidy();
       session.startOver();
-      session.importSky({ sky: [], galaxies: [], view: null });
+      session.importSky({ sky: [], galaxies: [], view: null, journal: [] });
       expect(state.saved).toHaveLength(0);
       expect(session.getState()).toMatchObject({ ...stored, storage: "offline" });
       expect(session.getState().canUndoTidy).toBeUndefined();
@@ -401,7 +401,7 @@ describe("sky session", () => {
 
     it("checks what an imported sky had planned", () => {
       const { session } = start([], "2027-01-20");
-      session.importSky({ sky: planned, galaxies: [], view: null });
+      session.importSky({ sky: planned, galaxies: [], view: null, journal: [] });
       expect(session.getState().sky).toEqual(achieved);
     });
 
@@ -493,5 +493,73 @@ describe("sky session", () => {
     state.notify();
     expect(session.getState().sky.map((g) => g.title)).toEqual(["Goal base", "Only here"]);
     expect(session.getState().storage).toBe("unsaved");
+  });
+});
+
+describe("the journal of the session", () => {
+  const facts = (session: SkySession) => session.getState().journal.map(({ at, id, field, from, to }) => [at.slice(0, 16), id, field, from, to]);
+  const pair = [goal("p"), goal("a", { parentIds: ["p"] })];
+
+  it("is saved with the sky, and notes in one go all that an action changes", () => {
+    const store = createMemorySkyStore({ kind: "loaded", sky: pair });
+    const { session } = open(store);
+    expect(session.getState().journal).toEqual([]);
+    value(session.setDone("a", true));
+    const noted = [["2027-05-04T12:00", "p", "done", undefined, true], ["2027-05-04T12:00", "a", "done", undefined, true]];
+    expect(facts(session)).toEqual(noted);
+    session.tidy();
+    session.setView(value(session.addGalaxy("Home")));
+    expect(facts(open(store, "2027-06-01").session)).toEqual(noted);
+  });
+
+  it("remembers a failure that was tried again, but not a slip", () => {
+    const { session, clock } = open(createMemorySkyStore({ kind: "loaded", sky: pair }));
+    value(session.setFailed("a", true));
+    clock.day = "2027-05-20";
+    value(session.setFailed("a", false));
+    clock.time = "12:05";
+    value(session.setDone("a", true));
+    value(session.setDone("a", false));
+    value(session.setDone("p", false));
+    expect(facts(session)).toEqual([
+      ["2027-05-04T12:00", "a", "failed", undefined, true],
+      ["2027-05-20T12:00", "a", "failed", true, undefined],
+    ]);
+  });
+
+  it("dates a planned check from its day, even if it is only saved later", () => {
+    const store: SkyStore = {
+      ...createMemorySkyStore({ kind: "loaded", sky: [goal("p"), goal("a", { parentIds: ["p"], checkOn: "2027-05-02" })] }),
+      saveDerived: () => true, // like the server: nothing is sent
+    };
+    const planned = new Date("2027-05-02T00:00").toISOString().slice(0, 16);
+    const noted = [
+      [planned, "p", "done", undefined, true],
+      [planned, "a", "done", undefined, true],
+      [planned, "a", "doneOn", undefined, "2027-05-02"],
+      [planned, "a", "checkOn", "2027-05-02", undefined],
+    ];
+    expect(facts(open(store).session)).toEqual(noted);
+    const { session } = open(store, "2027-06-20");
+    expect(facts(session)).toEqual(noted);
+    value(session.setDone("p", false));
+    expect(facts(session)).toEqual([...noted, ["2027-06-20T12:00", "p", "done", true, undefined]]);
+  });
+
+  it("follows the sky when it is imported or written by another tab, and forgets a deleted goal", () => {
+    const { store, state } = fakeStore({ kind: "loaded", sky: pair });
+    const { session } = open(store);
+    value(session.setDone("a", true));
+    const journal = [
+      { at: "2026-01-01T08:00:00.000Z", id: "p", field: "title", to: "Goal p" },
+      { at: "2026-01-02T08:00:00.000Z", id: "a", field: "title", to: "Goal a" },
+    ] as const;
+    session.importSky({ sky: pair, galaxies: [], view: null, journal });
+    expect(session.getState().journal).toEqual(journal);
+    value(session.removeGoal("a"));
+    expect(session.getState().journal).toEqual([journal[0]]);
+    state.current = { kind: "loaded", sky: pair, journal };
+    state.notify();
+    expect(session.getState().journal).toEqual(journal);
   });
 });

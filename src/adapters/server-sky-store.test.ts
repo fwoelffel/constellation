@@ -4,7 +4,7 @@ import { formatSky } from "./parse-sky";
 import { createServerSkyStore } from "./server-sky-store";
 
 const goal = (id: string): Goal => ({ id, title: id, due: null, done: false, parentIds: [], x: 200, y: 200 });
-const raw = (...ids: string[]) => formatSky({ sky: ids.map(goal), galaxies: [], view: null });
+const raw = (...ids: string[]) => formatSky({ sky: ids.map(goal), galaxies: [], view: null, journal: [] });
 
 /** The server, a browser, and what goes wrong between them. */
 function fake(initial = raw("a")) {
@@ -48,7 +48,7 @@ function fake(initial = raw("a")) {
     });
     const listener = vi.fn();
     store.onExternalChange(listener);
-    const save = (...ids: string[]) => store.save(ids.map(goal), [], null);
+    const save = (...ids: string[]) => store.save(ids.map(goal), [], null, []);
     return { store, listener, save };
   };
   const comeBack = () => world.events.dispatchEvent(new Event("focus"));
@@ -200,14 +200,14 @@ describe("server sky store", () => {
 
   it("keeps the open galaxy on this device, without writing the sky", async () => {
     const galaxies = [{ id: "g", name: "Home" }];
-    const { world, open } = fake(formatSky({ sky: [goal("a")], galaxies, view: null }));
+    const { world, open } = fake(formatSky({ sky: [goal("a")], galaxies, view: null, journal: [] }));
     const { store } = await open();
     expect(store.load()).toMatchObject({ view: null, opened: undefined });
-    store.saveDerived([goal("a")], galaxies, "g");
+    store.saveDerived([goal("a")], galaxies, "g", []);
     await settle();
     expect(world.calls).toEqual(["GET"]);
     expect((await open()).store.load()).toMatchObject({ view: null, opened: "g" });
-    store.saveDerived([goal("a")], galaxies, null);
+    store.saveDerived([goal("a")], galaxies, null, []);
     expect((await open()).store.load()).toMatchObject({ opened: null });
   });
 
@@ -216,7 +216,7 @@ describe("server sky store", () => {
     vi.spyOn(world.kept, "get").mockImplementation(down);
     vi.spyOn(world.kept, "set").mockImplementation(down);
     const { store } = await open();
-    store.saveDerived([], [], "g");
+    store.saveDerived([], [], "g", []);
     expect(store.load()).toMatchObject({ kind: "loaded", opened: "g" });
   });
 });

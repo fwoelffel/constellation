@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { formatSky, parseSky } from "@/adapters/parse-sky";
 import { createSkyFile } from "./sky-file";
 
-const MAX_BYTES = 1_000_000;
+const MAX_BYTES = 10_000_000; // decades of journal: past it, every change is refused
 
 /** Null when it is too long. The rest is then read and dropped: closing would look like a network failure. */
 async function bodyOf(request: IncomingMessage): Promise<string | null> {

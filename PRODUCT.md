@@ -34,6 +34,7 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - Create, edit, link, check and delete goals, from the sky or from their card.
 - Give a goal the day it was achieved, or failed, if it has one: it stays optional, as some goals cannot be dated. The day of the check or of the failure is noted apart, in the saved sky only.
 - Mark a goal as failed: it keeps its place and its links, is no longer due, can carry the day it failed, and can be tried again. It still counts in the progress of its parents, and never lights them.
+- Keep a journal of the goals: when each one was created, changed or linked. It is not shown, and it goes with the sky, in the saved file as in the export. A change taken back within ten minutes is not noted, and a deleted goal takes its history with it. Damaged, it never keeps the sky from opening.
 - Place the stars automatically, and tidy the sky on request.
 - Group goals in galaxies; a goal can be in several.
 - Bring out due dates that have passed or are less than 30 days away, in the sky and in the notebook.

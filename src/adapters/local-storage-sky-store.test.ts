@@ -32,17 +32,18 @@ describe("local storage sky store", () => {
 
   it("saves in the versioned format and reads it back", () => {
     const { storage, data } = fakeStorage();
-    expect(createLocalStorageSkyStore(() => storage, events()).save(sky, [], null)).toBe(true);
+    expect(createLocalStorageSkyStore(() => storage, events()).save(sky, [], null, [])).toBe(true);
     expect(JSON.parse(data.get(KEY)!)).toEqual({ version: 1, goals: sky });
-    expect(createLocalStorageSkyStore(() => storage, events()).load()).toEqual({ kind: "loaded", sky, galaxies: [], view: null });
+    expect(createLocalStorageSkyStore(() => storage, events()).load()).toEqual({ kind: "loaded", sky, galaxies: [], view: null, journal: [] });
   });
 
-  it("keeps the galaxies and the one on screen", () => {
+  it("keeps the galaxies, the one on screen and the journal", () => {
     const { storage } = fakeStorage();
     const galaxies = [{ id: "g", name: "Reading" }];
+    const journal = [{ at: "2027-05-04T12:00:00.000Z", id: "k1", field: "galaxyIds", to: "g" }] as const;
     const store = createLocalStorageSkyStore(() => storage, events());
-    store.save([{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, "g");
-    expect(store.load()).toEqual({ kind: "loaded", sky: [{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, view: "g" });
+    store.save([{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, "g", journal);
+    expect(store.load()).toEqual({ kind: "loaded", sky: [{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, view: "g", journal });
   });
 
   it.each(["not json", "", '{"version":9,"goals":[]}'])("reports %j as unreadable and leaves it alone", (raw) => {
@@ -57,7 +58,7 @@ describe("local storage sky store", () => {
       throw new DOMException("blocked", "SecurityError");
     }, events());
     expect(store.load()).toEqual({ kind: "unavailable" });
-    expect(store.save(sky, [], null)).toBe(false);
+    expect(store.save(sky, [], null, [])).toBe(false);
   });
 
   it("survives a read or write that throws", () => {
@@ -70,7 +71,7 @@ describe("local storage sky store", () => {
     });
     const store = createLocalStorageSkyStore(() => storage, events());
     expect(store.load()).toEqual({ kind: "unavailable" });
-    expect(store.save(sky, [], null)).toBe(false);
+    expect(store.save(sky, [], null, [])).toBe(false);
   });
 
   it("tells when another tab writes, until unsubscribed", () => {
