@@ -175,6 +175,18 @@ test("keeps the top bar short on a phone, and its buttons named", async ({ page 
   await expect(button(page, "Menu")).toBeFocused();
 });
 
+for (const galaxies of [[], [{ id: "g", name: "House" }]]) {
+  test(`keeps the menu at the right end of the bar, with ${galaxies.length} galaxies`, async ({ page }) => {
+    await seedRaw(page, JSON.stringify({ version: 1, goals: garden(), galaxies }));
+    await open(page);
+    for (const width of [375, 600, 800, 1000, 1180, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { x, width: size } = (await button(page, "Menu").boundingBox())!;
+      expect(width - x - size, `${width} px wide`).toBeLessThanOrEqual(20);
+    }
+  });
+}
+
 test("keeps one row on the narrowest phone, even with ten goals overdue", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 812 });
   const goals = Array.from({ length: 10 }, (_, i) => goal(`g${i}`, `Goal ${i}`, 100 * i, 200, { due: "2027-01-02" }));
