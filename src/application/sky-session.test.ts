@@ -3,7 +3,7 @@ import { createMemorySkyStore } from "@/adapters/memory-sky-store";
 import type { Goal, Sky } from "@/domain/goal";
 import { tidy } from "@/domain/layout";
 import type { Dropped, LoadResult, SkyStore } from "./ports";
-import { createSkySession, type Outcome } from "./sky-session";
+import { createSkySession, type Outcome, type SkySession } from "./sky-session";
 
 const goal = (id: string, over: Partial<Goal> = {}): Goal => ({
   id, title: `Goal ${id}`, due: null, done: false, parentIds: [], x: 200, y: 200, ...over,
@@ -363,19 +363,33 @@ describe("sky session", () => {
       return { ...open(store, day), state };
     };
     const planned = [goal("a", { checkOn: "2027-01-12" })];
-    const achieved = [goal("a", { done: true, doneOn: "2027-01-12" })];
+    const achieved = [goal("a", { done: true, doneOn: "2027-01-12", markedOn: "2027-01-12" })];
 
-    it("sets no date by itself", () => {
-      const { session } = start([goal("a")]);
+    it("notes the day of a check or a failure without setting a date, and leaves the goals already done alone", () => {
+      const old = goal("old", { done: true, x: 900 });
+      const { session } = start([goal("a"), old]);
       value(session.setDone("a", true));
-      expect(session.getState().sky).toEqual([goal("a", { done: true })]);
+      expect(session.getState().sky).toEqual([goal("a", { done: true, markedOn: "2027-01-10" }), old]);
+      value(session.setFailed("a", true));
+      expect(session.getState().sky).toEqual([goal("a", { failed: true, markedOn: "2027-01-10" }), old]);
     });
 
     it("reads the clock at the time of the change, even on a page left open since the day before", () => {
-      const { session, clock, state } = start([goal("a")]);
-      clock.day = "2027-01-11";
-      value(session.setDoneOn("a", "2027-01-11"));
-      expect(state.saved.at(-1)).toEqual([goal("a", { done: true, doneOn: "2027-01-11" })]);
+      const done = { done: true, markedOn: "2027-01-11" };
+      const half = synced({}, done);
+      const changes: [Sky, (session: SkySession) => Outcome<void>, Sky][] = [
+        [[goal("a")], (session) => session.setDone("a", true), [goal("a", done)]],
+        [[goal("a")], (session) => session.setDoneOn("a", "2027-01-11"), [goal("a", { ...done, doneOn: "2027-01-11" })]],
+        [[goal("a")], (session) => session.setFailed("a", true), [goal("a", { failed: true, markedOn: "2027-01-11" })]],
+        [half, (session) => session.removeGoal("b"), synced(done, done).slice(0, 2)],
+        [half, (session) => session.unlinkGoals("p", "b"), synced(done, done, { parentIds: [] })],
+      ];
+      for (const [sky, change, expected] of changes) {
+        const { session, clock, state } = start(sky);
+        clock.day = "2027-01-11";
+        value(change(session));
+        expect(state.saved.at(-1)).toEqual(expected);
+      }
     });
 
     it("checks and saves what was planned when it opens, and saves nothing otherwise", () => {
@@ -420,7 +434,7 @@ describe("sky session", () => {
 
     it("gives every goal its state and date back when a bulk check or uncheck is undone", () => {
       const half = synced({}, { done: true, doneOn: "2027-01-03" });
-      const full = synced({ done: true, doneOn: "2027-01-04" }, { done: true, doneOn: "2027-01-03" }, { done: true });
+      const full = synced({ done: true, doneOn: "2027-01-04" }, { done: true, markedOn: "2027-01-03" }, { done: true });
       for (const [sky, done] of [[half, true], [full, false]] as const) {
         const { session, state } = start(sky);
         value(session.setDone("p", done));

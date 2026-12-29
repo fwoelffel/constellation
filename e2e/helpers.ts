@@ -4,7 +4,7 @@ export const KEY = "constellation:sky";
 export const NOW = new Date("2027-01-10T12:00:00+01:00");
 
 export type StoredGoal = {
-  id: string; title: string; due: string | null; done: boolean; doneOn?: string; checkOn?: string; failed?: boolean; synced?: boolean; galaxyIds?: string[]; parentIds: string[]; x: number; y: number;
+  id: string; title: string; due: string | null; done: boolean; doneOn?: string; markedOn?: string; checkOn?: string; failed?: boolean; synced?: boolean; galaxyIds?: string[]; parentIds: string[]; x: number; y: number;
 };
 
 export const goal = (id: string, title: string, x: number, y: number, over: Partial<StoredGoal> = {}): StoredGoal => ({

@@ -128,10 +128,10 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
     return { ok: true, value: undefined };
   }
 
-  function apply(change: (sky: Sky) => Result<Sky>, bulkOf?: (sky: Sky) => Bulk | undefined): Outcome<void> {
+  function apply(change: (sky: Sky, today: IsoDate) => Result<Sky>, bulkOf?: (sky: Sky) => Bulk | undefined): Outcome<void> {
     const refusal = blocked();
     if (refusal) return refusal;
-    const result = change(state.sky);
+    const result = change(state.sky, clock.today());
     if (!result.ok) return result;
     const sky = galaxy.placeNewcomers(state.sky, result.value, state.view);
     const bulk = bulkOf?.(sky);
@@ -183,13 +183,13 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
       return { ok: true, value: id };
     },
     editGoal: (id, patch) => apply((sky) => goals.editGoal(sky, id, patch)),
-    linkGoals: (parentId, childId) => apply((sky) => goals.linkGoals(sky, parentId, childId)),
-    unlinkGoals: (parentId, childId) => apply((sky) => goals.unlinkGoals(sky, parentId, childId)),
+    linkGoals: (parentId, childId) => apply((sky, today) => goals.linkGoals(sky, parentId, childId, today)),
+    unlinkGoals: (parentId, childId) => apply((sky, today) => goals.unlinkGoals(sky, parentId, childId, today)),
     setDone(id, done) {
       refreshDay(); // the page may have been open since the day before
       const before = state.sky;
       return apply(
-        (sky) => goals.setDone(sky, id, done),
+        (sky, today) => goals.setDone(sky, id, done, today),
         (sky) => (goals.isSynced(before, id) ? { ...turned(id, before, sky), done } : undefined),
       );
     },
@@ -197,19 +197,19 @@ export function createSkySession({ store, clock, ids }: { store: SkyStore; clock
       refreshDay();
       const before = state.sky;
       return apply(
-        (sky) => goals.setDoneOn(sky, id, day, state.today),
+        (sky, today) => goals.setDoneOn(sky, id, day, today),
         (sky) => {
           const bulk = turned(id, before, sky);
           return bulk.count > 0 && (!bulk.done || goals.isSynced(before, id)) ? bulk : undefined;
         },
       );
     },
-    setFailed: (id, failed) => apply((sky) => goals.setFailed(sky, id, failed)),
+    setFailed: (id, failed) => apply((sky, today) => goals.setFailed(sky, id, failed, today)),
     undoBulk() {
       if (state.bulk) apply(() => ({ ok: true, value: beforeBulk }));
     },
-    setSynced: (id, synced) => apply((sky) => goals.setSynced(sky, id, synced)),
-    removeGoal: (id) => apply((sky) => goals.removeGoal(sky, id)),
+    setSynced: (id, synced) => apply((sky, today) => goals.setSynced(sky, id, synced, today)),
+    removeGoal: (id) => apply((sky, today) => goals.removeGoal(sky, id, today)),
     setGalaxies: (id, galaxyIds) =>
       apply((sky) => ({ ok: true, value: galaxy.setGalaxies(sky, new Set([id]), known(galaxyIds)) })),
     shareGalaxies(id) {

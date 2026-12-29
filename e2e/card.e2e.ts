@@ -372,6 +372,7 @@ test.describe("done date", () => {
     await doneBox(page).check();
     await expect(line(page)).toHaveText("Done");
     await expect(doneOnField(page)).toHaveValue("");
+    expect((await stored(page))[0]).toMatchObject({ done: true, markedOn: "2027-01-10" }); // noted, not shown
     await setDoneOn(page, "2027-01-03");
     await expect(line(page)).toHaveText("Done on 3 Jan 2027");
     await page.reload();
@@ -382,6 +383,10 @@ test.describe("done date", () => {
     await setDoneOn(page, "");
     await expect(line(page)).toHaveText("Done");
     await expect(doneBox(page)).toBeChecked();
+    await page.reload();
+    await select(page, "Health");
+    await expect(line(page)).toHaveText("Done");
+    expect((await stored(page))[0]).toMatchObject({ markedOn: "2027-01-10" });
   });
 
   test("does not check a goal when past, and goes away with the check", async ({ page }) => {

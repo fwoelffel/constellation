@@ -8,6 +8,7 @@ export type Goal = Readonly<{
   due: IsoDate | null;
   done: boolean; // its own state, parent or not
   doneOn?: IsoDate; // the day it was achieved, or failed, chosen by hand; may be set before the goal is checked
+  markedOn?: IsoDate; // the day it was checked, or marked as failed; never shown. Absent on goals marked before this field
   checkOn?: IsoDate; // the day it will check itself; only on a goal neither done nor failed
   failed?: true; // given up, until it is tried again or checked; never on a done goal
   synced?: boolean; // done exactly when all its sub-goals are; no effect without sub-goals. Absent: free
@@ -61,7 +62,8 @@ export function addGoal(
   const parentIds = parentId === null ? [] : [parentId];
   const goal: Goal = { id, title, due, done: false, parentIds, ...(galaxyIds.length > 0 && { galaxyIds }), ...placeStar(sky, parentId) };
   const next = [...sky, goal];
-  return ok(parentId === null ? next : settle(next, parentId));
+  // A synced parent is no longer done above a goal that is not.
+  return ok(parentId !== null && isSynced(next, parentId) ? uncheck(next, parentId) : next);
 }
 
 export function editGoal(sky: Sky, id: GoalId, patch: { title?: string; due?: IsoDate | null }): Result<Sky> {
@@ -85,36 +87,36 @@ export function withDescendants(sky: Sky, id: GoalId): Set<GoalId> {
   return found;
 }
 
-export function linkGoals(sky: Sky, parentId: GoalId, childId: GoalId): Result<Sky> {
+export function linkGoals(sky: Sky, parentId: GoalId, childId: GoalId, today: IsoDate): Result<Sky> {
   const child = find(sky, childId);
   if (!child || !find(sky, parentId)) return fail("GOAL_NOT_FOUND");
   if (parentId === childId) return fail("LINK_SELF");
   if (child.parentIds.includes(parentId)) return fail("LINK_EXISTS");
   if (withDescendants(sky, childId).has(parentId)) return fail("LINK_CYCLE");
-  return ok(settle(update(sky, childId, { parentIds: [...child.parentIds, parentId] }), parentId));
+  return ok(settle(update(sky, childId, { parentIds: [...child.parentIds, parentId] }), parentId, today));
 }
 
-export function unlinkGoals(sky: Sky, parentId: GoalId, childId: GoalId): Result<Sky> {
+export function unlinkGoals(sky: Sky, parentId: GoalId, childId: GoalId, today: IsoDate): Result<Sky> {
   const child = find(sky, childId);
   if (!child || !find(sky, parentId)) return fail("GOAL_NOT_FOUND");
   if (!child.parentIds.includes(parentId)) return fail("LINK_NOT_FOUND");
-  return ok(settle(update(sky, childId, { parentIds: child.parentIds.filter((p) => p !== parentId) }), parentId));
+  return ok(settle(update(sky, childId, { parentIds: child.parentIds.filter((p) => p !== parentId) }), parentId, today));
 }
 
-const untried = { failed: undefined, doneOn: undefined }; // the day it failed goes with the failure
+const untried = { failed: undefined, doneOn: undefined, markedOn: undefined }; // the day it failed goes with the failure
 
 // Checking the last missing sub-goal also checks its parent, and so on upwards. A parent
 // already done stops the climb: nothing changes for the goals above it. A free one waits for its planned day, and
-// a failed one stays so.
-function check(sky: Sky, id: GoalId): Sky {
+// a failed one stays so. Every goal this turns done is marked on that `day`.
+function check(sky: Sky, id: GoalId, day: IsoDate): Sky {
   const goal = find(sky, id);
   if (!goal || goal.done) return sky;
   return goal.parentIds.reduce((next, parentId) => {
     const { done, total } = progressOf(next, parentId);
     const parent = find(next, parentId);
     const waits = parent?.failed || (parent?.checkOn && !isSynced(next, parentId));
-    return done === total && !waits ? check(next, parentId) : next;
-  }, update(sky, id, { done: true, checkOn: undefined, ...(goal.failed && untried) }));
+    return done === total && !waits ? check(next, parentId, day) : next;
+  }, update(sky, id, { done: true, checkOn: undefined, ...(goal.failed && untried), markedOn: day }));
 }
 
 // Unchecking a goal also unchecks the synced goals above it, never the free ones.
@@ -123,7 +125,7 @@ function uncheck(sky: Sky, id: GoalId): Sky {
   if (!goal?.done) return sky;
   return goal.parentIds.reduce(
     (next, parentId) => (isSynced(next, parentId) ? uncheck(next, parentId) : next),
-    update(sky, id, { done: false, doneOn: undefined }),
+    update(sky, id, { done: false, doneOn: undefined, markedOn: undefined }),
   );
 }
 
@@ -137,11 +139,11 @@ function takenAlong(sky: Sky, id: GoalId): Set<GoalId> {
   return found;
 }
 
-export function setDone(sky: Sky, id: GoalId, done: boolean): Result<Sky> {
+export function setDone(sky: Sky, id: GoalId, done: boolean, today: IsoDate): Result<Sky> {
   if (!find(sky, id)) return fail("GOAL_NOT_FOUND");
   if (done && plannedAhead(sky, id)) return fail("CHECK_PLANNED");
   if (done && failedBelow(sky, id)) return fail("CHECK_FAILED");
-  return ok([...takenAlong(sky, id)].reduce(done ? check : uncheck, sky));
+  return ok([...takenAlong(sky, id)].reduce((next, taken) => (done ? check(next, taken, today) : uncheck(next, taken)), sky));
 }
 
 /** The first goal that checking `id` would check before its planned day. */
@@ -157,11 +159,12 @@ export function failedBelow(sky: Sky, id: GoalId): Goal | undefined {
 }
 
 /** Only this goal fails: its sub-goals keep their state, and a parent is never lit by a failure. */
-export function setFailed(sky: Sky, id: GoalId, failed: boolean): Result<Sky> {
+export function setFailed(sky: Sky, id: GoalId, failed: boolean, today: IsoDate): Result<Sky> {
   const goal = find(sky, id);
   if (!goal) return fail("GOAL_NOT_FOUND");
-  if (failed) return ok(update(uncheck(sky, id), id, { failed, checkOn: undefined }));
-  return ok(goal.failed ? settle(update(sky, id, untried), id) : sky);
+  if (failed === (goal.failed ?? false)) return ok(sky);
+  if (failed) return ok(update(uncheck(sky, id), id, { failed, checkOn: undefined, markedOn: today }));
+  return ok(settle(update(sky, id, untried), id, today));
 }
 
 /**
@@ -177,39 +180,39 @@ export function setDoneOn(sky: Sky, id: GoalId, day: IsoDate | null, today: IsoD
   if (day === null) return ok(undated);
   const isFuture = day > today;
   const turns = goal.done ? isFuture : day === today;
-  const result = turns ? setDone(undated, id, !goal.done) : ok(undated);
+  const result = turns ? setDone(undated, id, !goal.done, today) : ok(undated);
   return result.ok ? ok(update(result.value, id, isFuture ? { checkOn: day } : { doneOn: day })) : result;
 }
 
-/** Checks the goals whose planned day has come, or forgets that day if a failed sub-goal is in the way. The same sky if there are none. */
+/** Checks the goals whose planned day has come, as if on that day, or forgets it if a failed sub-goal is in the way. The same sky if there are none. */
 export function checkPlanned(sky: Sky, today: IsoDate): Sky {
   return sky
     .filter((g) => g.checkOn && g.checkOn <= today)
     .sort((a, b) => a.checkOn!.localeCompare(b.checkOn!))
     .reduce((next, { id, checkOn }) => failedBelow(next, id)
       ? update(next, id, { checkOn: undefined })
-      : update([...takenAlong(next, id)].reduce(check, next), id, { doneOn: checkOn }), sky);
+      : update([...takenAlong(next, id)].reduce((lit, taken) => check(lit, taken, checkOn!), next), id, { doneOn: checkOn }), sky);
 }
 
 // To call when the sub-goals of `id` are no longer the same: a synced goal follows them, unless it has failed.
-function settle(sky: Sky, id: GoalId): Sky {
+function settle(sky: Sky, id: GoalId, today: IsoDate): Sky {
   if (!isSynced(sky, id) || find(sky, id)?.failed) return sky;
   const { done, total } = progressOf(sky, id);
-  return done === total ? check(sky, id) : uncheck(sky, id);
+  return done === total ? check(sky, id, today) : uncheck(sky, id);
 }
 
-export function setSynced(sky: Sky, id: GoalId, synced: boolean): Result<Sky> {
+export function setSynced(sky: Sky, id: GoalId, synced: boolean, today: IsoDate): Result<Sky> {
   if (!find(sky, id)) return fail("GOAL_NOT_FOUND");
-  return ok(settle(update(sky, id, { synced: synced || undefined }), id));
+  return ok(settle(update(sky, id, { synced: synced || undefined }), id, today));
 }
 
-export function removeGoal(sky: Sky, id: GoalId): Result<Sky> {
+export function removeGoal(sky: Sky, id: GoalId, today: IsoDate): Result<Sky> {
   const goal = find(sky, id);
   if (!goal) return fail("GOAL_NOT_FOUND");
   const rest = sky
     .filter((g) => g.id !== id)
     .map((g) => (g.parentIds.includes(id) ? { ...g, parentIds: g.parentIds.filter((p) => p !== id) } : g));
-  return ok(goal.parentIds.reduce(settle, rest));
+  return ok(goal.parentIds.reduce<Sky>((next, parentId) => settle(next, parentId, today), rest));
 }
 
 export type Progress = { done: number; failed: number; total: number }; // direct sub-goals; leaf: 0 of 0

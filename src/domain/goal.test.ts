@@ -5,6 +5,8 @@ import {
   type Goal, type Result, type Sky,
 } from "./goal";
 
+const TODAY = "2027-01-10";
+
 function unwrap(result: Result<Sky>): Sky {
   if (!result.ok) throw new Error(`unexpected ${result.error}`);
   return result.value;
@@ -12,7 +14,7 @@ function unwrap(result: Result<Sky>): Sky {
 const add = (sky: Sky, id: string, parentId: string | null = null, due: string | null = null): Sky =>
   unwrap(addGoal(sky, { id, title: `Goal ${id}`, due, parentId }));
 const find = (sky: Sky, id: string) => sky.find((g) => g.id === id)!;
-const done = (sky: Sky, id: string) => unwrap(setDone(sky, id, true));
+const done = (sky: Sky, id: string) => unwrap(setDone(sky, id, true, TODAY));
 const snapshot = (sky: Sky) => JSON.stringify(sky);
 
 // health -> (run -> (shoes, plan), sleep); plan also belongs to work
@@ -20,7 +22,7 @@ function graph(): Sky {
   let sky = add(add([], "health"), "work");
   sky = add(add(sky, "run", "health"), "sleep", "health");
   sky = add(add(sky, "shoes", "run"), "plan", "run");
-  return unwrap(linkGoals(sky, "work", "plan"));
+  return unwrap(linkGoals(sky, "work", "plan", TODAY));
 }
 
 describe("addGoal", () => {
@@ -94,7 +96,7 @@ describe("links", () => {
   it("adds a parent to a goal that already has one, without mutating the input", () => {
     const sky = add(add(add([], "a"), "b"), "c", "a");
     const before = snapshot(sky);
-    const linked = unwrap(linkGoals(sky, "b", "c"));
+    const linked = unwrap(linkGoals(sky, "b", "c", TODAY));
     expect([...find(linked, "c").parentIds].sort()).toEqual(["a", "b"]);
     expect(snapshot(sky)).toBe(before);
   });
@@ -110,25 +112,25 @@ describe("links", () => {
     ["shoes", "health", "LINK_CYCLE"],
     ["plan", "work", "LINK_CYCLE"],
   ])("refuses linking %s over %s with %s", (parent, child, error) => {
-    expect(linkGoals(graph(), parent, child)).toEqual({ ok: false, error });
+    expect(linkGoals(graph(), parent, child, TODAY)).toEqual({ ok: false, error });
   });
 
   it("removes one link only and keeps both stars", () => {
     const sky = graph();
-    const cut = unwrap(unlinkGoals(sky, "run", "plan"));
+    const cut = unwrap(unlinkGoals(sky, "run", "plan", TODAY));
     expect(cut).toHaveLength(sky.length);
     expect(find(cut, "plan").parentIds).toEqual(["work"]);
-    expect(find(unwrap(unlinkGoals(cut, "work", "plan")), "plan").parentIds).toEqual([]);
+    expect(find(unwrap(unlinkGoals(cut, "work", "plan", TODAY)), "plan").parentIds).toEqual([]);
   });
 
   it("refuses to remove a link that does not exist", () => {
-    expect(unlinkGoals(graph(), "health", "work")).toEqual({ ok: false, error: "LINK_NOT_FOUND" });
+    expect(unlinkGoals(graph(), "health", "work", TODAY)).toEqual({ ok: false, error: "LINK_NOT_FOUND" });
   });
 });
 
 describe("done state and progress", () => {
   const states = (sky: Sky) => Object.fromEntries(sky.map((g) => [g.id, g.done]));
-  const off = (sky: Sky, id: string) => unwrap(setDone(sky, id, false));
+  const off = (sky: Sky, id: string) => unwrap(setDone(sky, id, false, TODAY));
 
   it("toggles a leaf", () => {
     const lit = done(add([], "a"), "a");
@@ -144,7 +146,7 @@ describe("done state and progress", () => {
   });
 
   it("refuses to toggle an unknown goal", () => {
-    expect(setDone(graph(), "ghost", true)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
+    expect(setDone(graph(), "ghost", true, TODAY)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
   });
 
   it("tells leaves from parents", () => {
@@ -187,9 +189,9 @@ describe("done state and progress", () => {
 
   it.each(["addGoal", "linkGoals"])("keeps a done goal done when it gets a sub-goal through %s", (via) => {
     const sky = done(add(add([], "a"), "b"), "a");
-    const grown = via === "addGoal" ? add(sky, "c", "a") : unwrap(linkGoals(sky, "a", "b"));
+    const grown = via === "addGoal" ? add(sky, "c", "a") : unwrap(linkGoals(sky, "a", "b", TODAY));
     expect(find(grown, "a").done).toBe(true);
-    const back = unwrap(unlinkGoals(grown, "a", via === "addGoal" ? "c" : "b"));
+    const back = unwrap(unlinkGoals(grown, "a", via === "addGoal" ? "c" : "b", TODAY));
     expect(isLeaf(back, "a")).toBe(true);
     expect(find(back, "a").done).toBe(true);
   });
@@ -199,9 +201,9 @@ describe("done state and progress", () => {
     let sky = add(add(add(add([], "p"), "x", "p"), "y", "p"), "extra");
     sky = done(done(sky, "x"), "extra");
     for (const next of [
-      unwrap(unlinkGoals(sky, "p", "y")),
-      unwrap(removeGoal(sky, "y")),
-      unwrap(linkGoals(add(sky, "q"), "q", "extra")),
+      unwrap(unlinkGoals(sky, "p", "y", TODAY)),
+      unwrap(removeGoal(sky, "y", TODAY)),
+      unwrap(linkGoals(add(sky, "q"), "q", "extra", TODAY)),
     ]) {
       expect(next.filter((g) => g.done).map((g) => g.id)).toEqual(["x", "extra"]);
     }
@@ -223,7 +225,7 @@ describe("removeGoal", () => {
   it("removes the star and its links only, without linking children to grandparents", () => {
     const sky = done(graph(), "shoes");
     const before = snapshot(sky);
-    const rest = unwrap(removeGoal(sky, "run"));
+    const rest = unwrap(removeGoal(sky, "run", TODAY));
     expect(rest.map((g) => g.id)).toEqual(["health", "work", "sleep", "shoes", "plan"]);
     expect(find(rest, "shoes").parentIds).toEqual([]);
     expect(find(rest, "shoes").done).toBe(true);
@@ -233,7 +235,7 @@ describe("removeGoal", () => {
   });
 
   it("refuses an unknown goal", () => {
-    expect(removeGoal(graph(), "ghost")).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
+    expect(removeGoal(graph(), "ghost", TODAY)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
   });
 });
 
@@ -266,7 +268,7 @@ describe("due dates", () => {
   it("follows the own check of a parent, not its progress", () => {
     const sky = add(add([], "p", null, "2027-03-20"), "c", "p");
     expect(dueStatusOf(done(sky, "p"), "p", today)).toBe("none");
-    const unchecked = unwrap(setDone(done(sky, "c"), "p", false));
+    const unchecked = unwrap(setDone(done(sky, "c"), "p", false, TODAY));
     expect(dueStatusOf(unchecked, "p", today)).toBe("soon");
   });
 });
@@ -274,13 +276,13 @@ describe("due dates", () => {
 it("does not check a goal again above a parent that is already done", () => {
   const at = (id: string, done: boolean, parentIds: string[]): Goal => ({ id, title: id, due: null, done, parentIds, x: 100, y: 100 });
   // "top" was unchecked by hand, "middle" stayed done when "leaf" was unchecked.
-  const result = setDone([at("top", false, []), at("middle", true, ["top"]), at("leaf", false, ["middle"])], "leaf", true);
+  const result = setDone([at("top", false, []), at("middle", true, ["top"]), at("leaf", false, ["middle"])], "leaf", true, TODAY);
   expect(result.ok && result.value.map((g) => g.done)).toEqual([false, true, true]);
 });
 
 describe("synced goals", () => {
-  const sync = (sky: Sky, id: string, synced = true) => unwrap(setSynced(sky, id, synced));
-  const undone = (sky: Sky, id: string) => unwrap(setDone(sky, id, false));
+  const sync = (sky: Sky, id: string, synced = true) => unwrap(setSynced(sky, id, synced, TODAY));
+  const undone = (sky: Sky, id: string) => unwrap(setDone(sky, id, false, TODAY));
   const lit = (sky: Sky) => sky.filter((g) => g.done).map((g) => g.id).join(" ");
 
   it("checks and unchecks everything below, through synced goals", () => {
@@ -304,7 +306,7 @@ describe("synced goals", () => {
 
   it("reaches the bottom when a sub-goal is also a direct one", () => {
     // health -> (run -> (shoes, plan), sleep, plan)
-    const sky = sync(sync(unwrap(linkGoals(graph(), "health", "plan")), "health"), "run");
+    const sky = sync(sync(unwrap(linkGoals(graph(), "health", "plan", TODAY)), "health"), "run");
     expect(lit(undone(done(sky, "health"), "health"))).toBe("work");
   });
 
@@ -313,16 +315,16 @@ describe("synced goals", () => {
     expect(lit(sky)).toBe("p a");
     const more = add(sky, "b", "p");
     expect(lit(more)).toBe("a");
-    expect(lit(unwrap(unlinkGoals(more, "p", "b")))).toBe("p a");
-    expect(lit(unwrap(removeGoal(more, "b")))).toBe("p a");
-    expect(lit(unwrap(linkGoals(add(sky, "c"), "p", "c")))).toBe("a");
+    expect(lit(unwrap(unlinkGoals(more, "p", "b", TODAY)))).toBe("p a");
+    expect(lit(unwrap(removeGoal(more, "b", TODAY)))).toBe("p a");
+    expect(lit(unwrap(linkGoals(add(sky, "c"), "p", "c", TODAY)))).toBe("a");
   });
 
   it("is an ordinary goal without sub-goals", () => {
     const sky = sync(add([], "p"), "p");
     expect(lit(undone(done(sky, "p"), "p"))).toBe("");
     const last = done(add(sky, "a", "p"), "a");
-    expect(lit(unwrap(removeGoal(last, "a")))).toBe("p");
+    expect(lit(unwrap(removeGoal(last, "a", TODAY)))).toBe("p");
   });
 
   it("matches its sub-goals when it becomes synced, and keeps its state when it becomes free", () => {
@@ -334,14 +336,13 @@ describe("synced goals", () => {
   });
 
   it("refuses an unknown goal", () => {
-    expect(setSynced([], "x", true)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
+    expect(setSynced([], "x", true, TODAY)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
   });
 });
 
 describe("done date", () => {
-  const TODAY = "2027-01-10";
   const on = (sky: Sky, id: string, day: string | null, today = TODAY) => unwrap(setDoneOn(sky, id, day, today));
-  const synced = (sky: Sky, id: string) => unwrap(setSynced(sky, id, true));
+  const synced = (sky: Sky, id: string) => unwrap(setSynced(sky, id, true, TODAY));
   /** "id" for a done goal, "(id)" otherwise, then its day, or "~" and the day it will check itself. */
   const read = (sky: Sky) => sky
     .map((g) => `${g.done ? g.id : `(${g.id})`}${g.doneOn ? ` ${g.doneOn}` : ""}${g.checkOn ? ` ~${g.checkOn}` : ""}`)
@@ -364,7 +365,7 @@ describe("done date", () => {
     const sky = on(add([], "a"), "a", "2027-01-09");
     expect(read(sky)).toBe("(a) 2027-01-09");
     expect(read(done(sky, "a"))).toBe("a 2027-01-09");
-    expect(read(unwrap(setDone(done(sky, "a"), "a", false)))).toBe("(a)");
+    expect(read(unwrap(setDone(done(sky, "a"), "a", false, TODAY)))).toBe("(a)");
   });
 
   it("checks a goal when it is today, with its parents and its synced sub-goals", () => {
@@ -398,15 +399,15 @@ describe("done date", () => {
   it("refuses a check ahead of a planned day, for the goal or a sub-goal it takes along", () => {
     const refused = { ok: false, error: "CHECK_PLANNED" };
     const sky = on(synced(family(), "p"), "b", "2027-03-14");
-    expect(setDone(sky, "b", true)).toEqual(refused);
-    expect(setDone(sky, "p", true)).toEqual(refused);
+    expect(setDone(sky, "b", true, TODAY)).toEqual(refused);
+    expect(setDone(sky, "p", true, TODAY)).toEqual(refused);
     expect(setDoneOn(sky, "p", TODAY, TODAY)).toEqual(refused);
     expect(plannedAhead(sky, "p")?.id).toBe("b");
     expect(plannedAhead(sky, "a")).toBeUndefined();
     expect(plannedAhead(sky, "x")).toBeUndefined();
-    expect(setDone(sky, "b", false).ok).toBe(true);
+    expect(setDone(sky, "b", false, TODAY).ok).toBe(true);
     // A free goal takes nobody along.
-    expect(setDone(on(family(), "b", "2027-03-14"), "p", true).ok).toBe(true);
+    expect(setDone(on(family(), "b", "2027-03-14"), "p", true, TODAY).ok).toBe(true);
   });
 
   it("makes a free parent wait for its day, while a synced one follows its sub-goals", () => {
@@ -427,11 +428,79 @@ describe("done date", () => {
   });
 });
 
+describe("marked day", () => {
+  const LATER = "2027-01-20";
+  const later = (sky: Sky, id: string) => unwrap(setDone(sky, id, true, LATER));
+  const on = (sky: Sky, id: string, day: string | null, today = TODAY) => unwrap(setDoneOn(sky, id, day, today));
+  const synced = (sky: Sky, id: string) => unwrap(setSynced(sky, id, true, TODAY));
+  const failed = (sky: Sky, id: string, day = TODAY) => unwrap(setFailed(sky, id, true, day));
+  /** The day each goal was marked, "-" without one. */
+  const marks = (sky: Sky) => sky.map((g) => `${g.id} ${g.markedOn ?? "-"}`).join(", ");
+  // p -> (a, b)
+  const family = () => add(add(add([], "p"), "a", "p"), "b", "p");
+
+  it("is the day of the check, for the goal and for every goal checked along with it", () => {
+    const expected = "p 2027-01-20, a 2027-01-10, b 2027-01-20";
+    expect(marks(later(done(family(), "a"), "b"))).toBe(expected);
+    expect(marks(later(done(synced(family(), "p"), "a"), "p"))).toBe(expected);
+    expect(marks(on(done(family(), "a"), "b", LATER, LATER))).toBe(expected);
+  });
+
+  it("does not depend on the done date, whether it is typed before, changed or removed", () => {
+    const sky = done(on(add([], "a"), "a", "2027-01-03"), "a");
+    for (const next of [sky, on(sky, "a", "2027-01-04", LATER), on(sky, "a", null, LATER)]) expect(marks(next)).toBe("a 2027-01-10");
+  });
+
+  it("stays as it is on a goal already done, even when it is unknown", () => {
+    const old = family().map((g) => (g.id === "a" ? { ...g, done: true } : g));
+    expect(marks(later(old, "a"))).toBe("p -, a -, b -");
+    expect(marks(later(old, "b"))).toBe("p 2027-01-20, a -, b 2027-01-20");
+  });
+
+  it("goes when the goal is unchecked, with its synced parents", () => {
+    const all = done(synced(family(), "p"), "p");
+    expect(marks(unwrap(setDone(all, "a", false, LATER)))).toBe("p -, a -, b 2027-01-10");
+    expect(marks(on(all, "a", "2027-03-14"))).toBe("p -, a -, b 2027-01-10");
+  });
+
+  it("is today when a synced goal becomes done because its sub-goals are no longer the same", () => {
+    const lit = "p 2027-01-20, a 2027-01-10";
+    const half = done(synced(family(), "p"), "a");
+    expect(marks(half)).toBe("p -, a 2027-01-10, b -");
+    expect(marks(unwrap(unlinkGoals(half, "p", "b", LATER)))).toBe(`${lit}, b -`);
+    expect(marks(unwrap(removeGoal(half, "b", LATER)))).toBe(lit);
+    const alone = done(add(synced(add([], "p"), "p"), "a"), "a");
+    expect(marks(unwrap(linkGoals(alone, "p", "a", LATER)))).toBe(lit);
+    const free = done(add(add([], "p"), "a", "p"), "a");
+    const undone = unwrap(setDone(free, "p", false, TODAY));
+    expect(marks(unwrap(setSynced(undone, "p", true, LATER)))).toBe(lit);
+    const retried = unwrap(setFailed(synced(failed(undone, "p"), "p"), "p", false, LATER));
+    expect(marks(retried)).toBe(lit);
+  });
+
+  it("is the planned day, not the day the app is opened, for the goals above too", () => {
+    const sky = on(done(family(), "a"), "b", "2027-01-12");
+    for (const day of ["2027-01-12", "2027-02-20"]) {
+      expect(marks(checkPlanned(sky, day))).toBe("p 2027-01-12, a 2027-01-10, b 2027-01-12");
+    }
+  });
+
+  it("is also the day the goal was marked as failed, until it is checked or tried again", () => {
+    const sky = failed(done(family(), "a"), "a", LATER);
+    expect(marks(sky)).toBe("p -, a 2027-01-20, b -");
+    expect(find(sky, "a").doneOn).toBeUndefined();
+    expect(failed(sky, "a", "2027-02-01")).toBe(sky);
+    expect(marks(on(sky, "a", "2027-01-03", LATER))).toBe(marks(sky));
+    expect(marks(unwrap(setFailed(sky, "a", false, LATER)))).toBe("p -, a -, b -");
+    expect(marks(unwrap(setDone(sky, "a", true, "2027-02-01")))).toBe("p -, a 2027-02-01, b -");
+  });
+});
+
 describe("failed goals", () => {
   // p -> a, b, unless told otherwise
-  const family = (synced = false) => unwrap(setSynced(add(add(add([], "p"), "a", "p"), "b", "p"), "p", synced));
-  const failed = (sky: Sky, id: string) => unwrap(setFailed(sky, id, true));
-  const retried = (sky: Sky, id: string) => unwrap(setFailed(sky, id, false));
+  const family = (synced = false) => unwrap(setSynced(add(add(add([], "p"), "a", "p"), "b", "p"), "p", synced, TODAY));
+  const failed = (sky: Sky, id: string) => unwrap(setFailed(sky, id, true, TODAY));
+  const retried = (sky: Sky, id: string) => unwrap(setFailed(sky, id, false, TODAY));
   const read = (sky: Sky) => sky.map((g) => `${g.id}${g.done ? "*" : ""}${g.failed ? "!" : ""}`).join(" ");
 
   it("fails alone, keeps its place and its links, and can be tried again", () => {
@@ -439,7 +508,7 @@ describe("failed goals", () => {
     expect(read(failed(sky, "a"))).toBe("p a! b");
     expect(read(failed(sky, "p"))).toBe("p! a b");
     expect(retried(failed(sky, "a"), "a")).toEqual(sky);
-    expect(setFailed(sky, "ghost", true)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
+    expect(setFailed(sky, "ghost", true, TODAY)).toEqual({ ok: false, error: "GOAL_NOT_FOUND" });
   });
 
   it("succeeds after all when it is checked", () => {
@@ -467,7 +536,7 @@ describe("failed goals", () => {
 
   it("refuses a synced check that would light a failed sub-goal", () => {
     const sky = failed(family(true), "a");
-    expect(setDone(sky, "p", true)).toEqual({ ok: false, error: "CHECK_FAILED" });
+    expect(setDone(sky, "p", true, TODAY)).toEqual({ ok: false, error: "CHECK_FAILED" });
     expect(setDoneOn(sky, "p", "2027-01-10", "2027-01-10")).toEqual({ ok: false, error: "CHECK_FAILED" });
   });
 
@@ -501,6 +570,6 @@ describe("failed goals", () => {
     const sky = failed(done(add(add(add([], "p"), "a", "p", "2027-01-01"), "b", "p"), "b"), "a");
     expect(dueStatusOf(sky, "a", today)).toBe("none");
     expect(agenda(sky)).toEqual(["p"]);
-    expect(agenda(unwrap(setSynced(sky, "p", true)))).toEqual([]);
+    expect(agenda(unwrap(setSynced(sky, "p", true, TODAY)))).toEqual([]);
   });
 });
