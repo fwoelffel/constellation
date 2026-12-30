@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   alert, button, goal, ink, inSky, KEY, kept, named, NOW, open, openTonight, seedRaw, seedVisit, star, titleField, VISITS,
+  type StoredGoal,
 } from "./helpers";
 
 const EIGHT_WEEKS_AGO = "2026-11-15";
@@ -996,16 +997,16 @@ const life = (page: Page, state: string, names: readonly string[]) =>
     [state, names] as const,
   );
 const inValley = (page: Page, part: string) => page.locator(`.tn-scene:not([data-off]) ${part}`);
-/** The valley of a lit home by an unlit star, on an evening of January. */
-async function seeValley(page: Page, day: number) {
-  await openTonight(page, [goal("m1", "Live in the country", 600, 300, { done: true, doneOn: "2026-12-20" }), goal("m2", "Sail", 900, 300)]);
-  await page.clock.setFixedTime(new Date(`2027-01-${day}T20:00:00+01:00`));
+/** The valley of a lit home by an unlit star, on this evening. */
+async function seeValley(page: Page, day: string, ...more: StoredGoal[]) {
+  await openTonight(page, [goal("m1", "Live in the country", 600, 300, { done: true, doneOn: "2026-12-20" }), goal("m2", "Sail", 900, 300), ...more]);
+  await page.clock.setFixedTime(new Date(`${day}T20:00:00+01:00`));
   await page.reload();
   await button(page, "Look around on my own").click();
 }
 
 test("what lives in the valley comes with the light, holds still when asked, and stays without moving with “Reduce motion”", async ({ page }) => {
-  await seeValley(page, 17); // snow, and somebody home
+  await seeValley(page, "2027-01-17"); // snow, and somebody home
   const all = ["tn-passer", "tn-smoke", "tn-snow"];
   await expect.poll(() => life(page, "running", all)).toEqual(all);
   await expect(inValley(page, ".tn-alive[data-lit]")).toHaveCSS("opacity", "1", { timeout: 15_000 });
@@ -1022,20 +1023,22 @@ test("what lives in the valley comes with the light, holds still when asked, and
   await expect(inValley(page, ".tn-passer")).toBeAttached();
 });
 
-for (const [day, name, there, gone] of [
-  [18, "skaters", ".tn-across", ".tn-slope"],
-  [20, "a sledge", ".tn-slope", ".tn-across"],
+const SCENES = [".tn-across", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-passer"];
+for (const [day, name, there, isFrozen] of [
+  ["2027-01-18", "skaters", ".tn-across", true],
+  ["2027-01-20", "a sledge", ".tn-slope", true],
+  ["2027-01-21", "a snowman", ".tn-roll", true],
+  ["2027-04-01", "a picnic", ".tn-sip", false],
 ] as const)
-  test(`one scene an evening: ${name} in full winter, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
+  test(`one scene an evening: ${name} in its season, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await seeValley(page, day);
+    await seeValley(page, day, goal("m29", "Plant trees", 700, 450, { done: true, doneOn: "2026-12-20", parentIds: ["m1"] })); // an orchard
     await expect(inValley(page, there)).not.toHaveCount(0);
-    await expect(inValley(page, gone)).toHaveCount(0);
-    await expect(inValley(page, ".tn-passer")).toHaveCount(0);
-    await expect(inValley(page, "[data-frozen]")).toHaveCount(1);
+    for (const other of SCENES.filter((one) => one !== there)) await expect(inValley(page, other)).toHaveCount(0);
+    await expect(inValley(page, "[data-frozen]")).toHaveCount(isFrozen ? 1 : 0);
     await expect(inValley(page, ".tn-come").first()).toHaveCSS("opacity", "1");
 
-    // Their feet are above the hill, inside the view.
+    // Nobody is cut by a side of the view.
     const [box, view] = [(await inValley(page, there).first().boundingBox())!, page.viewportSize()!];
     expect(box.x).toBeGreaterThan(0);
     expect(box.x + box.width).toBeLessThan(view.width);
@@ -1046,3 +1049,14 @@ for (const [day, name, there, gone] of [
     await expect(inValley(page, there)).toHaveCount(0);
     await expect(inValley(page, "[data-frozen]")).toHaveCount(0);
   });
+
+test("a snowman is made once, then stays with those who made it", async ({ page }) => {
+  await seeValley(page, "2027-01-21");
+  await expect.poll(() => life(page, "running", ["tn-roll", "tn-put"])).toEqual(["tn-put", "tn-roll"]);
+  await page.evaluate(() => {
+    for (const one of document.getAnimations()) if (["tn-roll", "tn-put", "tn-gone", "tn-back"].includes((one as CSSAnimation).animationName)) one.finish();
+  });
+  await expect(inValley(page, ".tn-gone")).toHaveCSS("opacity", "0");
+  await expect(inValley(page, ".tn-there")).toHaveCSS("opacity", "1");
+  for (const part of await inValley(page, ".tn-put").all()) await expect(part).toHaveCSS("opacity", "1");
+});

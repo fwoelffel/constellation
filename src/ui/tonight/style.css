@@ -675,6 +675,37 @@ body {
   opacity: 0;
   animation: tn-climber 38s linear infinite;
 }
+/* The snowman is made once: a ball is rolled, the others are put on it. */
+.tonight .tn-roll {
+  animation: tn-roll 14s 5s cubic-bezier(0.3, 0, 0.6, 1) backwards;
+}
+.tonight .tn-grow {
+  animation: tn-grow 14s 5s cubic-bezier(0.3, 0, 0.6, 1) backwards;
+}
+.tonight .tn-trail {
+  transform-origin: -38px 0;
+  animation: tn-trail 14s 5s cubic-bezier(0.3, 0, 0.6, 1) backwards;
+}
+.tonight .tn-gone {
+  opacity: 0;
+  animation: tn-gone 0.4s 19s backwards;
+}
+.tonight .tn-there {
+  animation: tn-back 0.4s 19s backwards;
+}
+.tonight .tn-put {
+  animation: tn-put 2.5s var(--tn-at) ease-out backwards;
+}
+.tonight .tn-hop {
+  animation: tn-hop 17s 34s ease-in-out infinite;
+}
+.tonight .tn-talk {
+  animation: tn-talk 11s ease-in-out infinite;
+}
+.tonight .tn-sip {
+  transform: rotate(30deg);
+  animation: tn-sip 16s ease-in-out infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -1917,6 +1948,74 @@ body {
   98.5%,
   to {
     opacity: 0;
+  }
+}
+@keyframes tn-roll {
+  from {
+    transform: translateX(-38px);
+  }
+}
+@keyframes tn-grow {
+  from {
+    transform: scale(0.25);
+  }
+}
+@keyframes tn-trail {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes tn-gone {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes tn-put {
+  from {
+    opacity: 0;
+    transform: translate(-5px, 4px);
+  }
+}
+@keyframes tn-hop {
+  3%,
+  7%,
+  11%,
+  to {
+    transform: none;
+  }
+  1.5%,
+  5% {
+    transform: translateY(-2.2px);
+  }
+  9% {
+    transform: translateY(-1.2px);
+  }
+}
+@keyframes tn-talk {
+  0%,
+  30%,
+  62%,
+  to {
+    transform: none;
+  }
+  12%,
+  46% {
+    transform: rotate(-24deg);
+  }
+  20% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes tn-sip {
+  0%,
+  20%,
+  44%,
+  to {
+    transform: rotate(30deg);
+  }
+  28%,
+  35% {
+    transform: rotate(-20deg);
   }
 }
 @keyframes tn-snow {

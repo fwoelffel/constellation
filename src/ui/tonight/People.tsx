@@ -21,13 +21,16 @@ type FigureProps = {
   /** How long a step takes, in seconds. */
   step?: number;
   hasSkates?: boolean;
+  /** What the front arm does, by the class that moves it from the shoulder. */
+  gesture?: string;
+  hasCup?: boolean;
 };
 const [THIGH, SHIN, BACK, ARM] = [4.1, 4.2, 5.2, 2.9];
 const TROUSERS = "#13212c";
 const SKIN = "#e3c3a2";
 
 /** Somebody seen from the side, who faces right, feet at 0. */
-function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing, step = 1, hasSkates }: FigureProps) {
+function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing, step = 1, hasSkates, gesture, hasCup }: FigureProps) {
   const hip = -(seat ?? THIGH + SHIN - 0.3);
   const [nx, ny] = [Math.sin(lean) * BACK, hip - Math.cos(lean) * BACK];
   const [hx, hy] = [nx + Math.sin(lean) * 1.8 + 0.2, ny - 1.9];
@@ -47,12 +50,15 @@ function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing,
     );
   };
   const arm = ([turn, bend]: Limb, i: number) => {
-    const [ex, ey] = [nx + Math.sin(turn) * ARM, ny + 0.8 + Math.cos(turn) * ARM];
+    const [ex, ey] = [Math.sin(turn) * ARM, Math.cos(turn) * ARM];
     const [x, y] = [ex + Math.sin(turn + bend) * ARM, ey + Math.cos(turn + bend) * ARM];
     return (
-      <g key={`arm${i}`}>
-        <path d={`M${n(nx)} ${n(ny + 0.8)}L${n(ex)} ${n(ey)} ${n(x)} ${n(y)}`} fill="none" stroke={coat} strokeWidth="1.3" />
-        <circle cx={n(x)} cy={n(y)} r=".6" fill={SKIN} />
+      <g key={`arm${i}`} transform={`translate(${n(nx)} ${n(ny + 0.8)})`}>
+        <g className={i === 0 ? gesture : undefined}>
+          <path d={`M0 0L${n(ex)} ${n(ey)} ${n(x)} ${n(y)}`} fill="none" stroke={coat} strokeWidth="1.3" />
+          {i === 0 && hasCup && <path d={`M${n(x + 0.5)} ${n(y - 1.2)}v1.5`} stroke="#f1e8d2" strokeWidth="1.1" strokeLinecap="butt" />}
+          <circle cx={n(x)} cy={n(y)} r=".6" fill={SKIN} />
+        </g>
       </g>
     );
   };
@@ -70,7 +76,7 @@ function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing,
         strokeWidth=".9"
       />
       <circle cx={n(hx)} cy={n(hy)} r="1.2" fill={SKIN} />
-      <path d={`M${n(hx - 1.35)} ${n(hy + (hat ? -0.1 : 0.7))}a1.35 1.35 0 0 1 2.6-.5z`} fill={hat ?? "#1a1512"} stroke={hat ?? "#1a1512"} strokeWidth=".3" />
+      <path d={`M${n(hx - 1.35)} ${n(hy + (hat ? -0.1 : 0.2))}a1.35 1.35 0 0 1 2.6-.5z`} fill={hat ?? "#1a1512"} stroke={hat ?? "#1a1512"} strokeWidth=".3" />
       {hat && <circle cx={n(hx - 0.2)} cy={n(hy - 1.6)} r=".5" fill={hat} />}
       {scarf && (
         <path
@@ -186,3 +192,82 @@ export function Sledge({ run: { from, to, k } }: { run: Run }) {
     </g>
   );
 }
+
+/** A clear piece of ground. `k`: the scale there. */
+export type Patch = Readonly<Spot & { k: number }>;
+
+const SNOW = "#edf4f7";
+/** A ball of snow on the ground at 0, in the shade on one side. */
+const Ball = ({ r }: { r: number }) => (
+  <>
+    <circle cy={-r} r={r} fill={SNOW} />
+    <path d={`M${n(r * 0.6)} ${n(-r * 1.8)}A${r} ${r} 0 0 1 ${n(-r * 0.6)} ${n(-r * 0.2)}A${n(r * 1.15)} ${n(r * 1.15)} 0 0 0 ${n(r * 0.6)} ${n(-r * 1.8)}z`} fill="#8fb0c4" />
+  </>
+);
+const put = (at: number) => ({ className: "tn-put", style: vary({ "--tn-at": `${at}s` }) });
+const FATHER = { coat: "#1c3247", hat: "#c9713c", scarf: "#c9713c" };
+/** Rolled, piled up, then dressed, once: afterwards it stays there, and so do they. */
+export const Snowman = ({ patch: { x, y, k } }: { patch: Patch }) => (
+  <g transform={`translate(${n(x)} ${n(y)}) scale(${n(k)})`}>
+    <path className="tn-trail" d="M-38 0H0" stroke="#5f869f" strokeWidth="2.4" opacity=".35" />
+    <ellipse cx="4" cy=".3" rx="17" ry="1.6" fill="#3c5f78" opacity=".2" />
+    <g className="tn-roll">
+      <g className="tn-grow">
+        <Ball r={3.5} />
+      </g>
+      <g className="tn-gone">
+        <g transform="translate(-8 0)">
+          <Figure {...FATHER} lean={0.6} legs={[[0.1, 0.2], [0, 0.15]]} swing={[22, 26]} step={1} arms={[[0.7, 0.1], [0.55, 0.1]]} />
+        </g>
+      </g>
+    </g>
+    <g className="tn-there">
+      <g transform="translate(-9.5 0)">
+        <Figure {...FATHER} lean={0.04} legs={[[0.12, 0.08], [-0.08, 0.02]]} arms={[[0.25, 0.35], [-0.12, 0.25]]} />
+      </g>
+    </g>
+    <g {...put(21)}>
+      <g transform="translate(0 -5.9)">
+        <Ball r={2.6} />
+      </g>
+    </g>
+    <g {...put(26)}>
+      <g transform="translate(0 -10.2)">
+        <Ball r={1.9} />
+      </g>
+    </g>
+    <g {...put(31)} strokeLinecap="round" fill="none">
+      <path d="M-2.2-9.4L-5.4-11.4M2.2-9.4L5.4-12M4.4-11.4L5.6-10.8" stroke="#2a2320" strokeWidth=".45" />
+      <path d="M-1.5-10.4H1.6M1.1-10.2L1.7-7.6" stroke="#a9442f" strokeWidth="1" />
+      <path d="M-.6-12.6h.01M.8-12.6h.01M.1-8.6h.01M.1-7h.01" stroke="#13212c" strokeWidth=".7" />
+      <path d="M.2-12L2.2-11.7" stroke="#dc7d38" strokeWidth=".7" />
+      <path d="M-2.2-13.7H2.2M0-14V-16" stroke="#13212c" strokeWidth=".7" />
+      <path d="M0-13.8V-16.2" stroke="#13212c" strokeWidth="2.6" strokeLinecap="butt" />
+    </g>
+    <g transform="translate(9.5 .8) scale(-.68 .68)">
+      <g className="tn-hop">
+        <Figure coat="#6d3340" hat="#e6d9bd" scarf="#e6d9bd" lean={-0.06} legs={[[0.14, 0.05], [-0.1, 0]]} arms={[[0.9, 0.7], [0.5, 0.6]]} gesture="tn-talk" />
+      </g>
+    </g>
+  </g>
+);
+
+/** Two people on a blanket, by their lantern. */
+export const Picnic = ({ patch: { x, y, k }, glow }: { patch: Patch; glow: string }) => (
+  <g transform={`translate(${n(x)} ${n(y)}) scale(${n(k)})`}>
+    <ellipse cx="4" cy="-.5" rx="34" ry="13" fill={glow} opacity=".7" />
+    <path d="M-15-1.5L12-3.5 17 2.5-11 4.5z" fill="#e9d8c4" />
+    <path d="M-9.6-1.9L-5.4 4.1M-4.2-2.3L.2 3.7M1.2-2.7L5.8 3.3M6.6-3.1L11.4 2.9M-13.7.5L13.7-1.5M-12.3 2.5L15.3.5" stroke="#be545e" strokeWidth=".9" opacity=".42" />
+    <g transform="translate(-8 1)">
+      <Figure coat="#29505a" seat={0.8} lean={-0.16} legs={[[1.42, 0.05], [2.3, 1.7]]} arms={[[0.9, 1.9], [-0.55, 0]]} gesture="tn-sip" hasCup />
+    </g>
+    <g transform="translate(9 .4) scale(-.96 .96)">
+      <Figure coat="#b0566b" seat={0.8} lean={0.02} legs={[[2.25, 1.65], [1.4, 0.02]]} arms={[[0.8, 0.7], [-0.4, 0]]} gesture="tn-talk" />
+    </g>
+    <path d="M-1.6-1.6h4.4l-.5 2.8h-3.4z" fill="#a6763f" />
+    <path d="M-1.2-1.6Q.6-5 2.4-1.6" fill="none" stroke="#a6763f" strokeWidth=".5" />
+    <path d="M-1.9-1.5h5" stroke="#f1e8d2" strokeWidth=".6" />
+    <path d="M3.6 1.4v-2.6h2.2v2.6zM3.9-1.2Q4.7-3.4 5.5-1.2" fill="#ffe2a0" stroke="#3a3324" strokeWidth=".5" />
+    <path d="M-3 2.6h2.4M6.8 2.4h2.2" stroke="#fdf6e3" strokeWidth=".8" strokeLinecap="round" />
+  </g>
+);

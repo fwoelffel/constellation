@@ -5,10 +5,11 @@ const evenings = Array.from({ length: 300 }, (_, i) => new Date(Date.UTC(2026, 1
 const drawn = (canCome: (who: Company) => boolean) => evenings.map((day) => companyOf(day, "m1", canCome));
 
 it("draws one scene an evening, skaters more often than the others", () => {
-  const count = (who: Company) => drawn(() => true).filter((one) => one === who).length;
+  const count = (who: Company) => drawn((one) => one !== "picnic").filter((one) => one === who).length;
   expect(count("skaters")).toBeGreaterThan(count("sledge"));
   expect(count("skaters")).toBeGreaterThan(count("passer"));
-  expect(Math.min(count("sledge"), count("passer"))).toBeGreaterThan(40);
+  expect(count("skaters")).toBeGreaterThan(count("snowman"));
+  expect(Math.min(count("sledge"), count("snowman"), count("passer"))).toBeGreaterThan(40);
 });
 
 it("keeps who was drawn when somebody else becomes possible, unless they were first", () => {
