@@ -487,6 +487,39 @@ test("the sky turns under the hand, and rests on one constellation only", async 
   await expect(alpha).not.toBeInViewport();
 });
 
+test("a drag faster than the screen rests, and speaks, where it lets go", async ({ page }) => {
+  await openTonight(page, [goal("a", "Alpha", 200, 300), goal("a1", "One", 200, 500, { parentIds: ["a"] }),
+    goal("b", "Beta", 900, 300), goal("b1", "Two", 900, 500, { parentIds: ["b"] })]);
+  await button(page, "Look around on my own").click();
+  const [alpha, beta, words] = [inSky(page, "Alpha"), inSky(page, "Beta"), page.locator("[data-speech]")];
+  await expect(alpha).toBeInViewport();
+  await expect(beta).not.toBeInViewport();
+
+  /** All in one task: nothing is drawn between the press and the release. */
+  const flick = (...xs: number[]) =>
+    page.evaluate((path) => {
+      Element.prototype.setPointerCapture = () => {}; // it refuses a pointer made up here
+      const under = document.elementFromPoint(path[0]!, 120)!;
+      const send = (type: string, clientX: number, button: number, buttons: number) =>
+        under.dispatchEvent(new PointerEvent(type,
+          { bubbles: true, pointerType: "mouse", pointerId: 1, isPrimary: true, clientX, clientY: 120, button, buttons }));
+      send("pointerdown", path[0]!, 0, 1);
+      for (const x of path.slice(1)) send("pointermove", x, -1, 1);
+      send("pointerup", path.at(-1)!, 0, 0);
+    }, xs);
+
+  await flick(1100, 700, 300, 700, 1090); // there and back
+  await expect(page.locator(".tn-trails")).toBeHidden();
+  await expect(words).toContainText("Alpha");
+  await expect(alpha).toBeInViewport();
+  await expect(beta).not.toBeInViewport();
+
+  await flick(1100, 1000, 900, 800, 700, 600, 500, 400, 300);
+  await expect(beta).toBeInViewport();
+  await expect(alpha).not.toBeInViewport();
+  await expect(words).toContainText("Beta");
+});
+
 test("a day far ahead is in the name of its star, and a long word stays on the page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openTonight(page, [goal("a", "https://www.example.org/courses/italian-for-beginners", 200, 300, { due: "2027-10-17" }),
