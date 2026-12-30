@@ -111,7 +111,7 @@ function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel) {
 /** Where the stars are drawn now. The turn of the sky and the glide of its stars both move them, without drawing the scene again. */
 function createSight() {
   let shown: Spots = new Map();
-  let wheel: Wheel = { at: 0, pole: null, sides: new Map() };
+  let wheel: Wheel = { at: 0, sides: new Map() };
   return {
     spotsNow: () => shown,
     wheelNow: () => wheel,
@@ -194,7 +194,7 @@ function useTurn(
     momentsRef.current = [];
     // Hidden on the way, it goes on while it fades; shown again, it is already there.
     if (!el || (isShown && !wasShown) || isStill()) return turn(el, plan, facing(wheel, plan, cam));
-    const way = towards(wheel, plan, cam, Math.random());
+    const way = towards(wheel, plan, cam);
     const easing = easingAt(paceOf(thrown, "at", way(1).at, TURN.duration, performance.now()));
     const clock = new Animation(new KeyframeEffect(null, null, { ...TURN, easing }));
     clock.play();

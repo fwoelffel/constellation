@@ -1,11 +1,11 @@
-// The sky turns around you: a constellation goes over your head while the next one rises from the land, or the other way to go back.
+// The sky turns around you, always sideways: a constellation leaves on one side while the next one comes from the other, or back.
 import { chance } from "../chance";
 import type { Plan, Size, Spot } from "./layout";
 
 /** A part of the sky seen at once. `place`: where it is on the wheel, in steps from one constellation to the next; `cam`: where the view is centred in it. */
 type Side = Readonly<{ place: number; cam: number }>;
-/** By hill. What is not on the wheel, or a step away, is out of sight. `pole`: what it turns around, in half views on the left. */
-export type Wheel = Readonly<{ at: number; pole: number | null; sides: ReadonlyMap<number, Side> }>;
+/** By hill. What is not on the wheel, or a step away, is out of sight. */
+export type Wheel = Readonly<{ at: number; sides: ReadonlyMap<number, Side> }>;
 /** A place in the land, and the hill it is seen from. */
 export type Perch = Spot & Readonly<{ hill: number }>;
 
@@ -32,9 +32,6 @@ export function settle(plan: Plan, cam: number, way = 0) {
   return way > 0 || (way === 0 && past > 0.5) ? reachOf(plan, hill + 1).low : before;
 }
 
-/** Clearly another pole than the last one, for the surprise: a near one bends the way of the stars. On the left, where the land goes. */
-export const poleAfter = (last: number | null, luck: number) => (last !== null && last < 1.6 ? 1.8 + 0.6 * luck : 1.05 + 0.4 * luck);
-
 /** What was left behind is forgotten. */
 const seenIn = ({ at, sides }: Wheel) => [...sides].filter(([, { place }]) => Math.abs(place - at) < 1);
 
@@ -42,12 +39,12 @@ const seenIn = ({ at, sides }: Wheel) => [...sides].filter(([, { place }]) => Ma
 export function facing(wheel: Wheel, plan: Plan, cam: number): Wheel {
   const { hill, cam: near } = aimOf(plan, cam);
   const place = wheel.sides.get(hill)?.place ?? Math.round(wheel.at);
-  return { at: place, pole: null, sides: new Map([[hill, { place, cam: near }]]) };
+  return { at: place, sides: new Map([[hill, { place, cam: near }]]) };
 }
 
 /** A hand on the sky. In px: where the view was centred when it took it, where the land was then, still on its way, and how far from the middle of the view it was. */
 export type Grip = Readonly<{ from: number; land: number; x: number }>;
-/** Under a hand, the sky follows, sideways: what is under it stays under it. `start`: the wheel as the hand took it, even on its way. */
+/** Under a hand, the sky follows: what is under it stays under it. `start`: the wheel as the hand took it, even on its way. */
 export function held(start: Wheel, plan: Plan, { from, x }: Grip, cam: number): Wheel {
   if (plan.stops.length === 0) return start;
   const { hill } = aimOf(plan, from);
@@ -62,7 +59,7 @@ export function held(start: Wheel, plan: Plan, { from, x }: Grip, cam: number): 
     const { low: first, high: last } = reachOf(plan, next);
     sides.set(next, { place, cam: next > hill ? first : last });
   }
-  return { at: start.at + (angleAt(near) - angleAt(cam)) / STEP, pole: start.at === side.place ? null : start.pole, sides };
+  return { at: start.at + (angleAt(near) - angleAt(cam)) / STEP, sides };
 }
 
 /** Where the hand has the land and the sky, and when, in ms. */
@@ -76,17 +73,15 @@ export function paceOf(moments: readonly Moment[], what: "land" | "at", goal: nu
 }
 
 /** The way to another view: one step, however far it is. What is still in the sky from another trip goes on with it, the same way. */
-export function towards({ at, pole, sides }: Wheel, plan: Plan, cam: number, luck = 0): (progress: number) => Wheel {
+export function towards({ at, sides }: Wheel, plan: Plan, cam: number): (progress: number) => Wheel {
   const { hill } = aimOf(plan, cam);
-  const seen = seenIn({ at, pole, sides }).toSorted(([, a], [, b]) => a.place - b.place);
+  const seen = seenIn({ at, sides }).toSorted(([, a], [, b]) => a.place - b.place);
   const known = seen.find(([key]) => key === hill)?.[1];
   const [first, last] = [seen[0], seen.at(-1)];
   const place = known?.place ?? (!first || !last ? at + 1 : hill > last[0] ? last[1].place + 1 : first[1].place - 1);
   const from = known?.cam ?? cam;
-  const next = seen.every(([, side]) => side.place === at) ? poleAfter(pole, luck) : pole;
   return (n) => ({
     at: n === 1 ? place : at + (place - at) * n,
-    pole: next,
     sides: new Map([...seen, [hill, { place, cam: from + (cam - from) * n }]]),
   });
 }
@@ -110,31 +105,20 @@ export function recounted(wheel: Wheel, was: Plan, plan: Plan): Wheel {
   };
 }
 
-const STEP = (110 / 180) * Math.PI; // from one constellation to the next: the one before is behind you, the one after under your feet
-/** From your eyes to the picture of the sky, in px: the shorter, the more it stretches overhead. */
+const STEP = (110 / 180) * Math.PI; // from one constellation to the next: the others are out of sight, on each side
+/** From your eyes to the picture of the sky, in px: the shorter, the more it stretches on the sides. */
 const depthOf = ({ horizon, size }: Plan) => horizon + size.w * 0.1;
 /** From -1 to 1, 0 in front of you; Infinity when it is not on the wheel. */
 export const turnOf = ({ at, sides }: Wheel, hill: number) => (sides.get(hill)?.place ?? Infinity) - at;
 
 type Ray = readonly [right: number, up: number, ahead: number];
-/** What the sky turns around: a point of the horizon, on the left; upright under a hand. */
-function axisOf(plan: Plan, pole: Wheel["pole"]): Ray {
-  if (pole === null) return [0, -1, 0];
-  const [left, ahead] = [pole * (plan.size.w / 2), depthOf(plan)];
-  const far = Math.hypot(left, ahead);
-  return [-left / far, 0, ahead / far];
-}
 /** Where a ray from your eyes meets the picture, once the sky has turned; null when it is beside you or behind. */
-function meet(plan: Plan, [right, up, ahead]: Ray, [a, b, c]: Ray, turn: number): Spot | null {
-  const [cos, sin] = [Math.cos(turn * STEP), -Math.sin(turn * STEP)];
-  const along = (a * right + b * up + c * ahead) * (1 - cos);
-  const far = ahead * cos + (a * up - b * right) * sin + c * along;
+function meet(plan: Plan, [right, up, ahead]: Ray, turn: number): Spot | null {
+  const [cos, sin] = [Math.cos(turn * STEP), Math.sin(turn * STEP)];
+  const far = ahead * cos - right * sin;
   if (far < 0.05 * Math.hypot(right, up, ahead)) return null;
   const k = depthOf(plan) / far;
-  return {
-    x: plan.size.w / 2 + (right * cos + (b * ahead - c * up) * sin + a * along) * k,
-    y: plan.horizon - (up * cos + (c * right - a * ahead) * sin + b * along) * k,
-  };
+  return { x: plan.size.w / 2 + (right * cos + ahead * sin) * k, y: plan.horizon - up * k };
 }
 /** Where a place is on screen; null when it is out of sight. */
 export function seenAt(plan: Plan, wheel: Wheel, { x, y }: Spot, hill: number, late = 0): Spot | null {
@@ -142,7 +126,7 @@ export function seenAt(plan: Plan, wheel: Wheel, { x, y }: Spot, hill: number, l
   if (Math.abs(turn) >= 1) return null;
   const right = x - wheel.sides.get(hill)!.cam;
   if (turn + late === 0) return { x: plan.size.w / 2 + right, y };
-  return meet(plan, [right, plan.horizon - y, depthOf(plan)], axisOf(plan, wheel.pole), turn + late);
+  return meet(plan, [right, plan.horizon - y, depthOf(plan)], turn + late);
 }
 
 /** All around you, as only a part of it is seen at once. */
@@ -177,8 +161,7 @@ export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Itera
     pen.stroke();
   };
   pen.strokeStyle = "#dee8cd";
-  const axis = axisOf(plan, wheel.pole);
-  for (const { ray, light } of DUST) streak(0.8 + light, light, (behind) => meet(plan, ray, axis, behind - wheel.at));
+  for (const { ray, light } of DUST) streak(0.8 + light, light, (behind) => meet(plan, ray, behind - wheel.at));
   pen.strokeStyle = "#fff2d4";
   for (const spot of spots) streak(2.4, 0.4, (behind) => seenAt(plan, wheel, spot, spot.hill, behind));
 }

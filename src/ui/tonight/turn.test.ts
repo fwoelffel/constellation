@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Goal, Sky } from "@/domain/goal";
 import { planSky } from "./layout";
-import { aimOf, facing as restAt, held, paceOf, poleAfter, recounted, seenAt, settle, towards, turnOf, type Wheel } from "./turn";
+import { aimOf, facing as restAt, held, paceOf, recounted, seenAt, settle, towards, turnOf, type Wheel } from "./turn";
 
 const SIZE = { w: 1000, h: 800 };
 const star = (id: string, parentIds: string[] = []): Goal => ({ id, title: id, due: null, done: false, parentIds, x: 0, y: 0 });
@@ -10,7 +10,7 @@ const family = (id: string, count = 1) => [star(id), ...Array.from({ length: cou
 const sky: Sky = [...family("a"), ...family("b", 12), star("x"), star("y"), ...family("c")];
 const plan = planSky(sky, SIZE, false);
 const centreOf = (id: string, of = plan) => of.stops[of.stopOf.get(id)!]!.centre;
-const NEW: Wheel = { at: 0, pole: null, sides: new Map() };
+const NEW: Wheel = { at: 0, sides: new Map() };
 const facing = (id: string) => restAt(NEW, plan, centreOf(id));
 const turnsOf = (wheel: Wheel) => [0, 1, 2, 3].map((hill) => turnOf(wheel, hill)).map((n) => (Math.abs(n) >= 1 ? null : n));
 
@@ -31,23 +31,24 @@ describe("the turning sky", () => {
     expect(turnsOf(towards(facing("x"), plan, centreOf("y"))(0.5))).toEqual([null, null, 0, null]);
   });
 
-  it("takes one over your head while the next rises from the land, one step away however far it is", () => {
+  it("takes one out on a side while the next comes from the other, one step away however far it is", () => {
     const way = towards(facing("a"), plan, centreOf("c"));
     expect(turnsOf(way(0.5))).toEqual([-0.5, null, null, 0.5]);
     expect(turnsOf(way(1))).toEqual([null, null, null, 0]);
     expect(turnsOf(towards(facing("c"), plan, centreOf("a"))(0.5))).toEqual([-0.5, null, null, 0.5]); // the way back
-    const heightAt = (id: string, hill: number, n: number) => seenAt(plan, way(n), { x: centreOf(id), y: 200 }, hill)?.y;
-    expect(heightAt("a", 0, 0.1)).toBeLessThan(200);
-    expect(heightAt("a", 0, 0.4)).toBeLessThan(0);
-    expect(heightAt("c", 3, 0.6)).toBeGreaterThan(plan.horizon);
-    expect(heightAt("c", 3, 1)).toBe(200);
+    const seen = (id: string, hill: number, n: number) => seenAt(plan, way(n), { x: centreOf(id), y: 200 }, hill)!;
+    expect(seen("a", 0, 0.1).x).toBeLessThan(SIZE.w / 2);
+    expect(seen("a", 0, 0.4).x).toBeLessThan(0);
+    expect(seen("c", 3, 0.6).x).toBeGreaterThan(SIZE.w);
+    expect(seen("c", 3, 1)).toEqual({ x: SIZE.w / 2, y: 200 });
   });
 
-  it("turns around another pole each time, and keeps it until it rests", () => {
-    for (const last of [1.05, 1.45, 1.8, 2.4])
-      for (const luck of [0, 1]) expect(Math.abs(poleAfter(last, luck) - last)).toBeGreaterThan(0.2);
-    const midway = towards(facing("a"), plan, centreOf("b"), 0.2)(0.4);
-    expect(towards(midway, plan, centreOf("c"), 0.9)(0.5).pole).toBe(midway.pole);
+  it("only turns sideways: nothing goes through the horizon", () => {
+    const way = towards(facing("a"), plan, centreOf("b"));
+    for (const n of [0.05, 0.2, 0.3]) {
+      expect(seenAt(plan, way(n), { x: centreOf("a"), y: plan.horizon }, 0)!.y).toBeCloseTo(plan.horizon);
+      expect(seenAt(plan, way(n), { x: centreOf("a"), y: 200 }, 0)!.y).toBeLessThan(plan.horizon);
+    }
   });
 
   it("goes on from where it is when another view is asked for on the way", () => {
@@ -80,11 +81,10 @@ describe("the turning sky", () => {
   });
 
   it("is taken on its way without a jump", () => {
-    const midway = towards(facing("a"), plan, centreOf("b"), 0.2)(0.4);
+    const midway = towards(facing("a"), plan, centreOf("b"))(0.4);
     const from = aimOf(plan, centreOf("b")).cam;
     const taken = held(midway, plan, { from, land: from, x: 80 }, from);
     expect(turnsOf(taken)).toEqual(turnsOf(midway));
-    expect(taken.pole).toBe(midway.pole);
     expect(taken.sides.get(1)!.cam).toBeCloseTo(midway.sides.get(1)!.cam);
   });
 
