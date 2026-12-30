@@ -1114,6 +1114,19 @@ test("a snowman is made once, then stays with those who made it", async ({ page 
   await isMade();
 });
 
+test("what comes to the valley while you are there is in its place at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seeValley(page, "2027-04-01");
+  await expect(inValley(page, ".tn-wild")).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2027-04-02T00:03:00+02:00")); // the swallows of the next day
+  await page.locator("#tn-star-n-m2").click();
+  await button(page, "Light it").click();
+  await expect(inValley(page, ".tn-wild")).toHaveCount(1);
+  const places = await inValley(page, "[data-ratio='1.12']").evaluateAll((layers) => layers.map((one) => (one as HTMLElement).style.transform));
+  expect(new Set(places).size).toBe(1);
+  expect(places[0]).toContain("translate3d");
+});
+
 test("people hold still when asked, and are there when the valley was already held", async ({ page }) => {
   await seeValley(page, "2027-01-18");
   const moves = ["tn-across", "tn-limb"];

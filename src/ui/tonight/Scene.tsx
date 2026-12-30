@@ -577,7 +577,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
       layer.style.transform = `translate3d(${Math.round(half - land * Number(layer.dataset["ratio"]))}px, 0, 0)`;
     }
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
-  }, [isDrawn, isShown, half, cam, given, grip, shown.time]); // the layers of a new time have no place yet
+  }, [isDrawn, isShown, half, cam, given, grip, shown.time, shown.sky, shown.today]); // the layers they bring have no place yet
   useRipples(scene, plan, landAt(cam, grip), isShown && isDrawn, grip !== null, shown.time);
   const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
