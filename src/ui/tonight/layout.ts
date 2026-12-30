@@ -41,7 +41,6 @@ export type Plan = Readonly<{
   rows: ReadonlyMap<GoalId, number>; // the height of the undated
   radii: ReadonlyMap<GoalId, number>;
   dated: Readonly<{ top: number; month: number }>; // the heights of a year or more ahead, and of a month
-  margin: number; // on the right, where the heights are written
 }>;
 
 export const isPhone = ({ w }: Size) => w < 640;
@@ -119,7 +118,7 @@ const dayFor = (goal: Goal, day: number, today: IsoDate) =>
 
 const MONTH = 30;
 /** The height of a star whose day comes in `days`: the last month takes the lower half of the sky, and today is on the shore. */
-export const heightIn = ({ dated: { top, month }, horizon, scale }: Plan, days: number, ground = horizon - 24 * scale) =>
+const heightIn = ({ dated: { top, month } }: Plan, days: number, ground: number) =>
   days <= MONTH
     ? ground - (days / MONTH) * (ground - month)
     : month - Math.min(1, (days - MONTH) / (365 - MONTH)) ** 0.7 * (month - top);
@@ -234,7 +233,6 @@ export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
 
   const minColumn = phone ? 54 : 126; // narrower, two titles of a same row would touch
   const pad = whole ? 4 : phone ? 6 : 60;
-  const margin = whole || phone ? 0 : 84; // on the right, where the heights are written
   const edge = whole ? (phone ? 4 : 44) : 0;
   const spread = spans.map((span, i) => span + sides[i]!.left + sides[i]!.right);
   const weights = spread.map((span) => Math.max(phone ? 2.9 : 1.7, span));
@@ -243,22 +241,22 @@ export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
   let wasLone = false;
   let hill = -1;
   const stops = roots.map((root, i): Stop => {
-    const w = whole ? ((W - 2 * edge) * weights[i]!) / weightSum : Math.max(W, spread[i]! * minColumn + 2 * pad + margin);
+    const w = whole ? ((W - 2 * edge) * weights[i]!) / weightSum : Math.max(W, spread[i]! * minColumn + 2 * pad);
     const goals = sky.filter((g) => stopOf.get(g.id) === i);
     // Stars without links share the view with their neighbours, instead of one empty sky each: their views overlap.
     const isAlone = !whole && goals.length === 1;
     if (isAlone && wasLone) x0 += (phone ? 132 : 250) - W;
     else hill++;
     wasLone = isAlone;
-    const title = whole || phone ? MAX_LABEL.wide : Math.min(MAX_LABEL.wide, ((w - 2 * pad - margin) / spread[i]!) * 1.2);
+    const title = whole || phone ? MAX_LABEL.wide : Math.min(MAX_LABEL.wide, ((w - 2 * pad) / spread[i]!) * 1.2);
     const stop = { root, goals, x0, w, centre: x0 + w / 2, wrap: title, hill };
     x0 += w;
     return stop;
   });
   const placeOf = (i: number, column: number) => {
     const { x0: left, w } = stops[i]!;
-    const step = (w - 2 * pad - margin) / Math.max(whole ? 1 : phone ? 1 : 2.4, spread[i]!);
-    const free = w - 2 * pad - margin - step * spread[i]!;
+    const step = (w - 2 * pad) / Math.max(whole ? 1 : phone ? 1 : 2.4, spread[i]!);
+    const free = w - 2 * pad - step * spread[i]!;
     const nudge = (chance(column * 7 + i * 13 + 3) - 0.5) * step * (phone ? 0.08 : 0.16);
     return left + pad + free / 2 + (column + sides[i]!.left + 0.5) * step + nudge;
   };
@@ -334,7 +332,6 @@ export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
     rows,
     radii,
     dated,
-    margin,
   };
 }
 
@@ -364,7 +361,7 @@ export type Named = Readonly<{
 
 /** Titles: each takes the side with the fewest links, and never the place of another title. */
 export function placeNames(plan: Plan, items: readonly Named[], links: readonly (readonly [Spot, Spot])[]): Map<string, Label> {
-  const { size, whole, stops, scale, horizon, radii, margin } = plan;
+  const { size, whole, stops, scale, horizon, radii } = plan;
   const phone = isPhone(size);
   const px = phone ? 13 : 15;
   const lineHeight = phone ? 16 : 18;
@@ -399,7 +396,7 @@ export function placeNames(plan: Plan, items: readonly Named[], links: readonly 
       const r = Math.max(radii.get(goal.id)!, clear * 0.8);
       const { x0, w: room } = stops[at]!;
       const { lines, w, h } = texts.get(key)!;
-      const [from, to] = whole ? [6, size.w - 6] : [x0 + 8, x0 + room - margin - 8];
+      const [from, to] = whole ? [6, size.w - 6] : [x0 + 8, x0 + room - 8];
       const left = Math.min(Math.max(-w / 2, from - x), to - w - x);
       const near = Math.max(radii.get(goal.id)! * 2.4 + 1, clear); // clear of the rays it has once lit
       const high = y < plan.dated.top;

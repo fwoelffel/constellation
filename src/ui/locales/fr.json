@@ -570,12 +570,7 @@
       "more_other": "{{number}} étoiles de plus",
       "shared": "étoile partagée",
       "sharedWith": ", partagée avec {{star}}",
-      "for": ", pour le {{day}}",
-      "week": "une semaine",
-      "twoWeeks": "deux semaines",
-      "month": "un mois",
-      "sixMonths": "six mois",
-      "year": "un an"
+      "for": ", pour le {{day}}"
     },
     "visit": {
       "empty": "Ton ciel est vide. Chaque étoile est quelque chose que tu as envie de faire.",

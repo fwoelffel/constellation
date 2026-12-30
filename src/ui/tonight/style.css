@@ -542,36 +542,6 @@ body {
   opacity: 0;
 }
 
-.tonight .tn-heights span {
-  position: absolute;
-  right: 0;
-  translate: 0 -50%;
-  padding-right: 34px;
-  font-size: 13px;
-  line-height: 16px;
-  color: #f1f5e4;
-  text-shadow: 0 0 5px #06292a;
-  white-space: nowrap;
-}
-.tonight .tn-heights span::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 24px;
-  border-top: 1px solid #a9c3b3;
-}
-
-.tonight .tn-heights {
-  pointer-events: none;
-  transition: opacity 0.5s 0.5s;
-}
-.tonight .tn-heights[data-away],
-.tonight [data-drag] .tn-heights {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
 .tonight .tn-turn.tn-beyond {
   position: absolute;
   font-size: 17px;
@@ -1051,7 +1021,7 @@ body {
   opacity: 0.1;
 }
 /* Its words would show through the list as if by mistake. */
-.tonight [data-page="index"] :is(.tn-voice, .tn-edge, .tn-names, .tn-heights) {
+.tonight [data-page="index"] :is(.tn-voice, .tn-edge, .tn-names) {
   visibility: hidden;
 }
 .tonight .tn-index {
