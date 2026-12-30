@@ -1,6 +1,7 @@
 // Everything that grows and stands in the valley, drawn once in the dark and once in the light.
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "../chance";
+import { Heron } from "./Nature";
 import { mix, paint, paintIn, type Season, type Time } from "./season";
 
 const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
@@ -200,7 +201,7 @@ export const LAMPS: Partial<Record<Kind, readonly (readonly [x: number, y: numbe
   ],
 };
 
-type MotifProps = { kind: Kind; seed: number; tone: Tone; season: Season };
+type MotifProps = { kind: Kind; seed: number; tone: Tone; season: Season; isHeronAway?: boolean };
 export function Motif(props: MotifProps) {
   return (
     <>
@@ -210,7 +211,7 @@ export function Motif(props: MotifProps) {
   );
 }
 
-function Drawing({ kind, seed, tone, season }: MotifProps) {
+function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
   switch (kind) {
     case "house":
       return (
@@ -406,14 +407,11 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
             strokeLinecap="round"
           />
           <path d="M-52-23V-17M-31-27V-21M31-26V-20M52-24V-18" stroke={tone.wood} strokeWidth="2.2" strokeLinecap="round" />
-          <g transform="translate(5 1) scale(.18)">
-            <path d="M1 6V-18M6 6V-18" stroke={tone.wood} strokeWidth="3" />
-            <path
-              d="M-16-18Q-6-31 8-30Q14-33 11-43Q8-53 15-57Q20-59 21-55L36-52 21-51Q15-51 17-43Q20-30 11-22Q2-15-16-18z"
-              fill={tone.pale}
-            />
-            <path d="M-16-18Q-6-27 8-24" fill="none" stroke={tone.shade} strokeWidth="4" strokeLinecap="round" />
-          </g>
+          {!isHeronAway && (
+            <g transform="translate(5 1)">
+              <Heron tone={tone} />
+            </g>
+          )}
         </>
       );
     case "poplars":

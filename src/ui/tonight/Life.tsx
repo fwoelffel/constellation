@@ -1,7 +1,8 @@
 // What moves in the valley: smoke, leaves and petals, somebody at a window. Each comes with the light of the star that shows its place.
 import type { CSSProperties } from "react";
 import { chance } from "../chance";
-import { LAMPS, type Kind } from "./motifs";
+import { LAMPS, type Kind, type Tone } from "./motifs";
+import { FlyingHeron, type Flight } from "./Nature";
 import type { Season } from "./season";
 
 const CHIMNEYS: Partial<Record<Kind, readonly [x: number, y: number]>> = { house: [33, -69], cottage: [24.5, -67] };
@@ -98,14 +99,21 @@ type LifeProps = {
   /** Somebody is home, and up. */
   isHome: boolean;
   smoke: string;
+  /** This evening, the heron of the reeds flies away. */
+  heron?: { tone: Tone; to: Flight };
 };
-export const Life = ({ id, kind, seed, season, isFar, isHome, smoke }: LifeProps) => {
+export const Life = ({ id, kind, seed, season, isFar, isHome, smoke, heron }: LifeProps) => {
   const falling = fallingFrom(kind, season);
   return (
     <>
       {CHIMNEYS[kind] && season !== "summer" && <Smoke at={CHIMNEYS[kind]} fill={smoke} />}
       {falling && <Shed kind={kind} seed={seed} colors={falling} count={isFar ? 4 : 14} />}
       {isHome && <Passer kind={kind} id={id} />}
+      {heron && (
+        <g transform="translate(5 1)">
+          <FlyingHeron {...heron} />
+        </g>
+      )}
     </>
   );
 };

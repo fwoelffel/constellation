@@ -1063,9 +1063,10 @@ for (const [name, day, there, moves, gone] of [
   ["geese", "2027-10-02", ".tn-flock", "tn-flock", "2027-10-01"],
   ["fireflies", "2027-07-03", ".tn-firefly", "tn-firefly", "2027-10-01"],
   ["mist", "2027-10-01", ".tn-wild ellipse.tn-across", "tn-across", "2027-10-03"],
+  ["the heron of lit reeds", "2027-10-11", ".tn-flies", "tn-flies", "2027-10-01"],
 ] as const)
   test(`${name} on some evenings, which hold still when asked and leave with “Reduce motion” nothing moving`, async ({ page }) => {
-    await seeValley(page, day);
+    await seeValley(page, day, goal("m25", "Watch birds", 500, 450, { done: true, doneOn: "2026-12-20", parentIds: ["m1"] }));
     await expect(inValley(page, there)).not.toHaveCount(0);
     await expect.poll(() => life(page, "running", [moves])).toEqual([moves]);
     await button(page, "Every star").click();
