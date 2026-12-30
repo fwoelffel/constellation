@@ -1054,9 +1054,9 @@ test("a snowman is made once, then stays with those who made it", async ({ page 
   await seeValley(page, "2027-01-21");
   await expect.poll(() => life(page, "running", ["tn-roll", "tn-put"])).toEqual(["tn-put", "tn-roll"]);
   await page.evaluate(() => {
-    for (const one of document.getAnimations()) if (["tn-roll", "tn-put", "tn-gone", "tn-back"].includes((one as CSSAnimation).animationName)) one.finish();
+    for (const one of document.getAnimations()) if (["tn-roll", "tn-put", "tn-walker", "tn-back"].includes((one as CSSAnimation).animationName)) one.finish();
   });
-  await expect(inValley(page, ".tn-gone")).toHaveCSS("opacity", "0");
+  await expect(inValley(page, ".tn-walker")).toHaveCSS("opacity", "0");
   await expect(inValley(page, ".tn-there")).toHaveCSS("opacity", "1");
   for (const part of await inValley(page, ".tn-put").all()) await expect(part).toHaveCSS("opacity", "1");
 });

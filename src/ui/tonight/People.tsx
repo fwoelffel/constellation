@@ -209,13 +209,13 @@ const FATHER = { coat: "#1c3247", hat: "#c9713c", scarf: "#c9713c" };
 /** Rolled, piled up, then dressed, once: afterwards it stays there, and so do they. */
 export const Snowman = ({ patch: { x, y, k } }: { patch: Patch }) => (
   <g transform={`translate(${n(x)} ${n(y)}) scale(${n(k)})`}>
-    <path className="tn-trail" d="M-38 0H0" stroke="#5f869f" strokeWidth="2.4" opacity=".35" />
+    <path className="tn-track" d="M-38 0H0" stroke="#5f869f" strokeWidth="2.4" opacity=".35" />
     <ellipse cx="4" cy=".3" rx="17" ry="1.6" fill="#3c5f78" opacity=".2" />
     <g className="tn-roll">
       <g className="tn-grow">
         <Ball r={3.5} />
       </g>
-      <g className="tn-gone">
+      <g className="tn-walker">
         <g transform="translate(-8 0)">
           <Figure {...FATHER} lean={0.6} legs={[[0.1, 0.2], [0, 0.15]]} swing={[22, 26]} step={1} arms={[[0.7, 0.1], [0.55, 0.1]]} />
         </g>
