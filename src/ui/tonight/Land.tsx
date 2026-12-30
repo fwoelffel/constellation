@@ -36,8 +36,9 @@ const FLECKS: readonly { season: Season; colors: readonly string[] }[] = [
 
 /** What people like to have a picnic by, the best first. */
 const PICNIC: readonly Kind[] = ["orchard", "flowers", "oak"];
-/** Where the bench and the telescope are, on a hill as wide as 1. */
-const SPOT = 0.655;
+/** Where the bench and the telescope are on the hill, or what stands there instead, and their scale. */
+const spotOf = (size: Size) =>
+  isPhone(size) ? { spot: 0.84 * size.w, small: 0.5 } : { spot: 0.655 * size.w, small: Math.min(1, size.h / 815) };
 /** How long the light of a star takes to spread on the ground, in ms. */
 const DAWN = 2800;
 /** How wide a mask is, in px: Safari paints all of it, even out of view. A round number, for no seam to show between two when zoomed. */
@@ -204,7 +205,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const seenAt = (x: number, stop: number) => x - homeOf(stop) * VALLEY + W / 2;
   const isSeen = (x: number, stop: number) => seenAt(x, stop) > 16 && seenAt(x, stop) < W - 16;
   /** What stands on the hill, a bench and a telescope for the first, hides what is there. */
-  const isBehindBench = (seen: number) => seen > SPOT * W - 125 && seen < SPOT * W + 80;
+  const { spot, small } = spotOf(size);
+  const isBehindBench = (seen: number) => seen > spot - 125 * small && seen < spot + 80 * small;
   /** The scale of what stands at this height, next to this thing. */
   const near = (thing: Thing, y: number) => (thing.k * sizeAt(y)) / sizeAt(thing.y);
   /** Those of these kinds, in this order. */
@@ -227,7 +229,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 450 * k));
   /** Whether somebody can be seen there: on the ground, above the hill, with nothing in the way nor in front. */
   const isClear = (at: Spot, stop: number, around: readonly Thing[]) => {
-    const low = floor(at.x - homeOf(stop) * (VALLEY - 1), stop) - (isBehindBench(seenAt(at.x, stop)) ? 85 : 4);
+    const low = floor(at.x - homeOf(stop) * (VALLEY - 1), stop) - (isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4);
     return (
       isSeen(at.x, stop) &&
       at.y > shore(at.x) + 6 * k &&
@@ -841,13 +843,12 @@ export const Hill = memo(function Hill({ size, index, period, time }: HillProps)
       const w = 0.7 + tall * 0.035;
       return `M${n(x - w)} ${n(y + 4)}Q${n(x)} ${n(y - tall * 0.6)} ${n(x + bend)} ${n(y - tall)}Q${n(x + w)} ${n(y - tall * 0.5)} ${n(x + w)} ${n(y + 4)}z`;
     }).join("");
-  const spot = phone ? 0.84 : SPOT;
-  const small = phone ? 0.5 : Math.min(1, H / 815);
+  const { spot, small } = spotOf(size);
   // The lower edge of the snow, on the way back along the crest.
   const underSnow = line(full, (x) => edge(x) + snow * ((phone ? 4 : 7) + 3 * Math.sin(x / 47) + 2 * Math.sin(x / 19)), 10)
     .split("L")
     .toReversed();
-  const lamp = spot * W - 37 * small; // between the bench and the telescope
+  const lamp = spot - 37 * small; // between the bench and the telescope
   return (
     <svg className="tn-hill" style={{ left: index * period - pad }} width={full} height={deep} aria-hidden="true">
       <defs>
@@ -869,7 +870,7 @@ export const Hill = memo(function Hill({ size, index, period, time }: HillProps)
           <stop offset="1" stopColor="#ffcf80" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <g transform={`translate(${n(pad + spot * W)} ${n(crest(size, spot * W) + 2)}) scale(${small})`}>
+      <g transform={`translate(${n(pad + spot)} ${n(crest(size, spot) + 2)}) scale(${small})`}>
         <Landmark kind={index % 4} dye={dye} />
       </g>
       <path d={`M${line(full, edge, 10)}V${deep}H0z`} fill={`url(#tn-hill-${id})`} />
