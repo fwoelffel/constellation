@@ -43,35 +43,33 @@ export const Geese = ({ x, y, half, k, color }: { x: number; y: number; half: nu
   </g>
 );
 
-/** Green lights in the grass, which come and go: too low and too soft to be stars. */
-export const Fireflies = ({ at, glow }: { at: readonly { x: number; y: number; k: number }[]; glow: string }) =>
-  at.map(({ x, y, k }, i) => {
-    const lasts = 7 + 6 * chance(i + 4);
-    return (
-      <g key={i} transform={`translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})`}>
-        <g
-          className="tn-firefly"
-          style={vary({
-            "--tn-far": `${n((chance(i * 3) - 0.5) * 36)}px`,
-            "--tn-down": `${n((chance(i * 5) - 0.7) * 14)}px`,
-            "--tn-lasts": `${n(lasts)}s`,
-            "--tn-since": `${n(-lasts * chance(i * 7 + 1))}s`,
-          })}
-        >
-          <circle r="7" fill={glow} />
-          <circle r=".8" fill="#eeffbe" />
-        </g>
+/** A green light in the grass, which comes and goes: too low and too soft to be a star. */
+export function Firefly({ i, x, y, k, glow }: { i: number; x: number; y: number; k: number; glow: string }) {
+  const lasts = 7 + 6 * chance(i + 4);
+  return (
+    <g transform={`translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})`}>
+      <g
+        className="tn-firefly"
+        style={vary({
+          "--tn-far": `${n((chance(i * 3) - 0.5) * 36)}px`,
+          "--tn-down": `${n((chance(i * 5) - 0.7) * 14)}px`,
+          "--tn-lasts": `${n(lasts)}s`,
+          "--tn-since": `${n(-lasts * chance(i * 7 + 1))}s`,
+        })}
+      >
+        <circle r="7" fill={glow} />
+        <circle r=".8" fill="#eeffbe" />
       </g>
-    );
-  });
-
-/** Banks of mist that drift over the water. */
-export const Mist = ({ at, k, fill }: { at: readonly { x: number; y: number }[]; k: number; fill: string }) =>
-  at.map(({ x, y }, i) => (
-    <g key={i} transform={`translate(${n(x)} ${n(y)})`} style={vary({ "--tn-lasts": `${Math.round(110 + 90 * chance(i + 2))}s`, "--tn-since": `${-i * 23}s` })}>
-      <ellipse className="tn-across" rx={n((190 + 90 * chance(i)) * k)} ry={n((15 + 8 * chance(i + 6)) * k)} fill={fill} style={vary({ "--tn-far": `${n((50 + 70 * chance(i + 8)) * k)}px` })} />
     </g>
-  ));
+  );
+}
+
+/** A bank of mist that drifts over the water. */
+export const Mist = ({ i, x, y, k, fill }: { i: number; x: number; y: number; k: number; fill: string }) => (
+  <g transform={`translate(${n(x)} ${n(y)})`} style={vary({ "--tn-lasts": `${Math.round(110 + 90 * chance(i + 2))}s`, "--tn-since": `${-i * 23}s` })}>
+    <ellipse className="tn-across" rx={n((190 + 90 * chance(i)) * k)} ry={n((15 + 8 * chance(i + 6)) * k)} fill={fill} style={vary({ "--tn-far": `${n((50 + 70 * chance(i + 8)) * k)}px` })} />
+  </g>
+);
 
 /** The heron of the reeds, 1.1 m high. */
 export const Heron = ({ tone }: { tone: Tone }) => (
