@@ -1,4 +1,5 @@
 // Everything that grows and stands in the valley, drawn once in the dark and once in the light.
+// One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "../chance";
 import { mix, paint, paintIn, type Season, type Time } from "./season";
 
@@ -156,9 +157,13 @@ function Leaves({ masses, seed, tone, season }: { masses: readonly Mass[]; seed:
   );
 }
 
+const HIVES = [-42, -26, -9, 8, 25, 41].map((x, i) => [x, i % 2 ? 4 : -3] as const);
+
 /** What the snow covers. The firs, the walls and the stones carry theirs in their own drawing. */
-const caps = (tops: readonly (readonly [x: number, y: number])[]) =>
-  tops.map(([x, y]) => `M${x - 11} ${y + 13}q2-12 11-14 9 2 11 14-5-4-11-2-6-2-11 2z`).join("");
+const caps = (size: number, tops: readonly (readonly [x: number, y: number])[]) => {
+  const cap = [2, -12, 11, -14, 9, 2, 11, 14, -5, -4, -11, -2, -6, -2, -11, 2].map((at) => n(at * size)).join(" ");
+  return tops.map(([x, y]) => `M${n(x - 11 * size)} ${n(y + 13 * size)}q${cap}z`).join("");
+};
 const SNOW: Partial<Record<Kind, string>> = {
   house: "M-22-57H37L64-29Q57-34 51-31T38-32 26-30 14-32 5-29L-22-54-49-25-53-27zM26-68H40V-72H26z",
   mill: "M-16-64Q-14-82 0-85Q14-82 16-64Q8-70 0-66T-16-64z",
@@ -166,19 +171,17 @@ const SNOW: Partial<Record<Kind, string>> = {
   observatory: "M-34-46Q-30-76 0-79Q9-78 14-74Q-6-72-14-62T-34-46zM30-19L37-32H61L67-19Q61-25 55-21T44-22 30-19z",
   cottage: "M-44-20Q-34-54-16-55H16Q34-54 44-20Q37-34 28-31T12-33-4-30-20-33-44-20zM19-66H30V-70H19z",
   bridge: "M-62-2Q-34-41 0-41T62-2V-6Q34-45 0-45T-62-6z",
-  gate: "M-69-13Q-44-18-20-15V-19Q-44-23-69-17zM22-15Q46-18 70-10V-14Q46-23 22-19z",
-  hay: caps([
-    [-34, -31],
-    [6, -37],
-    [40, -29],
+  gate: "M-69-8Q-44-11-20-9V-11.5Q-44-14-69-10.5zM22-9Q46-11 70-6V-8.5Q46-14 22-11.5z",
+  hay: caps(0.75, [
+    [-34, -23],
+    [6, -25],
+    [40, -22],
   ]),
-  hives: caps([
-    [-42, -36],
-    [-14, -30],
-    [14, -36],
-    [42, -30],
-  ]),
-  boat: "M-38-13Q-4 1 36-17Q2-13-38-13z",
+  hives: caps(
+    0.42,
+    HIVES.map(([x, y]) => [x, y - 15]),
+  ),
+  boat: "M-21-4Q-2 3.5 20-6.5Q1-4-21-4z",
   jetty: "M-20-2L6-47 15-47 4-2z",
 };
 
@@ -315,12 +318,15 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
       return (
         <>
           {[
-            [-30, 6, 13],
-            [-15, -1, 11],
-            [-4, -10, 9.5],
-            [8, -17, 8],
-            [17, -24, 7],
-            [25, -30, 5.5],
+            [-32, 7, 6.5],
+            [-22, 3, 6],
+            [-14, -2, 5.5],
+            [-5, -6, 5.2],
+            [2, -11, 4.8],
+            [9, -15, 4.4],
+            [14, -20, 4],
+            [20, -24, 3.6],
+            [24, -28, 3.2],
           ].map(([x, y, r]) => (
             <g key={x}>
               <ellipse cx={x} cy={y! + r! * 0.3} rx={r} ry={r! * 0.42} fill={tone.shade} />
@@ -328,7 +334,7 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
             </g>
           ))}
           <path
-            d="M-58 8Q-57-14-62-30M-52 8Q-52-10-48-26M44-2Q45-18 41-30M50-2Q51-14 56-26"
+            d="M-58 8Q-57-6-61-18M-52 8Q-52-5-49-15M44-2Q45-12 42-20M50-2Q51-10 54-18"
             fill="none"
             stroke={tone.high}
             strokeWidth="1.5"
@@ -340,10 +346,13 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
       return (
         <>
           {[
-            [-46, -4, 0.8, 1],
-            [-14, 6, 1.1, 1],
-            [18, -6, 0.78, -1],
-            [46, 5, 1.05, -1],
+            [-50, -3, 0.44, 1],
+            [-33, 5, 0.52, -1],
+            [-15, -5, 0.42, 1],
+            [-4, 7, 0.54, 1],
+            [18, -2, 0.46, -1],
+            [35, 6, 0.52, 1],
+            [52, -4, 0.43, -1],
           ].map(([x, y, s, side]) => (
             <g key={x} transform={`translate(${x} ${y}) scale(${s! * side!} ${s})`}>
               <path d="M-9 0V-6M-4 0V-6M5 0V-6M9 0V-6" stroke={tone.body} strokeWidth="2" />
@@ -386,23 +395,25 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
       return (
         <>
           <path
-            d={Array.from({ length: 22 }, (_, i) => {
-              const x = -58 + i * 5.2 + (i > 9 ? 14 : 0);
-              const h = 22 + chance(seed + i) * 34;
-              return `M${n(x)} 6Q${n(x + 1)} ${n(-h * 0.6)} ${n(x + (chance(seed + i * 3) - 0.4) * 14)} ${n(-h)}`;
+            d={Array.from({ length: 40 }, (_, i) => {
+              const x = -62 + i * 2.6 + (i > 21 ? 24 : 0);
+              const h = 12 + chance(seed + i) * 15;
+              return `M${n(x)} 6Q${n(x + 1)} ${n(-h * 0.5)} ${n(x + (chance(seed + i * 3) - 0.4) * 9)} ${n(-h)}`;
             }).join("")}
             fill="none"
             stroke={tone.high}
-            strokeWidth="1.5"
+            strokeWidth="1.2"
             strokeLinecap="round"
           />
-          <path d="M-52-42V-31M-31-48V-37M38-50V-38M57-40V-30" stroke={tone.wood} strokeWidth="3.8" strokeLinecap="round" />
-          <path d="M1 6V-18M6 6V-18" stroke={tone.wood} strokeWidth="1.4" />
-          <path
-            d="M-16-18Q-6-31 8-30Q14-33 11-43Q8-53 15-57Q20-59 21-55L36-52 21-51Q15-51 17-43Q20-30 11-22Q2-15-16-18z"
-            fill={tone.pale}
-          />
-          <path d="M-16-18Q-6-27 8-24" fill="none" stroke={tone.shade} strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M-52-23V-17M-31-27V-21M31-26V-20M52-24V-18" stroke={tone.wood} strokeWidth="2.2" strokeLinecap="round" />
+          <g transform="translate(5 1) scale(.18)">
+            <path d="M1 6V-18M6 6V-18" stroke={tone.wood} strokeWidth="3" />
+            <path
+              d="M-16-18Q-6-31 8-30Q14-33 11-43Q8-53 15-57Q20-59 21-55L36-52 21-51Q15-51 17-43Q20-30 11-22Q2-15-16-18z"
+              fill={tone.pale}
+            />
+            <path d="M-16-18Q-6-27 8-24" fill="none" stroke={tone.shade} strokeWidth="4" strokeLinecap="round" />
+          </g>
         </>
       );
     case "poplars":
@@ -475,8 +486,8 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
       );
     case "flowers": {
       const stems = Array.from(
-        { length: 44 },
-        (_, i) => [-74 + chance(seed + i) * 148, -10 + chance(seed + i * 3) * 24, 8 + chance(seed + i * 7) * 12] as const,
+        { length: 90 },
+        (_, i) => [-74 + chance(seed + i) * 148, -10 + chance(seed + i * 3) * 24, 4 + chance(seed + i * 7) * 6] as const,
       );
       return (
         <>
@@ -490,17 +501,17 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
             d={stems.map(([x, y, h]) => `M${n(x)} ${n(y - h)}h.1`).join("")}
             fill="none"
             stroke={tone.pale}
-            strokeWidth="4.6"
+            strokeWidth="2.8"
             strokeLinecap="round"
           />
           <path
             d={stems
               .filter((_, i) => i % 3 === 0)
-              .map(([x, y, h]) => `M${n(x + 4)} ${n(y - h + 4)}h.1`)
+              .map(([x, y, h]) => `M${n(x + 3)} ${n(y - h + 2)}h.1`)
               .join("")}
             fill="none"
             stroke={tone.high}
-            strokeWidth="3.4"
+            strokeWidth="2.2"
             strokeLinecap="round"
           />
         </>
@@ -509,8 +520,8 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
     case "hives":
       return (
         <>
-          {[-42, -14, 14, 42].map((x, i) => (
-            <g key={x} transform={`translate(${x} ${i % 2 ? 4 : -2})`}>
+          {HIVES.map(([x, y]) => (
+            <g key={x} transform={`translate(${x} ${y}) scale(.42)`}>
               <path d="M-11 0V-7M11 0V-7" stroke={tone.wood} strokeWidth="2" />
               <path d="M-13-7H13V-10H-13z" fill={tone.wood} />
               <path d="M-11-10Q-13-32 0-34Q13-32 11-10z" fill={tone.shade} />
@@ -562,9 +573,9 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
         <>
           {(
             [
-              [-34, 1, 0.85],
-              [6, 6, 1.1],
-              [40, -2, 0.7],
+              [-34, 1, 0.64],
+              [6, 6, 0.82],
+              [40, -2, 0.53],
             ] as const
           ).map(([x, y, s]) => (
             <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
@@ -607,33 +618,37 @@ function Drawing({ kind, seed, tone, season }: MotifProps) {
     case "gate":
       return (
         <>
-          <path d="M-72 6L-68-13Q-44-18-20-15L-20 4zM22 4L22-15Q46-18 70-10L74 9z" fill={tone.shade} />
-          <path
-            d="M-68-13Q-44-18-20-15M22-15Q46-18 70-10"
-            stroke={tone.pale}
-            strokeWidth="2.6"
-            fill="none"
-            strokeDasharray="9 2 6 2"
-          />
-          <path d="M-66-5H-22M-68 0H-22M24-6H70M24 0H72" stroke={tone.wall} strokeWidth="1.8" strokeDasharray="8 3 5 3" />
-          <path d="M-18 5V-24M20 5V-24" stroke={tone.wall} strokeWidth="4" />
-          <path d="M-15-18H17M-15-11H17M-15-4H17M-15-3L17-18" stroke={tone.high} strokeWidth="1.8" />
+          <g transform="scale(1 .6)">
+            <path d="M-72 6L-68-13Q-44-18-20-15L-20 4zM22 4L22-15Q46-18 70-10L74 9z" fill={tone.shade} />
+            <path
+              d="M-68-13Q-44-18-20-15M22-15Q46-18 70-10"
+              stroke={tone.pale}
+              strokeWidth="2.6"
+              fill="none"
+              strokeDasharray="9 2 6 2"
+            />
+            <path d="M-66-5H-22M-68 0H-22M24-6H70M24 0H72" stroke={tone.wall} strokeWidth="1.8" strokeDasharray="8 3 5 3" />
+            <path d="M-18 5V-24M20 5V-24" stroke={tone.wall} strokeWidth="4" />
+            <path d="M-15-18H17M-15-11H17M-15-4H17M-15-3L17-18" stroke={tone.high} strokeWidth="1.8" />
+          </g>
         </>
       );
     case "boat":
       return (
         <>
-          <path d="M-38-13Q-4 1 36-17Q32 4 14 6L-18 7Q-34 4-38-13z" fill={tone.shade} />
-          <path d="M-38-13Q-4 1 36-17Q2-13-38-13z" fill={tone.wall} />
-          <path d="M-20-10L-14-4M4-11L10-5M-12 14L50-22" stroke={tone.pale} strokeWidth="1.8" strokeLinecap="round" />
+          <g transform="translate(0 3) scale(.55)">
+            <path d="M-38-13Q-4 1 36-17Q32 4 14 6L-18 7Q-34 4-38-13z" fill={tone.shade} />
+            <path d="M-38-13Q-4 1 36-17Q2-13-38-13z" fill={tone.wall} />
+            <path d="M-20-10L-14-4M4-11L10-5M-12 14L50-22" stroke={tone.pale} strokeWidth="1.8" strokeLinecap="round" />
+          </g>
           <path
-            d="M-62 8Q-60-20-66-44M-56 8Q-55-14-50-52M-50 8Q-48-14-42-34M58 6Q58-16 53-38M64 6Q66-20 70-46M52 6Q50-10 45-26"
+            d="M-36 6Q-35-8-38-22M-32 7Q-31-6-28-26M-27 7Q-26-5-22-17M34 6Q34-6 31-20M38 6Q39-8 42-24M30 6Q29-4 26-14"
             fill="none"
             stroke={tone.high}
-            strokeWidth="1.5"
+            strokeWidth="1.2"
             strokeLinecap="round"
           />
-          <path d="M-66-44V-34M-50-52V-41M70-46V-36M53-38V-29" stroke={tone.wood} strokeWidth="3.6" strokeLinecap="round" />
+          <path d="M-38-22V-16M-28-26V-20M42-24V-18M31-20V-14" stroke={tone.wood} strokeWidth="2.2" strokeLinecap="round" />
         </>
       );
   }
