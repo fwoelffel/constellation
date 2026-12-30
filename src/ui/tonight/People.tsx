@@ -169,7 +169,8 @@ const Sled = () => (
 export function Sledge({ run: { from, to, k } }: { run: Run }) {
   const [dx, dy] = [to.x - from.x, to.y - from.y];
   const side = Math.sign(dx);
-  const tilt = (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
+  const turn = Math.atan2(dy, Math.abs(dx));
+  const tilt = (turn * 180) / Math.PI;
   return (
     <g transform={`translate(${n(from.x)} ${n(from.y)})`}>
       <path d={`M0 0L${n(dx)} ${n(dy)}`} stroke="#3c5f78" strokeWidth={n(1.6 * k)} strokeLinecap="round" opacity=".3" />
@@ -182,10 +183,15 @@ export function Sledge({ run: { from, to, k } }: { run: Run }) {
             </g>
           </g>
           <g className="tn-climber">
-            <g transform={`translate(12 ${n(12 * Math.tan((tilt * Math.PI) / 180))}) rotate(${n(tilt)})`}>
+            {/* pulled by its curved front, at the end of the rope */}
+            <g transform={`translate(12 ${n(12 * Math.tan(turn))}) rotate(${n(tilt)}) scale(-1 1)`}>
               <Sled />
             </g>
-            <path d={`M4.5-8L6.5 ${n(-1.5 + 6 * Math.tan((tilt * Math.PI) / 180))}`} stroke="#141e26" strokeWidth=".4" />
+            <path
+              d={`M2.4-7.7L${n(12 - 6.3 * Math.cos(turn) + 2.2 * Math.sin(turn))} ${n(12 * Math.tan(turn) - 6.3 * Math.sin(turn) - 2.2 * Math.cos(turn))}`}
+              stroke="#141e26"
+              strokeWidth=".4"
+            />
             <g transform="scale(-1 1)">
               <Figure {...COAT} lean={0.22} legs={[[0.05, 0.15], [0, 0.1]]} swing={[24, 24]} step={0.9} arms={[[-0.7, 0.1], [0.4, 0.4]]} />
             </g>
@@ -463,9 +469,7 @@ export const Jumper = ({ jetty: { x, y, k } }: { jetty: Patch }) => (
       </g>
     </g>
     <g className="tn-dash">
-      <g transform="scale(-1 1)">
-        <Figure {...SWIMMER} lean={0.2} legs={[[0.2, 0.5], [0.1, 0.4]]} swing={[34, 34]} step={0.32} arms={[[0.8, 1.2], [-0.7, 0.9]]} />
-      </g>
+      <Figure {...SWIMMER} lean={0.2} legs={[[0.2, 0.5], [0.1, 0.4]]} swing={[34, 34]} step={0.32} arms={[[0.8, 1.2], [-0.7, 0.9]]} />
     </g>
     <g className="tn-leap">
       <g transform="scale(-1 1)">
@@ -484,7 +488,7 @@ export const Campfire = ({ patch: { x, y, k }, glow }: { patch: Patch; glow: str
     <g transform="translate(-15 .6)">
       <Log />
       <Figure {...SEATED} coat="#2c4f49" lean={0.12} arms={[[1.15, 0.1], [0.7, 0.9]]} />
-      <path d="M5.8-9L11.6-6.6" stroke="#5a4130" strokeWidth=".45" strokeLinecap="round" />
+      <path d="M5.6-5.2L11.6-6.6" stroke="#5a4130" strokeWidth=".45" strokeLinecap="round" />
       <circle cx="11.8" cy="-6.5" r=".8" fill="#fff2dc" />
     </g>
     <g transform="translate(15 0) scale(-1 1)">
