@@ -12,7 +12,8 @@ type FigureProps = {
   scarf?: string;
   hasSkirt?: boolean;
   lean?: number;
-  legs: readonly [Limb, Limb];
+  /** None for who stands in the water up to the waist, or sits in a boat. */
+  legs?: readonly [Limb, Limb];
   arms: readonly [Limb, Limb];
   /** Seated: how high the hips are. */
   seat?: number;
@@ -21,6 +22,7 @@ type FigureProps = {
   /** How long a step takes, in seconds. */
   step?: number;
   hasSkates?: boolean;
+  hasBareArms?: boolean;
   /** What the front arm does, by the class that moves it from the shoulder. */
   gesture?: string;
   hasCup?: boolean;
@@ -30,7 +32,7 @@ const TROUSERS = "#13212c";
 const SKIN = "#e3c3a2";
 
 /** Somebody seen from the side, who faces right, feet at 0. */
-function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing, step = 1, hasSkates, gesture, hasCup }: FigureProps) {
+function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing, step = 1, hasSkates, hasBareArms, gesture, hasCup }: FigureProps) {
   const hip = -(seat ?? THIGH + SHIN - 0.3);
   const [nx, ny] = [Math.sin(lean) * BACK, hip - Math.cos(lean) * BACK];
   const [hx, hy] = [nx + Math.sin(lean) * 1.8 + 0.2, ny - 1.9];
@@ -55,7 +57,7 @@ function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing,
     return (
       <g key={`arm${i}`} transform={`translate(${n(nx)} ${n(ny + 0.8)})`}>
         <g className={i === 0 ? gesture : undefined}>
-          <path d={`M0 0L${n(ex)} ${n(ey)} ${n(x)} ${n(y)}`} fill="none" stroke={coat} strokeWidth="1.3" />
+          <path d={`M0 0L${n(ex)} ${n(ey)} ${n(x)} ${n(y)}`} fill="none" stroke={hasBareArms ? SKIN : coat} strokeWidth="1.3" />
           {i === 0 && hasCup && <path d={`M${n(x + 0.5)} ${n(y - 1.2)}v1.5`} stroke="#f1e8d2" strokeWidth="1.1" strokeLinecap="butt" />}
           <circle cx={n(x)} cy={n(y)} r=".6" fill={SKIN} />
         </g>
@@ -66,9 +68,9 @@ function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing,
   const wide = hasSkirt ? 2.4 : 1.3;
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
-      {leg(legs[1], 1)}
+      {legs && leg(legs[1], 1)}
       {arm(arms[1], 1)}
-      {leg(legs[0], 0)}
+      {legs && leg(legs[0], 0)}
       <path
         d={`M${n(nx - 1)} ${n(ny + 0.4)}L${n(nx + 1)} ${n(ny + 0.4)} ${wide} ${n(low)} ${-wide} ${n(low)}z`}
         fill={coat}
@@ -269,5 +271,100 @@ export const Picnic = ({ patch: { x, y, k }, glow }: { patch: Patch; glow: strin
     <path d="M-1.9-1.5h5" stroke="#f1e8d2" strokeWidth=".6" />
     <path d="M3.6 1.4v-2.6h2.2v2.6zM3.9-1.2Q4.7-3.4 5.5-1.2" fill="#ffe2a0" stroke="#3a3324" strokeWidth=".5" />
     <path d="M-3 2.6h2.4M6.8 2.4h2.2" stroke="#fdf6e3" strokeWidth=".8" strokeLinecap="round" />
+  </g>
+);
+
+/** Circles that spread on the water around somebody. */
+const Rings = ({ wide = 10 }: { wide?: number }) =>
+  [0, 1, 2].map((i) => (
+    <ellipse key={i} className="tn-circle" rx={wide} ry={wide * 0.2} fill="none" stroke="#deeed6" strokeWidth=".6" style={vary({ "--tn-turn": i })} />
+  ));
+const HAIR = "#1a1512";
+
+/** Two friends up to the waist, a child in a ring, and somebody who swims to and fro behind them. */
+export const Bathers = ({ rink: { x, y, rx, ry, k } }: { rink: Rink }) => {
+  const friends = (
+    <>
+      <Figure coat={SKIN} seat={0.4} lean={-0.06} arms={[[1.1, 0.5], [0.5, 0.4]]} gesture="tn-talk" />
+      <g transform="translate(13 .6) scale(-.96 .96)">
+        <Figure coat="#a9442f" hasBareArms seat={0.4} lean={0.08} arms={[[0.7, 0.9], [-0.4, 0.3]]} />
+      </g>
+    </>
+  );
+  return (
+    <>
+      <g transform={`translate(${n(x)} ${n(y - ry * 0.55)})`} style={vary({ "--tn-lasts": "64s" })}>
+        <g className="tn-across" style={vary({ "--tn-far": `${n(rx * 0.75)}px` })}>
+          <g transform={`scale(${n(k * 0.96)})`}>
+            <Rings />
+            <g className="tn-facing" strokeLinecap="round">
+              <path d="M-3 .1L-10 .5M-12-.4L-15 .3" stroke="#deeed6" strokeWidth=".7" opacity=".5" />
+              <path d="M-5-.3L-.6-.7" stroke={SKIN} strokeWidth="1.3" />
+              <g transform="translate(-1.2 -.6)">
+                <path className="tn-stroke" d="M0 0L3-.6 5.8 0" fill="none" stroke={SKIN} strokeWidth="1.2" strokeLinejoin="round" />
+              </g>
+              <circle cx=".9" cy="-1.3" r="1.25" fill={SKIN} />
+              <path d="M-.4-1.3a1.35 1.35 0 0 1 2.5-.7z" fill={HAIR} stroke={HAIR} strokeWidth=".3" />
+            </g>
+          </g>
+        </g>
+      </g>
+      <g transform={`translate(${n(x - rx * 0.1)} ${n(y + ry * 0.7)}) scale(${n(k)})`}>
+        <g transform="translate(.4 .3)">
+          <Rings />
+        </g>
+        <g transform="translate(13 .8)">
+          <Rings />
+        </g>
+        <g transform="scale(1 -.5)" opacity=".18">
+          {friends}
+        </g>
+        {friends}
+        <path
+          className="tn-splash"
+          d="M5-2.4h.01M6.4-4.2h.01M7.8-3.2h.01M8.8-5h.01M6-1h.01M9-1.6h.01"
+          stroke="#ebf5e6"
+          strokeWidth=".9"
+          strokeLinecap="round"
+        />
+        <g transform="translate(30 -1)">
+          <Rings wide={12} />
+          <g className="tn-bob">
+            <g transform="scale(.68)">
+              <Figure coat="#d9a84f" hasBareArms seat={-0.6} lean={-0.08} arms={[[1, 0.3], [-1, -0.3]]} />
+            </g>
+            <ellipse cy=".2" rx="4" ry="1.3" fill="none" stroke="#f1e8d2" strokeWidth="1.5" />
+            <path d="M-3.9.3A4 1.3 0 0 0-1.8 1.4M1.8 1.4A4 1.3 0 0 0 3.9.3" fill="none" stroke="#a9442f" strokeWidth="1.5" />
+          </g>
+        </g>
+      </g>
+    </>
+  );
+};
+
+/** Somebody who rows to and fro, their back to where they go, a lantern at the bow. */
+export const Rower = ({ rink: { x, y, rx, k }, glow }: { rink: Rink; glow: string }) => (
+  <g transform={`translate(${n(x)} ${n(y)})`} style={vary({ "--tn-lasts": "150s" })}>
+    <g className="tn-across" style={vary({ "--tn-far": `${n(rx)}px` })}>
+      <g transform={`scale(${n(k)})`}>
+        <g className="tn-facing" strokeLinecap="round">
+          <ellipse cx="18" cy="-1" rx="30" ry="14" fill={glow} opacity=".6" />
+          <path d="M-24 .4h-8M-29 2h-9M-38 .2h-5" stroke="#deeed6" strokeWidth=".7" opacity=".45" />
+          <path d="M18 3h2.6M17.6 5h3.4M18.4 7h1.6" stroke="#ffe2a0" strokeWidth=".9" opacity=".5" />
+          <g transform="translate(0 -3) scale(-1 1)">
+            <g className="tn-row">
+              <Figure coat="#e6dcbc" seat={0} arms={[[1.25, 0.1], [1.15, 0.1]]} />
+            </g>
+          </g>
+          <path d="M-20.5-5Q0-2 20.5-5.8Q18 0 9 1.3H-11Q-18.4.4-20.5-5z" fill="#0d2b28" />
+          <path d="M-20.5-5Q0-2 20.5-5.8" fill="none" stroke="#a7b08d" strokeWidth=".9" />
+          <g transform="translate(-5 -3.8)">
+            <path className="tn-oar" d="M0-3V7.4M0 5V8.4" fill="none" stroke="#c9c39c" strokeWidth=".9" />
+          </g>
+          <path d="M18.6-5.6V-13.4H21" fill="none" stroke="#0d2b28" strokeWidth=".8" />
+          <path d="M19.8-12.6h2.4v3.2h-2.4z" fill="#ffe2a0" stroke="#0d2b28" strokeWidth=".5" />
+        </g>
+      </g>
+    </g>
   </g>
 );

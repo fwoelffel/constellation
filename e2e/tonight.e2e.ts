@@ -1023,16 +1023,19 @@ test("what lives in the valley comes with the light, holds still when asked, and
   await expect(inValley(page, ".tn-passer")).toBeAttached();
 });
 
-const SCENES = [".tn-across", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-passer"];
+const SCENES = [".tn-deep", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-stroke", ".tn-oar", ".tn-passer"];
 for (const [day, name, there, isFrozen] of [
-  ["2027-01-18", "skaters", ".tn-across", true],
+  ["2027-01-18", "skaters", ".tn-deep", true],
   ["2027-01-20", "a sledge", ".tn-slope", true],
   ["2027-01-21", "a snowman", ".tn-roll", true],
   ["2027-04-01", "a picnic", ".tn-sip", false],
+  ["2027-07-03", "bathers", ".tn-stroke", false],
+  ["2027-07-02", "a rowing boat", ".tn-oar", false],
 ] as const)
   test(`one scene an evening: ${name} in its season, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await seeValley(page, day, goal("m29", "Plant trees", 700, 450, { done: true, doneOn: "2026-12-20", parentIds: ["m1"] })); // an orchard
+    const lit = { done: true, doneOn: "2026-12-20", parentIds: ["m1"] };
+    await seeValley(page, day, goal("m29", "Plant trees", 700, 450, lit), goal("m10", "Learn to swim", 500, 450, lit)); // an orchard, a jetty
     await expect(inValley(page, there)).not.toHaveCount(0);
     for (const other of SCENES.filter((one) => one !== there)) await expect(inValley(page, other)).toHaveCount(0);
     await expect(inValley(page, "[data-frozen]")).toHaveCount(isFrozen ? 1 : 0);
@@ -1043,7 +1046,7 @@ for (const [day, name, there, isFrozen] of [
     expect(box.x).toBeGreaterThan(0);
     expect(box.x + box.width).toBeLessThan(view.width);
 
-    await page.clock.setFixedTime(new Date("2027-07-18T20:00:00+02:00"));
+    await page.clock.setFixedTime(new Date("2027-10-18T20:00:00+02:00"));
     await page.reload();
     await button(page, "Look around on my own").click();
     await expect(inValley(page, there)).toHaveCount(0);
