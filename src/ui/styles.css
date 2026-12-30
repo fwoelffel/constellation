@@ -356,6 +356,7 @@ input[type="checkbox"]:checked {
 @media (max-width: 1180px) {
   .top-bar {
     flex-wrap: wrap;
+    justify-content: flex-end; /* of a second row, when letters are wide */
   }
 
   .notices {

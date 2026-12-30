@@ -179,10 +179,14 @@ for (const galaxies of [[], [{ id: "g", name: "House" }]]) {
   test(`keeps the menu at the right end of the bar, with ${galaxies.length} galaxies`, async ({ page }) => {
     await seedRaw(page, JSON.stringify({ version: 1, goals: garden(), galaxies }));
     await open(page);
-    for (const width of [375, 600, 800, 1000, 1180, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      const { x, width: size } = (await button(page, "Menu").boundingBox())!;
-      expect(width - x - size, `${width} px wide`).toBeLessThanOrEqual(20);
+    // Then with the wider letters of another system, which may take a second row.
+    for (const spacing of ["normal", "0.08em"]) {
+      await page.addStyleTag({ content: `.top-bar * { letter-spacing: ${spacing} !important }` });
+      for (const width of [375, 600, 770, 800, 1000, 1180, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const { x, width: size } = (await button(page, "Menu").boundingBox())!;
+        expect(width - x - size, `${width} px wide, spacing ${spacing}`).toBeLessThanOrEqual(20);
+      }
     }
   });
 }
