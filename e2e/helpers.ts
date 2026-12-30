@@ -139,3 +139,28 @@ export async function expectNoOverlap(page: Page, titles: string[]) {
 
 /** Safari does not give the focus to a checkbox that is clicked, on any page. */
 export const clickFocuses = (browserName: string) => browserName !== "webkit";
+
+export const VISITS = "constellation:visits";
+
+/** Opens the next interface, on a stored sky and as if it was last seen on the day `last`. */
+export async function openTonight(page: Page, goals?: StoredGoal[], last?: string) {
+  await page.clock.setFixedTime(NOW);
+  if (goals) await seedRaw(page, JSON.stringify({ version: 1, goals }));
+  if (last) await seedVisit(page, last);
+  await page.goto("/?tonight");
+}
+
+export async function seedVisit(page: Page, day: string) {
+  await page.addInitScript(([key, value]) => {
+    if (localStorage.getItem(key!) === null) localStorage.setItem(key!, value!);
+  }, [VISITS, JSON.stringify({ day, before: null })]);
+}
+
+export const kept = (page: Page, key = KEY) => page.evaluate((key) => localStorage.getItem(key), key);
+/** A star named in a sentence. */
+export const named = (page: Page, title: string) => page.getByRole("link", { name: `“${title}”`, exact: true });
+/** Words being written into a sentence. */
+export const ink = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+/** A star of the next interface, by the start of its name: near or from afar, the other view may still be fading. */
+export const inSky = (page: Page, name: string) =>
+  page.locator(".tn-scene:not([inert])").getByRole("button", { name: new RegExp(`^${escape(name)}`) });

@@ -1,0 +1,702 @@
+// The stars: drawn behind the land, so that a late one sinks into it, and named in front of it.
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from "react";
+import { dueStatusOf, isLeaf, progressOf, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
+import { starName } from "../wording";
+import { Land } from "./Land";
+import {
+  hasRoom,
+  heightIn,
+  heightOf,
+  isPhone,
+  outOfView,
+  placeNames,
+  ridge,
+  type Label,
+  type Named,
+  type Plan,
+  type Spot,
+} from "./layout";
+import { dayAfter, plural, sayDay, sayNumber, statusLine } from "./words";
+
+/** What a check sets off: when each star lights up, and the light that runs along the links, in ms from the check. */
+export type Wave = Readonly<{
+  key: number;
+  delays: ReadonlyMap<GoalId, number>;
+  runs: readonly { from: GoalId; to: GoalId; delay: number }[];
+}>;
+/** How long the light takes from one star to the next, in ms. */
+export const RUN = 900;
+export const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** By goal, or by the key of its double. */
+type Spots = ReadonlyMap<string, Spot>;
+const spotsOf = (plan: Plan, sky: Sky, day: number, today: IsoDate): Spots =>
+  new Map([
+    ...sky.map((goal) => [goal.id, { x: plan.xs.get(goal.id)!, y: heightOf(plan, goal, day, today) }] as const),
+    ...plan.guests.map(({ key, goal, x }) => [key, { x, y: heightOf(plan, goal, day, today) + (goal.due ? 0 : 26) }] as const),
+  ]);
+
+const placed = new WeakMap<Element, string>();
+/** Notes where an element goes, and says if it was elsewhere: Firefox paints again all that is written, even the same. */
+const isMoved = (el: Element, where: string) => placed.get(el) !== where && Boolean(placed.set(el, where));
+
+/** Puts stars, names and links in their place. By hand: drawing the scene again for each frame would make the passing nights stutter. */
+function place(scene: HTMLElement, spots: Spots) {
+  for (const el of scene.querySelectorAll<HTMLElement>("[data-at]")) {
+    const { x, y } = spots.get(el.dataset["at"]!)!;
+    const where = `translate(${x}px, ${y}px)`;
+    if (isMoved(el, where)) el.style.transform = where;
+  }
+  for (const el of scene.querySelectorAll<SVGGElement>("[data-from]")) {
+    const [a, b] = [spots.get(el.dataset["from"]!)!, spots.get(el.dataset["to"]!)!];
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+    const [ra, rb] = [Number(el.dataset["gap"]), Number(el.dataset["end"])];
+    const ends = Object.entries({ x1: a.x + ux * ra, y1: a.y + uy * ra, x2: b.x - ux * rb, y2: b.y - uy * rb });
+    for (const line of el.querySelectorAll("line"))
+      if (isMoved(line, ends.join())) for (const [name, value] of ends) line.setAttribute(name, String(value));
+    if (el.dataset["runs"]) for (const [name, value] of ends) el.style.setProperty(`--tn-${name}`, `${value}px`);
+  }
+}
+
+/** Lets stars travel to a new place instead of jumping there. */
+function useGlide(scene: RefObject<HTMLDivElement | null>, target: Spots, isLive: boolean) {
+  const shown = useRef(target);
+  useLayoutEffect(() => {
+    if (isLive || isStill()) shown.current = target;
+    // After each drawing: a star or a link that has just come has no place yet.
+    place(scene.current!, new Map([...target, ...[...shown.current].filter(([key]) => target.has(key))]));
+  });
+  useEffect(() => {
+    const from = shown.current;
+    if (isLive || isStill() || [...target].every(([key, { x, y }]) => from.get(key)?.x === x && from.get(key)?.y === y)) return;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, now - start) / 1100);
+      const ease = 1 - (1 - t) ** 4;
+      shown.current = new Map(
+        [...target].map(([key, to]) => {
+          const a = from.get(key) ?? to;
+          return [key, t === 1 ? to : { x: a.x + (to.x - a.x) * ease, y: a.y + (to.y - a.y) * ease }];
+        }),
+      );
+      place(scene.current!, shown.current);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [scene, target, isLive]);
+}
+
+/** The four branches of a lit star, the ones on the sides a little shorter. */
+const raysOf = (long: number, thin: number) =>
+  `M0 ${-long}Q${thin} ${-thin} ${long * 0.8} 0Q${thin} ${thin} 0 ${long}Q${-thin} ${thin} ${-long * 0.8} 0Q${-thin} ${-thin} 0 ${-long}z`;
+
+function Glyph({
+  goal,
+  r,
+  share,
+  fresh,
+  delay,
+  dawn,
+}: {
+  goal: Goal;
+  r: number;
+  share: number;
+  fresh: boolean;
+  delay: number;
+  dawn: number;
+}) {
+  if (goal.failed) return <circle r={Math.max(3.4, r * 0.5)} className="tn-ember" />;
+  const isMain = goal.parentIds.length === 0;
+  // Lit sub-goals make it dawn, up to half of the light: the rest only comes with its own check.
+  const ring = (
+    <>
+      <circle r={r} className="tn-ring" />
+      {isMain && <circle r={r + 4} className="tn-ring tn-ring-main" />}
+      <circle
+        r={r * 0.62}
+        className="tn-dawn"
+        opacity={share > 0 && (fresh || !goal.done) ? 0.2 + share * 0.3 : 0}
+        style={{ transitionDelay: `${dawn}ms` }}
+      />
+    </>
+  );
+  if (!goal.done) return ring;
+  const long = r * (isMain ? 2.7 : 2.4);
+  const rays = raysOf(long, r * 0.2);
+  return (
+    <>
+      {/* The ring waits for the light, and only goes when it is there. */}
+      {fresh && (
+        <g className="tn-was" style={{ "--tn-delay": `${delay}ms` } as CSSProperties}>
+          {ring}
+        </g>
+      )}
+      <g
+        className="tn-shine"
+        data-fresh={fresh || undefined}
+        data-main={isMain || undefined}
+        style={{ "--tn-delay": `${delay}ms` } as CSSProperties}
+      >
+        <circle r={r * 5.5} fill="url(#tn-halo)" className="tn-halo" />
+        {fresh && <circle r={r * (isMain ? 9 : 4)} className="tn-wavefront" />}
+        {isMain && <path className="tn-rays" d={rays} transform="rotate(45) scale(.5)" />}
+        <path className="tn-rays" d={rays} />
+        <circle r={r * 0.62} className="tn-core" />
+      </g>
+    </>
+  );
+}
+
+/** How far from the star its satellites turn. */
+const orbitOf = (goal: Goal, r: number) => (goal.done ? r * 2 + 9 : r + 14);
+
+/** Around the open star, one satellite for each star that helps it: four branches once lit, a ring to do, a dot when failed. */
+function Satellites({ kids, orbit }: { kids: readonly Goal[]; orbit: number }) {
+  const small = Math.min(1, 14 / kids.length);
+  return (
+    <g className="tn-turning">
+      {(["done", "todo", "failed"] as const)
+        .flatMap((state) =>
+          kids.filter((kid) => (kid.failed ? "failed" : kid.done ? "done" : "todo") === state).map((kid) => ({ kid, state })),
+        )
+        .map(({ kid, state }, i) => (
+          <g key={kid.id} transform={`rotate(${(360 * i) / kids.length - 60}) translate(${orbit}) scale(${small})`}>
+            {state === "done" ? (
+              <path d={raysOf(7.5, 1.4)} className="tn-core" />
+            ) : state === "todo" ? (
+              <circle r="3.2" className="tn-ring" />
+            ) : (
+              <circle r="2.4" className="tn-ember" />
+            )}
+          </g>
+        ))}
+    </g>
+  );
+}
+
+type Link = Readonly<{ goal: Goal; from: string; to: GoalId }>;
+type StarsProps = {
+  plan: Plan;
+  sky: Sky;
+  links: readonly Link[];
+  open: GoalId | null;
+  wave: Wave | null;
+  delays: ReadonlyMap<GoalId, number>;
+};
+/** Drawn when the sky changes, never because a star moves. */
+const Stars = memo(function Stars({ plan, sky, links, open, wave, delays }: StarsProps) {
+  const { size, radii } = plan;
+  const first = wave && sky.find((g) => g.parentIds.length === 0 && wave.delays.has(g.id) && g.done);
+  const landing = (id: GoalId) => Math.max(0, ...(wave?.runs.filter((run) => run.to === id).map((run) => run.delay + RUN) ?? []));
+  return (
+    <svg className="tn-layer" data-ratio={1} width={plan.width} height={size.h} aria-hidden="true">
+      {/* A main star lights up: for a moment, the whole sky does. */}
+      {first && (
+        <g key={wave.key} data-at={first.id}>
+          <ellipse
+            className="tn-daybreak"
+            rx={size.w * 0.8}
+            ry={size.h * 0.62}
+            fill="url(#tn-break)"
+            style={{ "--tn-delay": `${wave.delays.get(first.id)}ms` } as CSSProperties}
+          />
+        </g>
+      )}
+      {plan.guests.map(({ key, goal }) => (
+        <g key={key} data-from={key} data-to={goal.id} data-gap="0" data-end="0">
+          <line className="tn-same" />
+        </g>
+      ))}
+      {links.map(({ goal, from, to }) => {
+        const run = goal.done ? wave?.runs.find((r) => r.from === goal.id && r.to === to) : undefined;
+        return (
+          <g
+            key={`${from} ${to}`}
+            data-from={from}
+            data-to={to}
+            data-gap={radii.get(goal.id)! + 5}
+            data-end={radii.get(to)! + (plan.stops.some(({ root }) => root.id === to) ? 9 : 5)}
+            data-runs={run && true}
+          >
+            {run && (
+              <line
+                key={`was ${wave!.key}`}
+                className="tn-link tn-was"
+                data-state="todo"
+                style={{ "--tn-delay": `${run.delay + RUN * 0.7}ms` } as CSSProperties}
+              />
+            )}
+            <line
+              key={run ? wave!.key : 0}
+              className="tn-link"
+              pathLength={goal.done ? 1 : undefined}
+              data-state={goal.failed ? "failed" : goal.done ? "done" : "todo"}
+              data-run={run && true}
+              style={{ "--tn-delay": `${run?.delay ?? 0}ms` } as CSSProperties}
+            />
+            {run && (
+              <g key={`run ${wave!.key}`} style={{ "--tn-delay": `${run.delay}ms` } as CSSProperties}>
+                <line pathLength={1} className="tn-trail" />
+                <g className="tn-run">
+                  <circle r="16" fill="url(#tn-halo)" />
+                  <circle r="4.2" fill="#fffbef" />
+                </g>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {[...sky.map((goal) => ({ key: goal.id, goal })), ...plan.guests].map(({ key, goal }) => {
+        const { done, total } = progressOf(sky, goal.id);
+        const fresh = delays.has(goal.id) && goal.done;
+        const r = radii.get(goal.id)!;
+        const arrival = landing(goal.id);
+        const orbit = total > 0 ? orbitOf(goal, r) : r + 12;
+        return (
+          <g key={key} data-at={key}>
+            {open === goal.id && <circle r={orbit} className="tn-open" />}
+            {key !== goal.id && <circle r={r + 6} className="tn-double" />}
+            {arrival > 0 && !fresh && (
+              <circle key={wave!.key} r={r * 3} className="tn-ripple" style={{ "--tn-delay": `${arrival}ms` } as CSSProperties} />
+            )}
+            <g key={fresh ? wave!.key : 0}>
+              <Glyph
+                goal={goal}
+                r={r}
+                share={total ? done / total : 0}
+                fresh={fresh}
+                delay={delays.get(goal.id) ?? 0}
+                dawn={arrival}
+              />
+            </g>
+            {open === goal.id && total > 0 && (
+              <Satellites kids={sky.filter((g) => g.parentIds.includes(goal.id))} orbit={orbit} />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
+
+type StarProps = {
+  at: string;
+  elementId: string;
+  name: Label;
+  hit: number;
+  note: string;
+  status: string;
+  words: string;
+  isNamed: boolean;
+  isAway: boolean;
+  isMain: boolean;
+  isDone: boolean;
+  isOpen: boolean;
+  isEntry: boolean;
+};
+/** Its name and the place to press. */
+const Star = memo(function Star({
+  at,
+  elementId,
+  name: { dx, dy, w, lines, align, lead },
+  hit,
+  note,
+  status,
+  words,
+  isNamed,
+  isAway,
+  isMain,
+  isDone,
+  isOpen,
+  isEntry,
+}: StarProps) {
+  return (
+    <button
+      type="button"
+      className="tn-star"
+      id={elementId}
+      data-at={at}
+      tabIndex={isEntry ? 0 : -1}
+      aria-label={words}
+      data-away={isAway || undefined}
+      data-quiet={!isNamed || undefined}
+      data-main={isMain || undefined}
+      data-done={isDone || undefined}
+      data-open={isOpen || undefined}
+      style={{ "--tn-room": `${hit}px` } as CSSProperties}
+    >
+      {lead && isNamed && <i className="tn-lead" style={{ marginTop: lead[0], height: lead[1] }} />}
+      <span className="tn-label" style={{ left: dx, top: dy, width: w, textAlign: align }}>
+        {lines.map((text, i) => (
+          <span key={i}>{text}</span>
+        ))}
+        {note && <small data-status={status}>{note}</small>}
+      </span>
+    </button>
+  );
+});
+
+type Side = "left" | "right";
+/** A constellation wider than the view says how much of it is left on that side, and leads there. */
+function Beyond({ side, count, top, onTurn }: { side: Side; count: number; top: number; onTurn(side: Side): void }) {
+  const arrow = (
+    <svg
+      className="tn-arrow"
+      viewBox="0 0 34 14"
+      aria-hidden="true"
+      style={side === "left" ? { transform: "scaleX(-1)" } : undefined}
+    >
+      <path
+        d="M1 7.5Q16 5.5 32 7M26 1.5Q28.5 5.5 32 7Q28.5 8.5 26.5 12.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  return (
+    <button type="button" className="tn-turn tn-beyond" data-side={side} style={{ top }} onClick={() => onTurn(side)}>
+      {side === "left" && arrow}
+      <span>
+        {sayNumber(count)} more {plural(count, "star")}
+      </span>
+      {side === "right" && arrow}
+    </button>
+  );
+}
+
+type SceneProps = {
+  plan: Plan;
+  sky: Sky;
+  today: IsoDate;
+  /** Counted from today, and a fraction while the days go by. */
+  day: number;
+  isLive: boolean;
+  isShown: boolean;
+  /** The constellation the visit is at; null when it is at none. */
+  stop: number | null;
+  open: GoalId | null;
+  wave: Wave | null;
+  tonight: ReadonlyMap<GoalId, number> | null;
+  spoken: ReadonlySet<GoalId>;
+  /** Where the view is centred in the land; without it, in the middle. */
+  cam?: number;
+  onOpen(id: GoalId): void;
+  onReach?(id: GoalId): void;
+};
+
+/** Drawn the first time it is shown, then left as it is while the other view is in front. */
+export function Scene({ cam: given, onOpen, onReach, ...shown }: SceneProps) {
+  const { plan, isShown, wave } = shown;
+  const canDraw = isShown && hasRoom(plan.size);
+  const [isDrawn, setDrawn] = useState(canDraw);
+  if (canDraw && !isDrawn) setDrawn(true);
+  // A light seen in the other view is not played again in this one.
+  const [old, setOld] = useState(wave);
+  if (!isShown && wave !== old) setOld(wave);
+
+  // Turning the view only moves the layers, the near ones faster. By hand: a CSS variable would style every star and tree again.
+  const half = plan.size.w / 2;
+  const cam = given ?? half;
+  const scene = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    for (const layer of scene.current?.querySelectorAll<HTMLElement>(".tn-layer") ?? [])
+      layer.style.transform = `translate3d(${half - cam * Number(layer.dataset["ratio"])}px, 0, 0)`;
+  }, [isDrawn, half, cam]);
+
+  // What the view calls stays the same from one frame to the next, or a drag would draw it again.
+  const [left, right] = outOfView(plan, cam);
+  const turn = (side: Side) => {
+    const hidden = side === "left" ? left : right;
+    onReach?.((hidden.findLast(({ x }) => Math.abs(x - cam) < half * 1.6) ?? hidden[0]!).id);
+  };
+  const latest = useRef({ onOpen, onReach, onTurn: turn });
+  useLayoutEffect(() => {
+    latest.current = { onOpen, onReach, onTurn: turn };
+  });
+  const [handlers] = useState(() => ({
+    onOpen: (id: GoalId) => latest.current.onOpen(id),
+    onReach: (id: GoalId) => latest.current.onReach?.(id),
+    onTurn: (side: Side) => latest.current.onTurn(side),
+  }));
+
+  return (
+    isDrawn && (
+      <View
+        {...shown}
+        {...handlers}
+        scene={scene}
+        wave={wave === old ? null : wave}
+        left={pack(left.map(({ key }) => key))}
+        right={pack(right.map(({ key }) => key))}
+      />
+    )
+  );
+}
+
+/** Lists of stars go as one string, so that what depends on them only changes with what they say. */
+const pack = (keys: readonly string[]) => JSON.stringify(keys);
+const unpack = (keys: string) => JSON.parse(keys) as string[];
+
+type ViewProps = Omit<SceneProps, "cam" | "onReach"> & {
+  scene: RefObject<HTMLDivElement | null>;
+  /** The stars out of view on each side, in one string. */
+  left: string;
+  right: string;
+  onReach(id: GoalId): void;
+  onTurn(side: Side): void;
+};
+const View = memo(
+  function View({
+    scene,
+    plan,
+    sky,
+    today,
+    day,
+    isLive,
+    isShown,
+    stop,
+    open,
+    wave,
+    tonight,
+    spoken,
+    left,
+    right,
+    onOpen,
+    onReach,
+    onTurn,
+  }: ViewProps) {
+    const { size, whole } = plan;
+    const phone = isPhone(size);
+    const target = useMemo(() => spotsOf(plan, sky, day, today), [plan, sky, day, today]);
+    useGlide(scene, target, isLive);
+    const delays = useMemo(() => wave?.delays ?? new Map<GoalId, number>(), [wave]);
+
+    // While the days go by, names keep the side they had: they are placed again once the stars rest.
+    const [rested, setRested] = useState(day);
+    useEffect(() => {
+      const rest = setTimeout(() => setRested(day), isLive ? 150 : 0);
+      return () => clearTimeout(rest);
+    }, [day, isLive]);
+    const restDay = isLive ? rested : day;
+
+    // A shared star is linked to its other constellation through its double.
+    const links = useMemo(
+      () =>
+        sky.flatMap((goal) =>
+          goal.parentIds.map((parentId): Link => {
+            const guest = plan.guests.find((g) => g.goal === goal && g.parentIds.includes(parentId));
+            return { goal, from: guest?.key ?? goal.id, to: parentId };
+          }),
+        ),
+      [sky, plan],
+    );
+
+    const viewDay = day === 0 ? today : dayAfter(today, day);
+    const restView = restDay === 0 ? today : dayAfter(today, restDay);
+    // From afar, only the main stars and those whose day is near keep their name; on a phone, those the guide speaks of.
+    const namedOn = (on: IsoDate) =>
+      pack(
+        sky
+          .filter(
+            (goal) =>
+              (!whole && !phone) ||
+              goal.parentIds.length === 0 ||
+              goal.id === open ||
+              dueStatusOf(sky, goal.id, on) !== "none" ||
+              (!whole && spoken.has(goal.id)),
+          )
+          .map(({ id }) => id),
+      );
+    const named = namedOn(viewDay);
+    const restNamed = namedOn(restView);
+
+    const stars = useMemo(() => {
+      const spots = spotsOf(plan, sky, restDay, today);
+      const speaks = new Set(unpack(restNamed));
+      const itemOf = (key: string, goal: Goal, where: number, note: string): Named => ({
+        key,
+        goal,
+        ...spots.get(key)!,
+        stop: where,
+        note,
+        isNamed: speaks.has(goal.id),
+        clear: goal.id === open && !isLeaf(sky, goal.id) ? orbitOf(goal, plan.radii.get(goal.id)!) + 6 : 0,
+      });
+      const items = [
+        ...sky.map((goal) => itemOf(goal.id, goal, plan.stopOf.get(goal.id)!, statusLine(goal, restView))),
+        ...plan.guests.map(({ key, goal, stop: where }) =>
+          itemOf(key, goal, where, [statusLine(goal, restView), "shared star"].filter(Boolean).join(", ")),
+        ),
+      ];
+      const names = placeNames(
+        plan,
+        items,
+        links.map(({ from, to }) => [spots.get(from)!, spots.get(to)!]),
+      );
+      return items.map((item) => ({
+        ...item,
+        name: names.get(item.key)!,
+        // Where stars are close, each keeps the place around it, so that a press on one never opens another.
+        hit: Math.min(
+          44,
+          ...items.filter((other) => other !== item).map((other) => Math.hypot(other.x - item.x, other.y - item.y)),
+        ),
+      }));
+    }, [plan, sky, today, restDay, restView, restNamed, links, open]);
+
+    const words = useMemo(
+      () =>
+        new Map(
+          stars.map(({ key, goal }) => {
+            const status = dueStatusOf(sky, goal.id, viewDay);
+            const isGuest = key !== goal.id;
+            return [
+              key,
+              {
+                status,
+                note: [statusLine(goal, viewDay), isGuest && "shared star"].filter(Boolean).join(", "),
+                words:
+                  starName(goal, progressOf(sky, goal.id), !isLeaf(sky, goal.id), status, viewDay) +
+                  (status === "none" && goal.due && !goal.done && !goal.failed ? `, for ${sayDay(goal.due, viewDay)}` : "") +
+                  (isGuest ? `, shared with “${plan.stops[plan.stopOf.get(goal.id)!]!.root.title}”` : ""),
+              },
+            ];
+          }),
+        ),
+      [stars, sky, plan, viewDay],
+    );
+
+    // One stop for the Tab key; the arrows go from star to star.
+    const [reached, setReached] = useState<string | null>(null);
+    const facing = stop === null ? undefined : plan.stops[stop];
+    const isFaced = (where: number) =>
+      !facing || Math.abs(plan.stops[where]!.centre - facing.centre) < (plan.stops[where]!.w + facing.w) / 2 - 1; // stars without links share their view
+    const speaks = new Set(unpack(named));
+    const seen = stars.filter((star) => isFaced(star.stop) || star.key === open);
+    const entry =
+      seen.find(({ key }) => key === reached) ??
+      seen.find(({ key }) => key === open) ??
+      seen.find(({ goal, stop: where }) => goal.parentIds.length === 0 && (stop === null || where === stop)) ??
+      seen[0];
+    const starAt = (target: EventTarget) => {
+      const key = (target as Element).closest<HTMLElement>(".tn-star")?.dataset["at"];
+      return stars.find((star) => star.key === key);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const way = (
+        { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, [number, number]>
+      )[event.key];
+      const here = starAt(event.target);
+      if (!way || !here || event.metaKey || event.ctrlKey || event.altKey) return;
+      const far = (star: Named) => {
+        const [dx, dy] = [star.x - here.x, star.y - here.y];
+        const along = dx * way[0] + dy * way[1];
+        return along <= 1 ? Infinity : along + 2.2 * Math.abs(dx * way[1] + dy * way[0]);
+      };
+      const next = seen.reduce((best, star) => (far(star) < far(best) ? star : best), here);
+      if (next === here && way[1] === 0) return; // past the last star, the head turns
+      event.preventDefault();
+      event.stopPropagation();
+      scene.current?.querySelector<HTMLElement>(`.tn-star[data-at="${CSS.escape(next.key)}"]`)?.focus({ preventScroll: true });
+    };
+    const onFocus = (event: FocusEvent) => {
+      const star = starAt(event.target);
+      if (!star) return;
+      setReached(star.key);
+      if (event.target.matches(":focus-visible") && star.key === star.goal.id) onReach(star.goal.id);
+    };
+    const onClick = (event: MouseEvent) => {
+      const star = starAt(event.target);
+      if (star) onOpen(star.goal.id);
+    };
+
+    const [before, after] = [unpack(left), unpack(right)];
+    const hidden = new Set([...before, ...after]);
+
+    return (
+      <div className="tn-scene" ref={scene} data-whole={whole || undefined} data-off={!isShown || undefined} inert={!isShown}>
+        <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} />
+        <Land plan={plan} sky={sky} delays={delays} tonight={tonight} />
+        <div
+          className="tn-layer tn-names"
+          role="group"
+          aria-label="The sky. Arrow keys go from star to star."
+          onKeyDown={onKeyDown}
+          onFocus={onFocus}
+          onClick={onClick}
+          data-ratio={1}
+          style={{ width: plan.width }}
+        >
+          {stars.map(({ key, goal, stop: where, name, hit }) => (
+            <Star
+              key={key}
+              at={key}
+              elementId={`tn-star-${whole ? "w" : "n"}-${key}`}
+              name={name}
+              hit={hit}
+              {...words.get(key)!}
+              isNamed={speaks.has(goal.id) && !name.isCrowded && !hidden.has(key)} // without room for it, a name waits until its star is reached
+              isAway={!isFaced(where) && open !== key}
+              isMain={goal.parentIds.length === 0}
+              isDone={goal.done}
+              isOpen={open === goal.id}
+              isEntry={key === entry?.key}
+            />
+          ))}
+        </div>
+        {/* On the lake, where no star has its name. */}
+        {before.length > 0 && <Beyond side="left" count={before.length} top={plan.horizon + 2} onTurn={onTurn} />}
+        {after.length > 0 && <Beyond side="right" count={after.length} top={plan.horizon + 2} onTurn={onTurn} />}
+      </div>
+    );
+  },
+  // Not drawn again while hidden, nor in a window without a size: what was there stays.
+  (a, b) =>
+    (!a.isShown && !b.isShown) ||
+    !hasRoom(b.plan.size) ||
+    (Object.keys(b) as (keyof ViewProps)[]).every((key) => a[key] === b[key]),
+);
+
+/** What a height means, in words, at the edge of the sky. */
+export function Heights({ plan, at, isAway }: { plan: Plan; at: number; isAway: boolean }) {
+  const ground = plan.horizon - ridge(at, plan.scale) - 8;
+  const isUnder = plan.stops.some(({ x0, w }) => w > plan.size.w && at > x0 && at < x0 + w); // a wide constellation passes there
+  // The most useful first: where the scale is short, the others give way.
+  const marks: [string, number][] = [
+    ["today", ground],
+    ["no date", plan.dated.top - (plan.dated.top - 60) / 2],
+    ["a month", heightIn(plan, 30)],
+    ["a year", heightIn(plan, 365)],
+    ["a week", heightIn(plan, 7, ground)],
+    ["six months", heightIn(plan, 182)],
+    ["two weeks", heightIn(plan, 14, ground)],
+  ];
+  const kept = marks.filter(([, y], i) => !marks.slice(0, i).some(([, other]) => Math.abs(other - y) < 20));
+  return (
+    <div className="tn-heights" data-away={isAway || isUnder || undefined} aria-hidden="true">
+      {kept.map(([word, y]) => (
+        <span key={word} style={{ top: y }}>
+          {word}
+        </span>
+      ))}
+    </div>
+  );
+}

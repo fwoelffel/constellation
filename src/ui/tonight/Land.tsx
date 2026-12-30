@@ -1,0 +1,634 @@
+// The valley under the sky. All of it is always there, drawn in the dark: each lit star shows the part under it.
+import { memo, type CSSProperties } from "react";
+import type { Goal, GoalId, Sky } from "@/domain/goal";
+import { chance, seedOf } from "../chance";
+import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
+import { darkTone, FOUND, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
+
+const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
+/** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
+const kindOf = ({ id, parentIds }: Goal): Kind => {
+  const pool = POOLS[parentIds.length === 0 ? "main" : "sub"];
+  return pool[Math.floor(chance(seedOf(id) + LOT) * pool.length)]!;
+};
+export const foundOf = (goal: Goal): string => FOUND[kindOf(goal)];
+
+/** For the paths: a tenth of a pixel is enough, and thousands of points stay light. */
+const n = (value: number) => value.toFixed(1);
+/** The points of a skyline from one side to the other, to put after the M of a path. */
+const line = (width: number, height: (x: number) => number, step = 12) => {
+  const points: string[] = [];
+  for (let x = -step; x <= width + step; x += step) points.push(`${n(x)} ${n(height(x))}`);
+  return points.join("L");
+};
+
+/** How much faster than the stars the valley goes by when the view turns: it is nearer. */
+const VALLEY = 1.12;
+/** A way through the points, as wide as its distance allows and flattened by it. */
+function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLake = false) {
+  const way: Spot[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b, c, d] = [points[Math.max(0, i - 1)]!, points[i]!, points[i + 1]!, points[Math.min(points.length - 1, i + 2)]!];
+    for (let t = 0; t < 1; t += 0.05) {
+      const at = (p: number, q: number, r: number, s: number) =>
+        0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t ** 3);
+      way.push({ x: at(a.x, b.x, c.x, d.x), y: at(a.y, b.y, c.y, d.y) });
+    }
+  }
+  const side = (sign: number) =>
+    way.map(({ x, y }, i) => {
+      const [before, after] = [way[Math.max(0, i - 1)]!, way[Math.min(way.length - 1, i + 1)]!];
+      const [dx, dy] = [after.x - before.x, after.y - before.y];
+      const long = Math.hypot(dx, dy) || 1;
+      const w = width(y) * sign * (isFromLake ? Math.min(1, 0.25 + i / 26) : 1);
+      return `${n(x - (dy / long) * w)} ${n(y + (dx / long) * w * 0.36)}`;
+    });
+  return way.length > 0 ? `M${side(1).join("L")}L${side(-1).toReversed().join("L")}z` : "";
+}
+
+/** What a star shows on the ground. `k`: its scale; `depth`: from 0 on the far side of the lake to 1 at your feet. */
+type Thing = { key: string; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number };
+
+type LandProps = {
+  plan: Plan;
+  sky: Sky;
+  delays: ReadonlyMap<GoalId, number>;
+  tonight: ReadonlyMap<GoalId, number> | null;
+};
+export const Land = memo(function Land({ plan, sky, delays, tonight }: LandProps) {
+  const { size, width, horizon, scale: k, whole } = plan;
+  const { w: W, h: H } = size;
+  const phone = isPhone(size);
+  const id = whole ? "tn-whole" : "tn-near";
+  const depth = H - horizon;
+  const wide = { far: width, valley: width * VALLEY };
+  const lake = phone ? 34 : Math.min(66, depth * 0.17);
+  const shore = (x: number) =>
+    horizon + lake * (0.92 + 0.3 * Math.sin(x / (260 * k) + 1.2) + 0.16 * Math.sin(x / (97 * k)) + 0.05 * Math.sin(x / (31 * k)));
+  /** The ground between the lake (`t` = 0) and the bottom of the screen (1), in soft waves. */
+  const fold = (t: number, x: number) =>
+    shore(x) * (1 - t) + H * t + t * depth * (0.09 * Math.sin(x / (330 * k) + t * 9) + 0.05 * Math.sin(x / (118 * k) + t * 21));
+  /** The nearer, the lower on the screen and the larger. */
+  const sizeAt = (y: number) => k * (0.56 + 1.3 * Math.max(0, (y - horizon) / depth));
+
+  /** Where the view is centred when you face this constellation. */
+  const homeOf = (stop: number) => (whole ? W / 2 : plan.stops[stop]!.centre);
+  /** What can still be seen above the hill, once this part is in front of you. */
+  const floor = (x: number, stop: number) => Math.min(H - 14, crest(size, x - homeOf(stop) + W / 2, whole) - 8);
+
+  // What a star shows is right under it, or next to it when another one already stands there; near or far, so that the valley has depth.
+  const things: Thing[] = plan.stops.flatMap(({ goals, x0, w, root }, stop) => {
+    // Face to face with a constellation, the home of its main star stands in the open, large; a shared star shows its part here too.
+    const hasView =
+      goals.length > 1 || plan.stops.every((other, i) => i === stop || Math.abs(other.centre - x0 - w / 2) >= W / 2);
+    const isOpen = !whole && !phone && w <= W * 1.3 && hasView;
+    const guests = plan.guests.filter((g) => g.stop === stop).map(({ key, goal, x }) => ({ key, goal, x }));
+    const all = [...goals.map((goal) => ({ key: goal.id, goal, x: plan.xs.get(goal.id)! })), ...guests].toSorted(
+      (a, b) => a.x - b.x,
+    );
+    const row = all.filter(({ goal }) => !isOpen || goal !== root);
+    if (isOpen)
+      for (const [i, one] of row.entries())
+        one.x = one.x * 0.4 + 0.6 * (x0 + w * (row.length === 1 ? 0.3 : 0.05 + (0.9 * i) / (row.length - 1)));
+    const room = Math.min(158 * k, (w * 0.95) / row.length);
+    for (let round = 0; round < 60; round++) {
+      for (const [i, b] of row.entries()) {
+        const a = row[i - 1];
+        const lack = a ? room - (b.x - a.x) : 0;
+        if (a && lack > 0) {
+          a.x -= lack / 2;
+          b.x += lack / 2;
+        }
+      }
+      for (const one of row) one.x = Math.min(Math.max(one.x, x0 + room / 2), x0 + w - room / 2);
+    }
+    if (isOpen) row.push({ key: root.id, goal: root, x: x0 + w / 2 + W * 0.335 });
+    return row.map(({ key, goal, x: sx }, i) => {
+      const isHome = isOpen && goal === root;
+      const kind = kindOf(goal);
+      const x = homeOf(stop) * VALLEY + sx - homeOf(stop);
+      const top = shore(x);
+      const far = isHome
+        ? 0.58
+        : isByWater(kind)
+          ? kind === "willow"
+            ? 0.06
+            : 0
+          : isOpen && sx > x0 + w / 2 + W * 0.14
+            ? 0.14 + 0.1 * (i % 2)
+            : 0.2 + 0.62 * ((i * 0.618 + stop * 0.37) % 1); // the golden ratio keeps neighbours at different depths
+      const low = floor(sx, stop);
+      // On a narrow strip of land, things stand on it rather than behind the hill.
+      const y = isByWater(kind) ? top + 5 * k + far * depth : top + Math.max(12 * k, Math.min((low - top) * far, depth * 0.62));
+      return {
+        key,
+        goal,
+        kind,
+        x,
+        y,
+        k: sizeAt(y) * (whole ? Math.max(0.64, Math.min(1, room / (78 * k))) : 1.14),
+        depth: (y - horizon) / depth,
+      };
+    });
+  });
+  const share = sky.filter((g) => g.done).length / Math.max(1, sky.length);
+  const delay = (goal: Goal, more = 0) =>
+    ({ "--tn-delay": `${(tonight?.get(goal.id) ?? delays.get(goal.id) ?? 0) + 200 + more}ms` }) as CSSProperties;
+  const flags = (goal: Goal) => ({
+    "data-lit": goal.done || undefined,
+    "data-tonight": (tonight?.has(goal.id) && goal.done) || undefined,
+  });
+
+  // One path, from house to house and over the bridges.
+  const halts = things
+    .filter(({ kind }) => LAMPS[kind] || kind === "bridge")
+    .toSorted((a, b) => a.x - b.x)
+    .map(({ x, y, k: s, kind }) => ({ x: x + (kind === "bridge" ? 0 : -6 * s), y: y + (kind === "bridge" ? -2 : 7) * s }));
+  const path =
+    halts.length === 0
+      ? ""
+      : ribbon(
+          [
+            { x: -80, y: fold(0.3, 0) },
+            ...halts.flatMap((halt, i) => {
+              const next = halts[i + 1];
+              if (!next) return [halt];
+              const x = (halt.x + next.x) / 2;
+              return [
+                halt,
+                {
+                  x,
+                  y: Math.max(
+                    shore(x) + 9 * k,
+                    (halt.y + next.y) / 2 + (i % 2 ? -1 : 1) * Math.min(26 * k, Math.abs(next.x - halt.x) * 0.08),
+                  ),
+                },
+              ];
+            }),
+            { x: wide.valley + 80, y: fold(0.36, wide.valley) },
+          ],
+          (y) => 7.5 * sizeAt(y),
+        );
+  const streams = things
+    .filter(({ kind }) => kind === "bridge")
+    .map(({ x, y, k: s }) =>
+      ribbon(
+        [
+          { x: x + 10 * s, y: shore(x + 10 * s) - 1 },
+          { x: x - 6 * s, y: (shore(x) + y) / 2 },
+          { x, y: y - 2 * s },
+          { x: x + 34 * s, y: y + 30 * s },
+          { x: x - 10 * s, y: y + 74 * s },
+          { x: x + 40 * s, y: H + 40 },
+        ],
+        (at) => 17 * sizeAt(at),
+        true,
+      ),
+    );
+
+  /** Places drawn at random, the same at each drawing. */
+  const scatter = (count: number, w: number) => Array.from({ length: Math.round(count) }, (_, i) => chance(i * 3.7 + count) * w);
+  const FOLDS = [0, 0.2, 0.42, 0.68]; // the four slopes, from the lake to your feet
+  /** Bushes along the crest of a slope, in stretches. */
+  const hedges = (t: number, seed: number) =>
+    scatter(wide.valley / (15 * k), wide.valley)
+      .map((x, i) => {
+        if (Math.sin(x / (210 * k) + seed * 5) < 0.1) return "";
+        const y = fold(t, x) + 1;
+        const r = sizeAt(y) * (4 + 6 * chance(i * 2.3 + seed));
+        return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r * 1.1)} 0 0 1 ${n(2 * r)} 0z`;
+      })
+      .join("");
+  // Fields: their rows open out towards you.
+  const furrows = scatter(wide.valley / (520 * k), wide.valley)
+    .map((x, i) => {
+      const t = FOLDS[1 + (i % 2)]!;
+      return Array.from({ length: 12 }, (_, row) => {
+        const [a, b] = [x + row * 13 * k, x - 60 * k + row * 26 * k];
+        return `M${n(a)} ${n(fold(t, a) + 5)}Q${n((a + b) / 2)} ${n(fold(t + 0.09, a))} ${n(b)} ${n(fold(t + 0.17, b))}`;
+      }).join("");
+    })
+    .join("");
+  const ridgeLine = line(wide.far, (x) => horizon - ridge(x, k), 7);
+  const foothill = (x: number) =>
+    horizon - k * (3 + 9 * (0.5 + 0.5 * Math.sin(x / (310 * k) + 2)) * (0.6 + 0.4 * Math.sin(x / (83 * k))));
+
+  // Under every lit star, a wide and soft pool where the drawing shows. With all of them lit, nothing is left in the dark.
+  const mask = (name: string, w: number, at: (thing: Thing) => { cx: number; cy: number; rx: number; ry: number }) => (
+    <mask id={`${id}-${name}`} maskUnits="userSpaceOnUse" x="0" y={horizon - 120} width={w} height={depth + 120}>
+      <rect
+        className="tn-all"
+        x="0"
+        y={horizon - 120}
+        width={w}
+        height={depth + 120}
+        fill="#fff"
+        opacity={share === 1 ? 1 : share * 0.42}
+      />
+      {things.map((thing) => (
+        <ellipse
+          key={thing.key}
+          className="tn-pool"
+          {...flags(thing.goal)}
+          style={delay(thing.goal)}
+          {...at(thing)}
+          fill={`url(#${id}-pool)`}
+        />
+      ))}
+    </mask>
+  );
+
+  return (
+    <>
+      <svg className="tn-layer" data-ratio={1} width={wide.far} height={H} aria-hidden="true">
+        <defs>
+          <radialGradient id={`${id}-pool`}>
+            <stop stopColor="#fff" />
+            <stop offset=".42" stopColor="#fff" stopOpacity=".78" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="tn-under">
+            <stop stopColor="#02100f" stopOpacity=".6" />
+            <stop offset=".5" stopColor="#02100f" stopOpacity=".28" />
+            <stop offset="1" stopColor="#02100f" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="tn-mist">
+            <stop stopColor="#a9ceb2" stopOpacity=".34" />
+            <stop offset="1" stopColor="#a9ceb2" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`${id}-water`} x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor="#1c4d45" />
+            <stop offset=".35" stopColor="#0e3733" />
+            <stop offset="1" stopColor="#062321" />
+          </linearGradient>
+          <linearGradient id={`${id}-bright`} x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor="#9cc4a0" />
+            <stop offset=".3" stopColor="#5f9a82" />
+            <stop offset="1" stopColor="#245f54" />
+          </linearGradient>
+          <linearGradient id={`${id}-far`} x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor="#5a8f75" />
+            <stop offset="1" stopColor="#23564a" />
+          </linearGradient>
+          {mask("far-mask", wide.far, ({ goal }) => ({
+            cx: plan.xs.get(goal.id)!,
+            cy: horizon + 20 * k,
+            rx: (whole ? 170 : 270) * k,
+            ry: 150 * k,
+          }))}
+        </defs>
+        <rect x="0" y={horizon - 1} width={wide.far} height={lake * 2} fill={`url(#${id}-water)`} />
+        <rect
+          className="tn-all"
+          x="0"
+          y={horizon - 1}
+          width={wide.far}
+          height={lake * 2}
+          fill={`url(#${id}-bright)`}
+          opacity={share * 0.72}
+        />
+        <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill="#0a2f2b" />
+        <g mask={`url(#${id}-far-mask)`}>
+          <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill={`url(#${id}-far)`} />
+          <path d={`M${ridgeLine}`} fill="none" stroke="#c6d1a6" strokeWidth="1.3" opacity=".8" />
+          <path
+            d={scatter(width / (13 * k), wide.far)
+              .map((x, i) => `M${n(x)} ${n(horizon - ridge(x, k) * (0.9 - 0.4 * chance(i)))}l${n(6 * k)} ${n(9 * k)}`)
+              .join("")}
+            stroke="#17443a"
+            strokeWidth="1.4"
+            opacity=".6"
+          />
+        </g>
+        {/* The far shore, with trees so small that they give the lake its size. */}
+        <path d={`M${line(wide.far, foothill, 9)}V${horizon + 1}H0z`} fill="#072522" />
+        <path
+          d={scatter(width / (4.5 * k), wide.far)
+            .map((x, i) => {
+              const y = foothill(x) + 1;
+              const h = k * (4 + 9 * chance(i + 3) ** 2);
+              return `M${n(x - h * 0.26)} ${n(y)}L${n(x)} ${n(y - h)}L${n(x + h * 0.26)} ${n(y)}z`;
+            })
+            .join("")}
+          fill="#072522"
+        />
+        <path d={`M${line(wide.far, (x) => horizon + ridge(x, k) * 0.5, 9)}V${horizon}H0z`} fill="#0b312d" opacity=".5" />
+        <g mask={`url(#${id}-far-mask)`}>
+          <path
+            d={scatter(width / (9 * k), wide.far)
+              .map((x, i) => {
+                const at = chance(i + 9);
+                return `M${n(x)} ${n(horizon + 3 + lake * 1.2 * at)}h${n((5 + 30 * chance(i + 4)) * (0.5 + at))}`;
+              })
+              .join("")}
+            stroke="#d5e2bd"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+            opacity=".4"
+          />
+        </g>
+      </svg>
+      <svg className="tn-layer" data-ratio={1} width={wide.far} height={horizon + lake * 1.7} aria-hidden="true">
+        {sky.map((goal) => {
+          const isMain = goal.parentIds.length === 0;
+          return (
+            <g
+              key={goal.id}
+              className="tn-mirror"
+              {...flags(goal)}
+              style={{ ...delay(goal, isMain ? 500 : 0), transform: `translateX(${n(plan.xs.get(goal.id)!)}px)` }}
+            >
+              {Array.from({ length: 8 }, (_, i) => (
+                <ellipse
+                  key={i}
+                  cx={(chance(seedOf(goal.id) + i * 3) - 0.5) * 6 * k}
+                  cy={horizon + 4 + (lake * 1.25 * (i + 0.3) ** 1.15) / 8}
+                  rx={(2.6 + i * 1.5 + chance(seedOf(goal.id) + i) * 6) * k * (isMain ? 1.9 : 1)}
+                  ry={0.9 + i * 0.12}
+                  style={{ "--tn-turn": i } as CSSProperties}
+                />
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+        <defs>
+          {FOLDS.map((t, i) => (
+            <linearGradient
+              key={t}
+              id={`${id}-fold-${i}`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              x2="0"
+              y1={horizon + depth * t + lake * (1 - t)}
+              y2={horizon + depth * Math.min(1.1, t + 0.42)}
+            >
+              <stop stopColor={["#7ba884", "#5b8f6d", "#467a5b", "#356a50"][i]} />
+              <stop offset=".45" stopColor={["#3b7560", "#2c6450", "#245746", "#1c4c3f"][i]} />
+              <stop offset="1" stopColor="#14403a" />
+            </linearGradient>
+          ))}
+          <radialGradient id={`${id}-lamp`}>
+            <stop stopColor="#ffdc96" stopOpacity=".85" />
+            <stop offset=".3" stopColor="#ffcf80" stopOpacity=".3" />
+            <stop offset="1" stopColor="#ffcf80" stopOpacity="0" />
+          </radialGradient>
+          {mask("bank-mask", wide.valley, (thing) => ({
+            cx: thing.x,
+            cy: thing.y - 4 * thing.k,
+            rx: 230 * thing.k,
+            ry: 120 * thing.k,
+          }))}
+        </defs>
+        {FOLDS.map((t, i) => (
+          <path
+            key={t}
+            d={`M${line(wide.valley, (x) => fold(t, x))}V${H}H0z`}
+            fill={["#103733", "#0c2f2b", "#092724", "#071f1d"][i]}
+          />
+        ))}
+        {FOLDS.slice(1).map((t, i) => (
+          <path key={t} d={hedges(t, i)} fill={["#0c2f2b", "#092724", "#071f1d"][i]} />
+        ))}
+        <path d={path} fill="#17443d" opacity=".7" />
+        {streams.map((d, i) => (
+          <path key={i} d={d} fill="#174a43" />
+        ))}
+        <g mask={`url(#${id}-bank-mask)`}>
+          {FOLDS.map((t, i) => (
+            <g key={t}>
+              <path d={`M${line(wide.valley, (x) => fold(t, x))}V${H}H0z`} fill={`url(#${id}-fold-${i})`} />
+              <path
+                d={`M${line(wide.valley, (x) => fold(t, x))}`}
+                fill="none"
+                stroke="#cfd6ab"
+                strokeWidth={1 + i * 0.3}
+                opacity={0.75 - i * 0.12}
+              />
+              {i > 0 && (
+                <path
+                  d={hedges(t, i - 1)}
+                  fill={["#2f6852", "#285c49", "#205040"][i - 1]}
+                  stroke="#8fb083"
+                  strokeWidth=".7"
+                  strokeOpacity=".5"
+                />
+              )}
+            </g>
+          ))}
+          <path d={furrows} fill="none" stroke="#b7c795" strokeWidth="1.2" opacity=".34" />
+          <path
+            d={scatter(wide.valley / (3.4 * k), wide.valley)
+              .map((x, i) => {
+                const y = fold(0.03 + 0.95 * chance(i + 2), x);
+                const s = sizeAt(y) * 1.1;
+                return `M${n(x)} ${n(y)}l${n(-2 * s)} ${n(-5 * s)}M${n(x)} ${n(y)}l${n(s)} ${n(-6.5 * s)}M${n(x)} ${n(y)}l${n(3 * s)} ${n(-4 * s)}`;
+              })
+              .join("")}
+            stroke="#b4c79a"
+            strokeWidth="1"
+            strokeLinecap="round"
+            opacity=".42"
+          />
+          <path d={path} fill="#b9bd97" />
+          <path d={path} fill="none" stroke="#e2dcb4" strokeWidth="1.2" opacity=".6" />
+          {streams.map((d, i) => (
+            <path key={i} d={d} fill="#6fa893" stroke="#d5e2bd" strokeWidth="1.2" />
+          ))}
+        </g>
+        {things
+          .toSorted((a, b) => a.y - b.y)
+          .map(({ key, goal, x, y, kind, k: s, depth: far }) => {
+            const lamps = LAMPS[kind];
+            return (
+              <g
+                key={key}
+                className="tn-find"
+                {...flags(goal)}
+                style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
+              >
+                <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill="url(#tn-under)" />
+                <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far)} />
+                <g className="tn-shown">
+                  <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far)} />
+                </g>
+                {lamps && (
+                  <g className="tn-lamp">
+                    {lamps.map(([lx, ly, lw, lh]) => (
+                      <g key={lx}>
+                        <circle cx={lx + lw / 2} cy={ly + lh / 2} r={46} fill={`url(#${id}-lamp)`} />
+                        <path d={`M${lx} ${ly}h${lw}v${lh}h${-lw}z`} fill="#ffe2a0" />
+                        <path d={`M${lx + lw / 2} ${ly}v${lh}`} stroke="#5b5a3c" strokeWidth="1" />
+                      </g>
+                    ))}
+                  </g>
+                )}
+              </g>
+            );
+          })}
+        <g className="tn-all" opacity={share ** 1.4}>
+          {scatter(wide.valley / (300 * k), wide.valley).map((x, i) => (
+            <ellipse
+              key={i}
+              cx={x}
+              cy={shore(x) - 2}
+              rx={(170 + 150 * chance(i)) * k}
+              ry={(9 + 8 * chance(i + 3)) * k}
+              fill="url(#tn-mist)"
+            />
+          ))}
+        </g>
+      </svg>
+    </>
+  );
+});
+
+/** What stands on the hill, another thing in front of each constellation. */
+function Landmark({ kind }: { kind: number }) {
+  if (kind === 0)
+    return (
+      // the telescope, on its three legs
+      <>
+        <path d="M0-52L-20 4M0-52L19 5M0-52L3 8M-11-20H12" fill="none" stroke="#04201d" strokeWidth="4" strokeLinecap="round" />
+        <path d="M-34-37L-31-29 47-68 41-80z" fill="#04201d" />
+        <path d="M41-83L50-65 59-70 50-88zM-43-33L-34-28-30-34-37-40z" fill="#04201d" />
+        <path d="M-34-37L41-80" stroke="#6d9a80" strokeWidth="1.3" />
+        <circle cy="-54" r="6" fill="#04201d" />
+        <path d="M-104-22H-52M-104-14H-52M-104-34H-52M-104-42H-52M-98 6V-44M-58 6V-44" stroke="#04201d" strokeWidth="5" />
+        <path d="M-106-45H-50" stroke="#6d9a80" strokeWidth="1.3" />
+      </>
+    );
+  if (kind === 1)
+    return (
+      // old posts and their wire
+      <>
+        <path d="M-60 10L-56-46M0 14L-3-50M58 30L61-36" stroke="#04201d" strokeWidth="7" strokeLinecap="round" />
+        <path
+          d="M-110-26Q-84-22-57-36Q-28-24-3-38Q30-22 61-26Q90-10 130 4M-110-10Q-84-6-58-20Q-28-8-2-20Q30-4 60-10"
+          fill="none"
+          stroke="#04201d"
+          strokeWidth="1.7"
+        />
+        <path d="M-59.5-48L-52-47M-6.5-52L1-51" stroke="#6d9a80" strokeWidth="1.3" />
+      </>
+    );
+  if (kind === 2)
+    return (
+      // tall umbels
+      <path
+        d={[
+          [-30, 78, -8],
+          [-6, 104, 6],
+          [20, 70, 12],
+          [40, 50, 10],
+        ]
+          .map(([x, h, lean]) => {
+            const [tx, ty] = [x! + lean!, -h!];
+            return `M${x} 12Q${x} ${ty / 2} ${tx} ${ty}${[-14, -8, -2, 4, 10, 15].map((d) => `M${tx} ${ty}Q${tx + d * 0.7} ${ty - 7} ${tx + d} ${ty - 12 + Math.abs(d) * 0.3}m-3 0h6`).join("")}`;
+          })
+          .join("")}
+        fill="none"
+        stroke="#04201d"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    );
+  return (
+    // a big stone
+    <>
+      <path d="M-62 18Q-60-18-34-28Q-14-42 12-34Q44-30 54-6Q60 8 58 26z" fill="#04201d" />
+      <path d="M-55-8Q-48-24-33-28Q-14-42 12-34Q32-31 43-20" fill="none" stroke="#6d9a80" strokeWidth="1.3" />
+    </>
+  );
+}
+
+/** Your lantern, by the telescope: it needs no star, so that the valley is never quite dark. */
+const Lantern = ({ glow }: { glow: string }) => (
+  <>
+    <circle cy="-9" r="58" fill={`url(#${glow})`} />
+    <path d="M-5-17Q0-31 5-17" fill="none" stroke="#04201d" strokeWidth="1.6" />
+    <path d="M-5-17H5L6.5 0H-6.5z" fill="#04201d" />
+    <path d="M-3.5-14.5H3.5L4.5-3H-4.5z" fill="#ffe2a0" />
+    <path d="M0-14.5V-3" stroke="#5b5a3c" />
+  </>
+);
+
+/** The hill you stand on, under the words, in front of every view. `period`: from the hill of one constellation to the next. */
+export const Hill = memo(function Hill({ size, index, period }: { size: Size; index: number; period: number }) {
+  if (!hasRoom(size)) return null;
+  const { w: W, h: H } = size;
+  const phone = isPhone(size);
+  const pad = 0.3 * W; // on each side, for the slope to go on while the view turns
+  const edge = (x: number) => crest(size, x - pad);
+  const full = W + 2 * pad;
+  const deep = H + 260; // it can rise and go down
+  const seed = index * 97;
+  const blades = (count: number, at: (i: number) => { x: number; y: number; tall: number }) =>
+    Array.from({ length: Math.round(count) }, (_, i) => {
+      const { x, y, tall } = at(i);
+      const bend = (chance(i + 11 + seed) - 0.35) * tall * 0.55;
+      const w = 0.7 + tall * 0.035;
+      return `M${n(x - w)} ${n(y + 4)}Q${n(x)} ${n(y - tall * 0.6)} ${n(x + bend)} ${n(y - tall)}Q${n(x + w)} ${n(y - tall * 0.5)} ${n(x + w)} ${n(y + 4)}z`;
+    }).join("");
+  const spot = phone ? 0.84 : 0.655;
+  const small = phone ? 0.5 : Math.min(1, H / 815);
+  const lamp = spot * W - 37 * small; // between the bench and the telescope
+  return (
+    <svg className="tn-hill" style={{ left: index * period - pad }} width={full} height={deep} aria-hidden="true">
+      <defs>
+        <linearGradient
+          id={`tn-hill-${index}`}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          x2="0"
+          y1={voiceTop(size, false) - 30}
+          y2={H}
+        >
+          <stop stopColor="#072623" />
+          <stop offset=".22" stopColor="#051d1b" />
+          <stop offset="1" stopColor="#031211" />
+        </linearGradient>
+        <radialGradient id={`tn-glow-${index}`}>
+          <stop stopColor="#ffdc96" stopOpacity=".55" />
+          <stop offset=".3" stopColor="#ffcf80" stopOpacity=".16" />
+          <stop offset="1" stopColor="#ffcf80" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g transform={`translate(${n(pad + spot * W)} ${n(crest(size, spot * W) + 2)}) scale(${small})`}>
+        <Landmark kind={index % 4} />
+      </g>
+      <path d={`M${line(full, edge, 10)}V${deep}H0z`} fill={`url(#tn-hill-${index})`} />
+      <path d={`M${line(phone ? full : pad + 0.66 * W, edge, 10)}`} fill="none" stroke="#3d6d5b" strokeWidth="1.2" opacity=".5" />
+      <path
+        d={blades(full / 4.5, (i) => {
+          const x = chance(i * 3.7 + seed) * full;
+          return { x, y: edge(x), tall: (6 + 17 * chance(i + 5) ** 2) * (phone ? 0.6 : 1) };
+        })}
+        fill="#062320"
+      />
+      <g transform={`translate(${n(pad + lamp)} ${n(crest(size, lamp) + 3)}) scale(${small})`}>
+        <Lantern glow={`tn-glow-${index}`} />
+      </g>
+      {/* The slope is thick with grass where no word is written. */}
+      {!phone &&
+        [0, 1, 2].map((row) => (
+          <path
+            key={row}
+            fill={["#0b322d", "#07261f", "#041917"][row]}
+            d={blades(full / 7, (i) => {
+              // Shorter and shorter towards the words.
+              const from = chance(i * 2.9 + seed + row * 31) ** 0.7;
+              const x = pad + W * (0.57 + 0.5 * from);
+              const thick = Math.min(1, from * 2.6);
+              return {
+                x,
+                y: edge(x) + 12 + row * 34 * thick + 26 * chance(i + row),
+                tall: (18 + row * 13 + 28 * chance(i + 7 + row)) * thick,
+              };
+            })}
+          />
+        ))}
+    </svg>
+  );
+});

@@ -26,6 +26,14 @@ export interface PauseStore {
   save(isPaused: boolean): void;
 }
 
+/** `last`: the last day before today the sky was opened, null if unknown. `isAgain`: it was already opened today. */
+export type Visits = Readonly<{ last: IsoDate | null; isAgain: boolean }>;
+
+/** The days the sky was opened on this device: they never go with the sky. */
+export interface VisitStore {
+  open(today: IsoDate): Visits; // notes that it is opened today
+}
+
 export type StoredSky = Readonly<{ sky: Sky; galaxies: readonly Galaxy[]; view: View; journal: Journal }>;
 
 /** How a sky is written in a file. */

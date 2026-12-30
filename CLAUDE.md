@@ -13,12 +13,14 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/application/` — use cases and ports.
 - `src/adapters/` — implementations of the ports (memory, localStorage, server).
 - `src/ui/` — React components; does not know the adapters.
+- `src/ui/tonight/` — the next interface, shown by `?tonight`: the sky told in sentences, whose words are the controls. It replaces the current one once it can do as much.
 - `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
 - `src/main.tsx` — assembly.
-- `public/` — the icons and the manifest, for the home screen of a phone.
+- `public/` — the icons and the manifest, for the home screen of a phone, and the licence of the typeface of `src/ui/tonight/`.
 
 ## URL parameters
 - `?sky=<path or URL>`: shows that JSON file (the one of the "Export" button) without touching the sky of the browser. Another site must allow it to be read (CORS).
+- `?tonight`: the next interface, on the same sky. Not there yet: read only (the current interface answers), import, export, and one galaxy at a time.
 - `?readonly=true`: read only. "Read only", in the menu of the bar, turns it on or off.
 
 ## Commands

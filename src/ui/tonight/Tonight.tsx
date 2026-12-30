@@ -1,0 +1,78 @@
+// The next interface: the size of the page, its typeface, and the evening.
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { PauseStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
+import type { SkySession } from "@/application/sky-session";
+import { Air } from "./Air";
+import { useEvening, useSky } from "./evening";
+import { planSky, type Size } from "./layout";
+import type { Written } from "./pages";
+import { Visit } from "./Visit";
+import "./style.css";
+
+type Props = {
+  session: SkySession;
+  visits: Visits;
+  visitStore: VisitStore;
+  pauseStore: PauseStore;
+  file: SkyFormat;
+  isShared: boolean; // the sky comes from the address of the page: nothing here is kept
+};
+
+export function Tonight({ session, visits, visitStore, ...given }: Props) {
+  const { sky, notice } = useSky(session);
+  const [evening, begin] = useEvening(session, visits);
+
+  // Both outlive the evening, which may end before the server answers.
+  const [written, setWritten] = useState<readonly Written[]>([]);
+  const [lost, setLost] = useState<readonly Written[]>([]);
+  const isIn = ({ id }: Written) => sky.some((g) => g.id === id);
+  if (written.length > 0 && (notice || !written.every(isIn))) {
+    // Without a notice, a star that is missing was taken out on purpose.
+    if (notice) setLost([...lost, ...written.filter((star) => !isIn(star))]);
+    setWritten(notice ? [] : written.filter(isIn));
+  } else if (lost.some(isIn)) setLost(lost.filter((star) => !isIn(star))); // saved after all: only the answer was lost
+
+  const root = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<Size | null>(null);
+  const [hasFont, setFont] = useState(false);
+  useLayoutEffect(() => {
+    const box = root.current!;
+    const measure = () => setSize({ w: box.clientWidth, h: box.clientHeight });
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(box);
+    measure();
+    const ready = () => setFont(true);
+    // Titles are measured, so they wait for their typeface, but not for long.
+    const late = setTimeout(ready, 1500);
+    const faces = [300, 400, 700].map((weight) => document.fonts.load(`${weight} 15px "Averia Serif Libre"`));
+    void Promise.all(faces).then(ready, ready);
+    return () => {
+      watcher.disconnect();
+      clearTimeout(late);
+    };
+  }, []);
+
+  // `hasFont` counts: the widths of the titles depend on it.
+  const plans = useMemo(
+    () => size && hasFont && { near: planSky(sky, size, false), whole: planSky(sky, size, true) },
+    [sky, size, hasFont],
+  );
+  return (
+    <div className="tonight" ref={root}>
+      <Air />
+      {plans && (
+        <Visit
+          key={evening.n}
+          session={session}
+          evening={evening}
+          plans={plans}
+          onNewDay={(today) => begin(today, visitStore.open(today))}
+          lost={lost}
+          setLost={setLost}
+          onWritten={(star) => setWritten((stars) => [...stars, star])}
+          {...given}
+        />
+      )}
+    </div>
+  );
+}

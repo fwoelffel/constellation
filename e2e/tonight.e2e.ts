@@ -1,0 +1,483 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  alert, button, goal, ink, inSky, KEY, kept, named, NOW, open, openTonight, seedRaw, seedVisit, star, VISITS,
+} from "./helpers";
+
+const EIGHT_WEEKS_AGO = "2026-11-15";
+const NEXT_DAY = new Date("2027-01-11T08:00:00+01:00");
+const sky = [
+  goal("b", "Finish the book", 200, 300, { done: true, doneOn: "2026-12-20", markedOn: "2026-12-20" }),
+  goal("t", "Send the tax return", 600, 300, { due: "2026-12-15" }),
+  goal("p", "Piano", 1000, 300),
+];
+const absence = "You were last here on 15 November 2026. Eight weeks have gone by.";
+const theReturn =
+  `${absence} “Finish the book” lit up on 20 December 2026, while you were away. The date of “Send the tax return” has passed.`;
+const yesterday = (page: Page) => page.getByText("You were here yesterday.");
+const begin = (page: Page) => button(page, "Begin the visit");
+const undo = (page: Page) => button(page, "Undo").first();
+
+/** The page is seen again, as when an installed app is brought back. */
+const seeAgain = (page: Page) => page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange")));
+
+test("the return tells the absence, what lit up and what passed, all day long", async ({ page }) => {
+  await openTonight(page, sky, EIGHT_WEEKS_AGO);
+  await expect(page.getByText("The nights go by:")).toBeVisible();
+  await expect(page.getByText(theReturn)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("The nights go by:")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByText(theReturn)).toBeVisible();
+  await page.clock.setFixedTime(NEXT_DAY);
+  await page.reload();
+  await expect(yesterday(page)).toBeVisible();
+  await expect(page.getByText("while you were away")).toHaveCount(0);
+});
+
+test("a visit where nothing is changed leaves the saved sky as it was, to the byte", async ({ page }) => {
+  await openTonight(page, sky, EIGHT_WEEKS_AGO);
+  const before = await kept(page);
+  await begin(page).click();
+  await named(page, "Finish the book").click();
+  await button(page, "Back to the sky").click();
+  await button(page, "Next: Send the tax return").click();
+  await button(page, "another day").press("Enter"); // a click would open the calendar of the browser, which takes Escape
+  await page.keyboard.press("Escape");
+  await button(page, "Back to the sky").click();
+  await button(page, "Every star").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Back to the sky" }).click();
+  await button(page, "And the last one").click();
+  await button(page, "That is all for the visit").click();
+  await expect(page.getByText("One star shines, one more than on your last visit.")).toBeVisible();
+  expect(await kept(page)).toBe(before);
+});
+
+test("a sky opened by its address touches neither the visits nor the sky of the browser", async ({ page }) => {
+  await page.route((url) => url.pathname === "/shared.json", (route) =>
+    route.fulfill({ json: { version: 1, goals: [goal("s", "Shared star", 200, 300)] } }));
+  await page.clock.setFixedTime(NOW);
+  await seedRaw(page, JSON.stringify({ version: 1, goals: sky }));
+  await seedVisit(page, EIGHT_WEEKS_AGO);
+  await page.goto("/?tonight&sky=/shared.json");
+  const before = [await kept(page), await kept(page, VISITS)];
+  await expect(begin(page)).toBeVisible();
+  await expect(page.getByText(/last here|weeks have gone by/)).toHaveCount(0);
+  await begin(page).click();
+  await button(page, "light it").click();
+  await expect(page.getByText("“Shared star” is lit.")).toBeVisible();
+  await expect(page.getByText("Piano")).toHaveCount(0);
+  expect([await kept(page), await kept(page, VISITS)]).toEqual(before);
+});
+
+test("without ?tonight, or read only, the current interface answers and notes the visit", async ({ page }) => {
+  await seedVisit(page, EIGHT_WEEKS_AGO);
+  await open(page, sky);
+  await expect(button(page, "New goal")).toBeVisible();
+  await expect(star(page, "Piano")).toBeVisible();
+  expect(JSON.parse((await kept(page, VISITS))!)).toEqual({ day: "2027-01-10", before: EIGHT_WEEKS_AGO });
+
+  await page.goto("/?tonight&readonly=true");
+  await expect(star(page, "Piano")).toBeVisible();
+  await expect(button(page, "New goal")).toHaveCount(0);
+  await expect(begin(page)).toHaveCount(0);
+});
+
+test("left open until another day, it tells the return again and keeps what is being written", async ({ page }) => {
+  await openTonight(page, sky);
+  await button(page, "New star").click();
+  await ink(page, "New star").fill("Written late");
+  await page.clock.setFixedTime(NEXT_DAY);
+  await seeAgain(page);
+  await expect(yesterday(page)).toBeVisible();
+  expect((await kept(page))!.match(/"title":"Written late"/g)).toHaveLength(1);
+  expect(JSON.parse((await kept(page, VISITS))!)).toEqual({ day: "2027-01-11", before: "2027-01-10" });
+
+  // What cannot be kept holds the page where it is.
+  await button(page, "New star").click();
+  await expect(ink(page, "New star")).toHaveText("");
+  await ink(page, "New star").fill("x".repeat(300));
+  await page.clock.setFixedTime(new Date("2027-01-12T08:00:00+01:00"));
+  await seeAgain(page);
+  await expect(alert(page, "A title cannot be longer")).toBeVisible();
+  await expect(ink(page, "New star")).toHaveText("x".repeat(300));
+});
+
+test("a star is lit from the sentence, and undone with its journal", async ({ page }) => {
+  await openTonight(page, [goal("c", "Give a concert", 200, 300), goal("l", "Learn a piece", 200, 500, { parentIds: ["c"] })]);
+  // A first change, so that the saved sky has a journal, in the words of the app.
+  await button(page, "New star").click();
+  await ink(page, "New star").fill("Garden");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("“Garden” has joined the sky.")).toBeVisible();
+  await button(page, "Back to the sky").click();
+  const before = await kept(page);
+  expect(JSON.parse(before!).journal).not.toHaveLength(0);
+
+  await begin(page).click();
+  await expect(page.getByText("“Give a concert” is one star away from lighting up.")).toBeVisible();
+  await button(page, "Light it").click();
+  await expect(page.getByText("“Learn a piece” is lit. The light climbs to “Give a concert”, and it lights up too.")).toBeVisible();
+  await expect(inSky(page, "Give a concert, done")).toBeVisible();
+  expect(JSON.parse((await kept(page))!).goals.filter((g: { done: boolean }) => g.done)).toHaveLength(2);
+
+  // Later, the journal would note the way back as one more change.
+  await page.clock.setFixedTime(new Date(NOW.getTime() + 30 * 60_000));
+  await undo(page).click();
+  await expect(page.getByText("Undone: “Learn a piece” is as it was.")).toBeVisible();
+  expect(await kept(page)).toBe(before);
+});
+
+test("the first evening writes star after star, found again later", async ({ page }) => {
+  await openTonight(page);
+  await expect(page.getByText("This is your sky, and it is still dark.")).toBeVisible();
+  await expect(ink(page, "New star")).toBeFocused();
+  await page.keyboard.type("Learn the piano");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("“Learn the piano” has joined the sky.")).toBeVisible();
+  await expect(ink(page, "New star")).toBeFocused();
+  await expect(ink(page, "New star")).toHaveText("");
+  await page.keyboard.type("Run ten kilometres");
+  await button(page, "some day").click();
+  await page.getByLabel("Its day", { exact: true }).fill("2027-04-02");
+  await button(page, "Keep this day").click();
+  await button(page, "Put it in the sky").click();
+  await expect(page.getByText("“Run ten kilometres” has joined the sky.")).toBeVisible();
+  await button(page, "That is all for tonight").click();
+  await expect(page.getByText("“Learn the piano” and “Run ten kilometres” are new in the sky.")).toBeVisible();
+
+  await page.reload();
+  await button(page, "Every star").click();
+  const list = page.getByRole("dialog", { name: "Every star, 0 of 2 lit" });
+  await expect(list.getByRole("button", { name: /^Learn the piano/ })).toBeVisible();
+  await expect(list.getByRole("button", { name: /^Run ten kilometres.*2 April/ })).toBeVisible();
+});
+
+test("a star page changes its title and its day; a refusal keeps the text, and Escape gives it up", async ({ page }) => {
+  await openTonight(page, sky);
+  await inSky(page, "Piano").click();
+  const heading = page.getByRole("heading");
+  await button(page, "Piano").click();
+  await ink(page, "Title").fill("Piano for four hands");
+  await page.keyboard.press("Enter");
+  await expect(heading).toContainText("“Piano for four hands” has no date");
+  await button(page, "no date").click();
+  await page.getByLabel("Its day", { exact: true }).fill("2027-04-02");
+  await button(page, "Keep this day").click();
+  await expect(heading).toContainText("“Piano for four hands” is for 2 April");
+  const saved = await kept(page);
+  expect(saved).toContain('"title":"Piano for four hands","due":"2027-04-02"');
+
+  await button(page, "Piano for four hands").click();
+  await ink(page, "Title").fill("y".repeat(300));
+  await page.keyboard.press("Enter");
+  await expect(alert(page, "A title cannot be longer")).toBeVisible();
+  await expect(ink(page, "Title")).toHaveText("y".repeat(300));
+  await expect(ink(page, "Title")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(alert(page, /./)).toHaveCount(0);
+  await expect(button(page, "Piano for four hands")).toBeFocused();
+  expect(await kept(page)).toBe(saved);
+});
+
+/** Reaches a control with Tab only. */
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let i = 0; i < 60; i++) {
+    if (await target.evaluate((e) => e === document.activeElement)) return;
+    // Without its toolbars, Firefox goes round the end of the page: the other way reaches the rest.
+    await page.keyboard.press(i < 30 ? "Tab" : "Shift+Tab");
+  }
+  throw new Error(`not reachable with Tab: ${target}`);
+}
+
+test("the visit goes from start to end with the keyboard only", async ({ page }) => {
+  await openTonight(page, sky, EIGHT_WEEKS_AGO);
+  await tabTo(page, begin(page));
+  await page.keyboard.press("Enter");
+  const news = page.getByText("“Finish the book” lit up on 20 December 2026, while you were away.");
+  await expect(news).toBeFocused(); // screen readers go on from there
+  await page.keyboard.press("ArrowRight");
+  const late = page.getByText("“Send the tax return” was for 15 December 2026.");
+  await expect(late).toBeFocused();
+
+  await tabTo(page, button(page, "Light it"));
+  await page.keyboard.press("Space");
+  await expect(page.getByText("“Send the tax return” is lit.")).toBeFocused();
+  await tabTo(page, named(page, "Send the tax return"));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(named(page, "Send the tax return")).toBeFocused();
+
+  await page.keyboard.press("i");
+  await expect(page.getByRole("dialog", { name: "Every star, 2 of 3 lit" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("“Piano” hangs high, without a date.")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("“Send the tax return” is lit, and in the valley stands")).toBeFocused();
+});
+
+test("“Reduce motion” shows no night going by, and everything at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    const seen = window as unknown as { nights: boolean };
+    seen.nights = false;
+    new MutationObserver(() => {
+      seen.nights ||= document.body?.textContent.includes("The nights go by") ?? false;
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  /** Nothing moves, and no words are still on their way. */
+  const expectStill = async () => {
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const pale = await page.locator("main p, main nav button").evaluateAll((all) =>
+      all.filter((e) => getComputedStyle(e).visibility !== "visible" || getComputedStyle(e).opacity !== "1").map((e) => e.textContent));
+    expect(pale).toEqual([]);
+  };
+  await openTonight(page, sky, EIGHT_WEEKS_AGO);
+  await expect(page.getByText(theReturn)).toBeVisible();
+  await expectStill();
+  await begin(page).click();
+  await button(page, "Next: Send the tax return").click();
+  await button(page, "Light it").click();
+  await expect(page.getByText("“Send the tax return” is lit.")).toBeVisible();
+  await expectStill();
+  expect(await page.evaluate(() => (window as unknown as { nights: boolean }).nights)).toBe(false);
+});
+
+test("nothing is asked of another site, not even the typeface", async ({ page, baseURL }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
+  await openTonight(page, sky);
+  await begin(page).click();
+  await button(page, "Every star").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(asked.filter((url) => /averia.*woff2/.test(url))).not.toHaveLength(0);
+  expect(asked.filter((url) => !/^(data|blob):/.test(url) && new URL(url).origin !== baseURL)).toEqual([]);
+});
+
+/** Another tab rewrites the stored sky. */
+async function elsewhere(page: Page, rewrite: (sky: string) => string) {
+  const tab = await page.context().newPage();
+  await tab.goto("/icon.svg");
+  const next = rewrite((await kept(tab))!);
+  await tab.evaluate(([key, value]) => localStorage.setItem(key!, value!), [KEY, next]);
+  await tab.close();
+}
+const music = JSON.stringify({ version: 1, goals: [goal("p", "Piano", 200, 300, { due: "2027-06-01" })], galaxies: [{ id: "m", name: "Music" }] });
+const index = (page: Page) => page.getByRole("dialog");
+const backToTheSky = (page: Page) => index(page).getByRole("button", { name: "Back to the sky" });
+
+test("words opened and left as they were do not undo a change made in another tab", async ({ page }) => {
+  await seedRaw(page, music);
+  await openTonight(page);
+  await inSky(page, "Piano").click();
+  await button(page, "Piano").click();
+  await expect(ink(page, "Title")).toBeFocused();
+  await elsewhere(page, (sky) => sky.replace("Piano", "Cello"));
+  await expect(inSky(page, "Cello")).toBeVisible();
+  await button(page, "Every star").click();
+  await expect(index(page).getByRole("button", { name: /^Cello/ })).toBeVisible();
+  expect(await kept(page)).toContain("Cello");
+
+  await button(page, "Music").click();
+  await elsewhere(page, (sky) => sky.replace("Music", "Songs"));
+  await expect(page.getByText("Songs")).toHaveCount(0); // its field is open
+  await backToTheSky(page).click();
+  await expect(index(page)).toHaveCount(0);
+  expect(await kept(page)).toContain("Songs");
+
+  await inSky(page, "Cello").click();
+  await button(page, "1 June").press("Enter");
+  await elsewhere(page, (sky) => sky.replace("2027-06-01", "2027-08-01"));
+  await button(page, "Every star").click();
+  await expect(index(page).getByRole("button", { name: /^Cello.*1 August/ })).toBeVisible();
+  expect(await kept(page)).toContain("2027-08-01");
+});
+
+test("a galaxy removed in another tab while it is being renamed does not hold the page", async ({ page }) => {
+  await seedRaw(page, music);
+  await openTonight(page);
+  await button(page, "Every star").click();
+  await button(page, "Music").click();
+  await ink(page, "Name of the galaxy").fill("Music and dance");
+  await elsewhere(page, (sky) => sky.replace(/"galaxies":\[.*?\]/, '"galaxies":[]'));
+  await expect(ink(page, "Name of the galaxy")).toHaveCount(0);
+  await backToTheSky(page).click();
+  await expect(index(page)).toHaveCount(0);
+});
+
+test("words being written survive the star or the sky they were written on", async ({ page }) => {
+  await openTonight(page, sky);
+  await inSky(page, "Piano").click();
+  await button(page, "add one that helps it").click();
+  await ink(page, "A star that helps it").fill("Find a teacher");
+  await elsewhere(page, (raw) => JSON.stringify({ version: 1, goals: JSON.parse(raw).goals.slice(0, 2) }));
+  await expect(page.getByText("Still to be written again, in New star: “Find a teacher”.")).toBeVisible();
+  await button(page, "New star").click();
+  await expect(ink(page, "New star")).toHaveText("Find a teacher");
+
+  await ink(page, "New star").press("Enter");
+  await expect(page.getByText("“Find a teacher” has joined the sky.")).toBeVisible();
+  await ink(page, "New star").fill("Tune it");
+  const good = (await kept(page))!;
+  await elsewhere(page, () => "{");
+  await expect(page.getByText("it cannot be read")).toBeVisible();
+  await elsewhere(page, () => good);
+  await button(page, "New star").click();
+  await expect(ink(page, "New star")).toHaveText("Tune it");
+});
+
+test("a title being written is kept when the page is hidden, as a phone may then close it", async ({ page }) => {
+  await openTonight(page, sky);
+  await inSky(page, "Piano").click();
+  await button(page, "Piano").click();
+  await ink(page, "Title").fill("Piano for four hands");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(ink(page, "Title")).toHaveText("Piano for four hands"); // still open
+  expect(await kept(page)).toContain("Piano for four hands");
+});
+
+async function openLightUpDay(page: Page) {
+  await button(page, "More about it").click();
+  await expect(page.locator("[data-rest]")).toBeFocused();
+  await button(page, "on a day to come").press("Enter");
+}
+
+test("a refused entry can be given up without a keyboard", async ({ page }) => {
+  await openTonight(page, sky);
+  const tooLong = "y".repeat(300);
+  await inSky(page, "Piano").click();
+  await button(page, "Piano").click();
+  await ink(page, "Title").fill(tooLong);
+  await button(page, "Every star").click();
+  await expect(alert(page, "A title cannot be longer")).toBeVisible();
+  await button(page, "Leave it as it was").click();
+  await expect(alert(page, /./)).toHaveCount(0);
+  await expect(button(page, "Piano")).toBeFocused();
+
+  await button(page, "New star").click();
+  await ink(page, "New star").fill(tooLong);
+  await button(page, "Back to the sky").click();
+  await expect(alert(page, "A title cannot be longer")).toBeVisible();
+  await button(page, "Give it up").click();
+  await expect(alert(page, /./)).toHaveCount(0);
+  await expect(ink(page, "New star")).toHaveText("");
+  await button(page, "Back to the sky").click();
+  await expect(ink(page, "New star")).toHaveCount(0);
+});
+
+test("a link of a refusal does what it says, and keeps once the star being written", async ({ page }) => {
+  await openTonight(page, [
+    goal("p", "Parent", 200, 300, { synced: true }),
+    goal("k", "Kid", 200, 500, { parentIds: ["p"], failed: true }),
+    goal("l", "Lad", 400, 500, { parentIds: ["p"] }),
+  ]);
+  await inSky(page, "Parent").click();
+  await openLightUpDay(page);
+  await page.getByLabel("The day it lights up").fill("2027-01-10");
+  await button(page, "Keep this day").click();
+  await expect(alert(page, "“Parent” cannot be lit while “Kid” has failed.")).toBeVisible();
+  await button(page, "Try it again").click();
+  await expect(page.getByText("“Kid” is to do again.")).toBeVisible();
+  await expect(alert(page, /./)).toHaveCount(0);
+
+  await button(page, "Every star").click();
+  await index(page).getByRole("button", { name: /^Kid/ }).click();
+  await button(page, "Add a star that helps it").click();
+  await ink(page, "A star that helps it").fill("Extra");
+  await page.getByLabel("a star already there").selectOption("p");
+  await button(page, "Unlink them").click();
+  await expect(page.getByText("“Kid” no longer helps “Parent”.")).toBeVisible();
+  expect(JSON.parse((await kept(page))!).goals.map((g: { title: string }) => g.title)).toEqual(["Parent", "Kid", "Lad", "Extra"]);
+});
+
+test("a past day kept for a dark star lights it, even the one it had before", async ({ page }) => {
+  await openTonight(page, [goal("p", "Piano", 200, 300, { doneOn: "2027-01-02" })]);
+  await inSky(page, "Piano").click();
+  await openLightUpDay(page);
+  await expect(page.getByRole("heading")).toContainText("will light itself on a day to choose");
+  await page.getByLabel("The day it lights up").fill("2027-01-02");
+  await button(page, "Keep this day").click();
+  await expect(inSky(page, "Piano, done")).toBeVisible();
+});
+
+test("the nights since the last visit only go by when the evening begins", async ({ page }) => {
+  await openTonight(page, undefined, EIGHT_WEEKS_AGO);
+  await ink(page, "New star").fill("Learn the piano");
+  await button(page, "some day").press("Enter");
+  await page.getByLabel("Its day", { exact: true }).fill("2027-02-01");
+  await button(page, "Keep this day").click();
+  await button(page, "Put it in the sky").click();
+  await expect(inSky(page, "Learn the piano")).toBeVisible();
+  const places = await inSky(page, "Learn the piano").evaluate(async (star) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      seen.add((star as HTMLElement).style.transform);
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    return [...seen];
+  });
+  expect(places).toHaveLength(1);
+});
+
+test("the last words count the stars lit earlier the same evening", async ({ page }) => {
+  await openTonight(page, sky, EIGHT_WEEKS_AGO);
+  await inSky(page, "Piano").click();
+  await button(page, "Light it").click();
+  await expect(page.getByText("“Piano” is lit")).toBeVisible();
+  await page.reload();
+  await button(page, "Look around alone").click();
+  await button(page, "The whole sky").click();
+  await expect(page.getByText("Two stars shine, two more than on your last visit.")).toBeVisible();
+});
+
+test("looking around with the arrow keys gives the focus to each new sentence", async ({ page }) => {
+  await openTonight(page, [goal("a", "Alpha", 200, 300), goal("a1", "One", 200, 500, { parentIds: ["a"] }),
+    goal("b", "Beta", 900, 300), goal("b1", "Two", 900, 500, { parentIds: ["b"] })]);
+  await tabTo(page, button(page, "Look around alone"));
+  await page.keyboard.press("Enter");
+  const words = page.locator("[data-speech]");
+  await expect(words).toContainText("Alpha");
+  await expect(words).toBeFocused();
+  for (let i = 0; i < 6 && !(await words.textContent())!.includes("Beta"); i++) await page.keyboard.press("ArrowRight");
+  await expect(words).toContainText("Beta");
+  await expect(words).toBeFocused();
+});
+
+test("a day far ahead is in the name of its star, and a long word stays on the page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTonight(page, [goal("a", "https://www.example.org/courses/italian-for-beginners", 200, 300, { due: "2027-10-17" }),
+    goal("b", "Donaudampfschifffahrtselektrizitätenhauptbetriebswerk", 900, 300, { due: "2027-01-12" }),
+    goal("c", "w".repeat(50), 1500, 300, { due: "2027-01-13" })]);
+  await expect(inSky(page, "https").and(page.getByRole("button", { name: /for 17 October/ }))).toBeVisible();
+  const spill = () => page.locator(".tn-voice").evaluate((voice) => voice.scrollWidth - voice.clientWidth);
+  expect(await spill()).toBe(0);
+  await begin(page).click();
+  await expect(button(page, /^Next: /)).toBeVisible();
+  expect(await spill()).toBe(0);
+  await button(page, /^Next: /).click();
+  await expect(button(page, /^Next: /)).toHaveCount(0);
+  expect(await spill()).toBe(0);
+});
+
+test("in a very low window, a name without room waits rather than cover another one", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.clock.setFixedTime(new Date("2027-05-15T21:00:00+02:00"));
+  await seedRaw(page, readFileSync("docs/demo-sky.json", "utf8"));
+  await page.goto("/?tonight");
+  await begin(page).click();
+  await expect(page.getByText("Done already?")).toBeVisible();
+  const clashes = await page.locator(".tn-scene:not([inert]) .tn-star:not([data-quiet], [data-away]) .tn-label").evaluateAll((labels) => {
+    const boxes = labels.map((label) => [label.textContent, label.getBoundingClientRect()] as const);
+    return boxes.flatMap(([a, p], i) => boxes.slice(i + 1).flatMap(([b, q]) =>
+      p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1 ? [`${a} / ${b}`] : []));
+  });
+  expect(clashes).toEqual([]);
+});
