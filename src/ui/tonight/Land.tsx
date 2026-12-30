@@ -408,7 +408,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const flightOf = ({ goal, kind, x, y, k: s, stop }: Thing) => {
     if (kind !== "reeds" || !goal.done || shareOf(time, "winter") > 0.5 || !comesOn(today, `heron${goal.id}`, 0.2)) return null;
     const seen = seenAt(x, stop);
-    return { x: ((seen < W / 2 ? W - seen : -seen) + (seen < W / 2 ? 40 : -40)) / s, y: (horizon - 45 * k - y) / s };
+    const more = 40 + (Math.max(0, plan.stops[stop]!.w - W) / 2) * VALLEY; // the view turns to the ends of a wide constellation
+    return { x: (seen < W / 2 ? W - seen + more : -seen - more) / s, y: (horizon - 45 * k - y) / s };
   };
   const shareLit = (count: number) => count / Math.max(1, sky.length);
   const share = shareLit(sky.filter((g) => g.done).length);

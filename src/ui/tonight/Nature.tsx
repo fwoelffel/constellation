@@ -30,7 +30,7 @@ export const Swallows = ({ x, y, w, h, k, color }: { x: number; y: number; w: nu
 /** Nine geese in a V, who cross the view to the left above the far shore. `half`: from the middle of the view to its side. */
 export const Geese = ({ x, y, half, k, color }: { x: number; y: number; half: number; k: number; color: string }) => (
   <g transform={`translate(${n(x)} ${n(y)})`} fill={color} stroke={color}>
-    <g className="tn-flock" style={vary({ "--tn-from": `${n(half + 40)}px`, "--tn-to": `${n(-half * 1.4 - 160 * k)}px` })}>
+    <g className="tn-flock" style={vary({ "--tn-from": `${n(half + 10)}px`, "--tn-to": `${n(-half - 80 * k)}px`, "--tn-up": `${n(-48 * k)}px` })}>
       {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => (
         <g key={i} transform={`translate(${n(Math.abs(i) * 15 * k)} ${n(i * 4.4 * k)}) scale(${n(k)})`} strokeLinecap="round">
           <path d="M-2-.3L-4.6-.9" strokeWidth=".7" />
