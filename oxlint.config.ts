@@ -3,7 +3,7 @@ import { defineConfig, type OxlintConfig } from "oxlint";
 // Hexagonal architecture: dependencies point towards the domain, never the other way.
 const forbidden = (...layers: string[]) =>
   layers.map((layer) => ({
-    group: [`@/${layer}`, `@/${layer}/**`, `**/${layer}`, `**/${layer}/**`],
+    group: [`@/${layer}`, `@/${layer}/**`, `**/${layer}`, `**/${layer}/**`, "!react-dom/server"], // which is not our server
     message: `Forbidden import from this layer (${layer}): see "Architecture" in CLAUDE.md.`,
   }));
 const restrict = (patterns: { group: string[]; message: string }[]): OxlintConfig["rules"] => ({
