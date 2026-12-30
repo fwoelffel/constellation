@@ -773,8 +773,8 @@ body {
   animation: tn-flap var(--tn-step) calc(var(--tn-turn) * -0.17s) ease-in-out infinite alternate;
 }
 .tonight .tn-flock {
-  transform: translate(calc(var(--tn-from) * 0.2), -12px);
-  animation: tn-flock 64s -2s linear infinite;
+  transform: translate(calc(var(--tn-from) * 0.2), calc(var(--tn-up) * 0.4));
+  animation: tn-flock 54s -2s linear infinite;
 }
 .tonight .tn-firefly {
   opacity: 0.6;
@@ -2319,9 +2319,15 @@ body {
 @keyframes tn-flock {
   from {
     transform: translateX(var(--tn-from));
+    opacity: 0;
+  }
+  5%,
+  95% {
+    opacity: 1;
   }
   to {
-    transform: translate(var(--tn-to), -48px);
+    transform: translate(var(--tn-to), var(--tn-up));
+    opacity: 0; /* the next constellation may still see them */
   }
 }
 @keyframes tn-firefly {
@@ -2367,11 +2373,10 @@ body {
   52% {
     transform: translate(calc(var(--tn-x) * 0.3), calc(var(--tn-y) * 0.7));
   }
-  72% {
+  68% {
     opacity: 1;
-    transform: translate(var(--tn-x), var(--tn-y));
   }
-  72.1%,
+  72%,
   to {
     opacity: 0;
     transform: translate(var(--tn-x), var(--tn-y));

@@ -1087,6 +1087,22 @@ for (const [name, day, there, moves, gone] of [
     await expect(inValley(page, there)).toHaveCount(0);
   });
 
+for (const [name, day, bird, end] of [["geese", "2027-10-02", "tn-flock", 0.999], ["the heron", "2027-10-11", "tn-flies", 0.719]] as const)
+  test(`${name} fade away at the end of their flight, which another view may see`, async ({ page }) => {
+    await seeValley(page, day, goal("m25", "Watch birds", 500, 450, { done: true, doneOn: "2026-12-20", parentIds: ["m1"] }));
+    await expect.poll(() => life(page, "running", [bird])).toEqual([bird]);
+    const seen = await page.evaluate(([wanted, at]) => {
+      const flights = document.getAnimations().filter((one) => (one as CSSAnimation).animationName === wanted);
+      return flights.map((one) => {
+        one.pause();
+        const { duration, delay } = one.effect!.getTiming();
+        one.currentTime = Number(duration) * at + delay!;
+        return Number(getComputedStyle((one.effect as KeyframeEffect).target!).opacity);
+      });
+    }, [bird, end] as const);
+    expect(Math.max(...seen)).toBeLessThan(0.1);
+  });
+
 test("a cat sits on the bench once in a while", async ({ page }) => {
   await seeValley(page, "2027-10-01");
   await expect(page.locator(".tn-hills .tn-look")).toHaveCount(1);
