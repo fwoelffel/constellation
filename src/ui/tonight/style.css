@@ -638,7 +638,7 @@ body {
   stroke: #4a381f;
   stroke-width: 0;
   transform: translateX(var(--tn-halt));
-  animation: tn-passer 48s linear infinite;
+  animation: tn-passer 48s -2s linear infinite; /* at the window from the start, even if the valley is held */
 }
 /* Somebody comes, a while after the light. */
 .tonight .tn-come {
@@ -816,10 +816,14 @@ body {
   animation-duration: 20s, 18s;
 }
 .tonight .tn-alive:not([data-lit]) *,
-.tonight [data-off] :is(.tn-alive, .tn-people, .tn-wild) * {
+.tonight [data-off] :is(.tn-alive, .tn-wild) * {
   animation: none;
 }
-.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-people *, .tn-wild *, .tn-stands, .tn-flies, .tn-flies *) {
+/* Paused rather than stopped, or the snowman would be made again; and those who come still do. */
+.tonight [data-off] .tn-come * {
+  animation-play-state: paused;
+}
+.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-come *, .tn-wild *, .tn-stands, .tn-flies, .tn-flies *) {
   animation-play-state: paused;
 }
 
