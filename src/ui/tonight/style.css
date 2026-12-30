@@ -706,6 +706,29 @@ body {
   transform: rotate(30deg);
   animation: tn-sip 16s ease-in-out infinite;
 }
+.tonight .tn-circle {
+  opacity: 0.3;
+  transform: scale(0.7);
+  animation: tn-circle 5.4s calc(var(--tn-turn) * -1.8s) linear infinite;
+}
+.tonight .tn-stroke {
+  transform: rotate(-50deg);
+  animation: tn-stroke 2.8s linear infinite;
+}
+.tonight .tn-splash {
+  opacity: 0;
+  animation: tn-splash 11s infinite;
+}
+.tonight .tn-bob {
+  animation: tn-bob 2.6s ease-in-out infinite alternate;
+}
+.tonight .tn-row {
+  animation: tn-row 1.9s ease-in-out infinite alternate;
+}
+.tonight .tn-oar {
+  transform: rotate(20deg);
+  animation: tn-oar 1.9s ease-in-out infinite alternate;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2016,6 +2039,72 @@ body {
   28%,
   35% {
     transform: rotate(-20deg);
+  }
+}
+@keyframes tn-circle {
+  from {
+    opacity: 0.55;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* An arm goes over the water, then out of sight under it. */
+@keyframes tn-stroke {
+  from {
+    opacity: 1;
+    transform: rotate(-190deg);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(5deg);
+  }
+  51%,
+  99% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(170deg);
+  }
+}
+@keyframes tn-splash {
+  from,
+  12%,
+  21%,
+  to {
+    opacity: 0;
+    transform: none;
+  }
+  14% {
+    opacity: 0.8;
+  }
+  20% {
+    opacity: 0;
+    transform: translate(2px, -1px);
+  }
+}
+@keyframes tn-bob {
+  to {
+    transform: translateY(0.7px) rotate(2deg);
+  }
+}
+@keyframes tn-row {
+  from {
+    transform: rotate(16deg);
+  }
+  to {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes tn-oar {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(38deg);
   }
 }
 @keyframes tn-snow {

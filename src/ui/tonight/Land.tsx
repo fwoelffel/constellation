@@ -7,7 +7,7 @@ import { t } from "../language";
 import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
-import { Picnic, Skaters, Sledge, Snowman, type Patch, type Rink, type Run } from "./People";
+import { Bathers, Picnic, Rower, Skaters, Sledge, Snowman, type Patch, type Rink, type Run } from "./People";
 import { isStill, Turning } from "./Scene";
 import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -207,11 +207,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const isBehindBench = (seen: number) => seen > SPOT * W - 125 && seen < SPOT * W + 80;
   /** The scale of what stands at this height, next to this thing. */
   const near = (thing: Thing, y: number) => (thing.k * sizeAt(y)) / sizeAt(thing.y);
-  /** Skaters keep to the side of a lit star, by the jetty if there is one, and off the banks. */
-  const rinkOf = (lit: readonly Thing[]): Rink | null => {
-    const rx = Math.min(150 * k, W * 0.2);
+  /** Those of these kinds, in this order. */
+  const among = (lit: readonly Thing[], kinds: readonly Kind[]) => kinds.flatMap((kind) => lit.filter((thing) => thing.kind === kind));
+  /** A part of the lake beside one of these, off the banks, `reach` as wide on each side. */
+  const rinkOf = (hosts: readonly Thing[], reach = 150): Rink | null => {
+    const rx = Math.min(reach * k, W * 0.2);
     const top = horizon + 9;
-    for (const thing of lit.toSorted((a, b) => Number(b.kind === "jetty") - Number(a.kind === "jetty")))
+    for (const thing of hosts)
       for (const off of [0.75, -0.75, 0]) {
         const x = thing.x + off * rx;
         const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - top;
@@ -271,15 +273,20 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   /** Under each constellation, who is there this evening. A place is only looked for when its turn comes. */
   const company = plan.stops.map(({ root }, stop) => {
     const lit = things.filter((thing) => thing.stop === stop && thing.goal.done);
+    const byJetty = [...among(lit, ["jetty"]), ...lit];
     const home = lit.find(({ kind }) => hasWindow(kind))?.key;
     let scene: ReactNode = null;
     const who = companyOf(today, root.id, (one) => {
       if (one === "passer") return home !== undefined;
       if (one === "picnic") {
-        const patch = shareOf(time, "spring") > 0.5 && patchOf(PICNIC.flatMap((kind) => lit.filter((thing) => thing.kind === kind)), 18, 18);
+        const patch = shareOf(time, "spring") > 0.5 && patchOf(among(lit, PICNIC), 18, 18);
         if (patch) scene = <Picnic patch={patch} glow={`url(#${id}-lamp)`} />;
+      } else if (one === "bathers" || one === "rower") {
+        const isWarm = shareOf(time, "summer") > 0.5;
+        const rink = isWarm && (one === "bathers" ? rinkOf(byJetty, 110) : rinkOf(among(lit, ["boat", "jetty"]), 210));
+        if (rink) scene = one === "bathers" ? <Bathers rink={rink} /> : <Rower rink={rink} glow={`url(#${id}-lamp)`} />;
       } else if (isFrozen) {
-        const rink = one === "skaters" && rinkOf(lit);
+        const rink = one === "skaters" && rinkOf(byJetty);
         const run = one === "sledge" && runOf(lit);
         const patch = one === "snowman" && patchOf(lit.filter(({ kind }) => LAMPS[kind]), 46, 14);
         scene = rink ? <Skaters rink={rink} /> : run ? <Sledge run={run} /> : patch ? <Snowman patch={patch} /> : null;
