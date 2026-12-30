@@ -4,7 +4,7 @@ import type { FlagStore, SeasonStore, SkyFormat, Visits, VisitStore } from "@/ap
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
 import { useEvening, useSky } from "./evening";
-import { planSky, type Size } from "./layout";
+import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
 import { nameOf, SEASONS, timeIn, type Season } from "./season";
 import { Visit } from "./Visit";
@@ -16,6 +16,7 @@ type Props = {
   visitStore: VisitStore;
   pauseStore: FlagStore;
   seasonStore: SeasonStore;
+  listStore: FlagStore; // every star, beside the sky
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   isSwitched: boolean; // the current interface was just left for this one
@@ -23,7 +24,7 @@ type Props = {
   onLanguage(): void; // the other one
 };
 
-export function Tonight({ session, visits, visitStore, seasonStore, ...given }: Props) {
+export function Tonight({ session, visits, visitStore, seasonStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
   const [chosen, setChosen] = useState(() => SEASONS.find((season) => season === seasonStore.load()) ?? null);
   const choose = (season: Season | null) => {
@@ -62,10 +63,17 @@ export function Tonight({ session, visits, visitStore, seasonStore, ...given }: 
     };
   }, []);
 
+  const [isListed, setListed] = useState(() => listStore.load());
+  const room = size ? sheetOf(size) : 0;
+  const sheet = isListed && evening.isKnown ? room : 0;
   // `hasFont` counts: the widths of the titles depend on it.
   const plans = useMemo(
-    () => size && hasFont && { near: planSky(sky, size, false), whole: planSky(sky, size, true) },
-    [sky, size, hasFont],
+    () => {
+      if (!size || !hasFont) return null;
+      const view = { w: size.w - sheet, h: size.h };
+      return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
+    },
+    [sky, size, sheet, hasFont],
   );
   return (
     <div className="tonight" data-season={nameOf(timeIn(chosen, today))} ref={root}>
@@ -78,6 +86,14 @@ export function Tonight({ session, visits, visitStore, seasonStore, ...given }: 
           chosen={chosen}
           onSeason={choose}
           plans={plans}
+          sheet={sheet}
+          onList={
+            room > 0 &&
+            ((isOpen) => {
+              setListed(isOpen);
+              listStore.save(isOpen);
+            })
+          }
           onNewDay={(today) => begin(today, visitStore.open(today))}
           lost={lost}
           setLost={setLost}

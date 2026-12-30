@@ -2,19 +2,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
-import { daysUntil, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
+import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { t } from "../language";
 import { Dust } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf, Hill } from "./Land";
-import { isPhone, voiceTop, type Plan, type Stop } from "./layout";
+import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Heights, Scene, Turning, type Wave } from "./Scene";
 import { between, nameOf, paint, timeIn, wholeOf, type Season } from "./season";
+import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
+import { Dots, Screen } from "./Tour";
 import { Menu, Replace } from "./Transfer";
 import { saveCopy, Trouble, Unread } from "./Trouble";
 import { Wish } from "./Wish";
@@ -57,6 +59,8 @@ type VisitProps = WritingProps & {
   chosen: Season | null;
   onSeason(season: Season | null): void;
   plans: { near: Plan; whole: Plan };
+  sheet: number; // px taken by every star, on its page beside the sky
+  onList: ((isOpen: boolean) => void) | false; // false: no room beside the sky, the page covers it
   pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean;
@@ -72,6 +76,8 @@ export function Visit({
   chosen,
   onSeason,
   plans: { near, whole },
+  sheet,
+  onList,
   pauseStore,
   file,
   isShared,
@@ -86,7 +92,7 @@ export function Visit({
   const { visits } = evening;
   const state = useSky(session);
   const { sky, today, galaxies } = state;
-  const [mode, setMode] = useState<Mode>("arrival");
+  const [chosenMode, setMode] = useState<Mode>("arrival");
   const [turned, setTurned] = useState<number | null>(null); // centre of the view, once it has left the one of its constellation
   /** The main star in front of you. By its name, as a change can move it in the order; `at` is where it stood, once it is gone. */
   const [faced, setFaced] = useState<{ id: GoalId | null; at: number }>({ id: null, at: 0 });
@@ -119,15 +125,28 @@ export function Visit({
   const drag = useRef<{ x: number; y: number; from: number; moved: boolean } | null>(null);
   const voice = useRef<HTMLDivElement>(null);
   const draft = useRef<Draft | null>(null);
+  /** Beside the sky, the page of every star has its own: the name of a galaxy, and its last line. */
+  const [naming, writing] = [useRef<Draft | null>(null), useRef<Draft | null>(null)];
+  const drafts = [naming, writing, draft];
   const saying = useRef<Told>([]); // what the stop says now
   /** Where the focus goes back to, once this page is closed. */
   const opener = useRef("");
   const [isFromWish, setFromWish] = useState(false);
-  const [listAt, setListAt] = useState<GoalId | null>(null);
+  const [isFromList, setFromList] = useState(false);
+  const [listAt, setListAt] = useState<{ id: GoalId | null } | null>(null); // where the page of every star was asked to open
+
+  if (sheet > 0 && page === "index") setPage(null); // the window has grown: it has its place beside the sky
 
   const { size } = near;
   const { w: W } = size;
   const phone = isPhone(size);
+  // On a phone the visit stops everywhere, in the order of the sky: nothing is left to look around for.
+  const mode: Mode =
+    phone && (chosenMode === "around" || chosenMode === "rest")
+      ? "visit"
+      : !phone && chosenMode === "visit" && tour.length === 0
+        ? "around"
+        : chosenMode;
   const clamp = (x: number) => Math.min(Math.max(x, W / 2), Math.max(W / 2, near.width - W / 2));
   const isWhole = page === "wish" || mode === "arrival" || mode === "rest" || mode === "end";
   const isLow = mode === "end" && !page;
@@ -136,6 +155,9 @@ export function Visit({
   const stop = stopAt(faced.id) >= 0 ? stopAt(faced.id) : Math.max(0, Math.min(faced.at, end));
   const facing: Stop | undefined = near.stops[stop];
   const centre = clamp(turned ?? facing?.centre ?? 0);
+  const aloneAt = phone ? near.stops.findIndex(({ root: main }) => isLone(sky, main)) : -1; // they share the last screen
+  const isAlone = aloneAt >= 0 && stop >= aloneAt;
+  const hasRows = phone && mode === "visit"; // the answer is under them, and what is said over them stays
   const opened = sky.find((g) => g.id === openId);
   const open = opened?.id ?? null;
   const [gone, setGone] = useState(0);
@@ -153,7 +175,7 @@ export function Visit({
   const speak = (...places: string[]) => {
     voice.current?.scrollTo(0, 0);
     requestAnimationFrame(() => {
-      const page = document.querySelector(".tn-index") ?? voice.current;
+      const page = document.querySelector(".tn-index[aria-modal]") ?? voice.current;
       [...places, "[data-answer]", "h2, [data-speech]", ".tn-ink"]
         .map((place) => page?.querySelector<HTMLElement>(place))
         .find(Boolean)
@@ -171,9 +193,11 @@ export function Visit({
   };
   /** Before looking elsewhere: false if what is written is refused, and stays. */
   const leave = () => {
-    if (draft.current && !draft.current.keep()) return false;
-    draft.current = null;
-    return true;
+    return drafts.every((one) => {
+      if (one.current && !one.current.keep()) return false;
+      one.current = null;
+      return true;
+    });
   };
   /** Only turns the view: what is written or said stays. */
   const aim = (at: number) => {
@@ -210,6 +234,7 @@ export function Visit({
   const others = useMemo(() => near.stops.map(({ root: main }) => main).filter(({ id }) => !tour.includes(id)), [near, tour]);
   /** `from`: the visit begins with the constellation in front of you, or goes on from it if it was left on the way. */
   const begin = (from?: number) => {
+    if (phone) return go("visit", 0);
     const ids = tourOf(
       sky,
       near.stops.map(({ root: main }) => main),
@@ -233,11 +258,22 @@ export function Visit({
     setTourAt(i);
     go("visit", stopAt(tour[i]));
   };
+  /** On a phone. `isSwipe`: from one star without links to the next, instead of past them all. */
+  const turnPage = (way: 1 | -1, isSwipe = false) => {
+    if (mode === "arrival") return way > 0 ? begin() : undefined;
+    if (mode === "end") return way < 0 ? go("visit", aloneAt < 0 ? end : aloneAt) : undefined;
+    if (isAlone && !isSwipe) return way > 0 ? go("end") : go(aloneAt > 0 ? "visit" : "arrival", Math.max(0, aloneAt - 1));
+    if (stop + way < 0) return go("arrival", 0);
+    if (stop + way > end) return go("end");
+    go("visit", stop + way);
+  };
   const goOn = () => {
+    if (phone) return turnPage(1);
     if (nextAt >= 0) visitAt(nextAt);
     else go(others.length > 0 ? "rest" : "end");
   };
   const goBack = () => {
+    if (phone) return turnPage(-1);
     const last = tour.findLastIndex((id) => stopAt(id) >= 0);
     if (mode === "visit") {
       if (previousAt >= 0) visitAt(previousAt);
@@ -277,7 +313,8 @@ export function Visit({
     const word = (document.activeElement as HTMLElement | null)?.dataset["word"];
     opener.current = word && voice.current?.contains(document.activeElement) ? word : "";
     setFromWish(page === "wish");
-    if (isWhole) setMode("around");
+    setFromList(sheet > 0 && !!document.activeElement?.closest(".tn-index"));
+    if (isWhole) setMode(phone ? "visit" : "around");
     turnTo(id);
     setPage(null);
     hush();
@@ -294,20 +331,28 @@ export function Visit({
     const word = opener.current;
     requestAnimationFrame(() => {
       const star =
+        (isFromList && document.getElementById(`tn-row-${id}`)) ||
         (word && voice.current?.querySelector<HTMLElement>(`[data-word="${word}"]`)) ||
         document.getElementById(`tn-star-n-${id}`);
-      if (star?.checkVisibility({ visibilityProperty: true })) star.focus({ preventScroll: true });
-      else speak();
+      if (!star?.checkVisibility({ visibilityProperty: true })) return speak();
+      star.focus({ preventScroll: true });
+      if (voice.current?.contains(star)) star.scrollIntoView({ block: "nearest" });
     });
   };
 
   const openPage = (next: "index" | "wish" | "import", at: GoalId | null = null) => {
     if (!leave()) return;
     if (page === next) return next === "wish" ? speak(".tn-ink") : undefined;
+    if (next === "index") setListAt({ id: at });
+    if (next === "index" && onList) return onList(true);
     opener.current = (document.activeElement as HTMLElement | null)?.dataset["word"] ?? "";
     hush();
-    setListAt(at);
     setPage(next);
+  };
+  const closeList = () => {
+    if (!onList || !leave()) return;
+    onList(false);
+    requestAnimationFrame(() => document.getElementById("tn-open-index")?.focus());
   };
   /** The focus goes back to the word that opened the page. */
   const closePage = () => {
@@ -316,12 +361,13 @@ export function Visit({
     const [from, word] = [page, opener.current];
     hush();
     setPage(null);
-    requestAnimationFrame(() =>
-      (
+    requestAnimationFrame(() => {
+      const opening =
         (word && voice.current?.querySelector<HTMLElement>(`[data-word="${word}"]`)) ||
-        document.getElementById(`tn-open-${from}`)
-      )?.focus(),
-    );
+        document.getElementById(`tn-open-${from}`);
+      if (opening) opening.focus();
+      else speak();
+    });
   };
 
   const change: Change = (about, run, tell) => {
@@ -396,11 +442,11 @@ export function Visit({
     speak();
   };
   /** What is asked from any sentence; the guide then says what it did. */
-  const onDeed = (deed: Deed) => {
+  const onDeed = (deed: Deed, isMark = false) => {
     if (!leave()) return;
     const { goal } = deed;
     const { id } = goal;
-    const isHere = !open && (mode === "visit" || mode === "around"); // the visit goes on with its next question
+    const isHere = !open && !hasRows && (mode === "visit" || mode === "around"); // the visit goes on with its next question
     const outcome = {
       light: () =>
         change(
@@ -451,8 +497,15 @@ export function Visit({
       },
     }[deed.do]();
     if (outcome.ok && deed.do === "out") setOpen(null);
-    if (outcome.ok) speak();
+    if (outcome.ok && !isMark) speak();
     else speakIfLost();
+  };
+  /** In a list, the focus stays on the star that was pressed. */
+  const onMark = (goal: Goal) => {
+    const star = document.activeElement;
+    onDeed({ do: goal.done ? "dark" : "light", goal, words: "" }, true);
+    // The answer comes up from below, and could cover it.
+    requestAnimationFrame(() => star?.closest(".tn-line")?.scrollIntoView({ block: "nearest" }));
   };
   const hands: Hands = {
     onOpen: openStar,
@@ -510,12 +563,14 @@ export function Visit({
         return;
       const turn = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
       if (event.key === "Escape") {
-        if (draft.current?.drop()) return;
+        if (drafts.some((one) => one.current?.drop())) return;
         if (page) closePage();
         else if (open) closeStar();
+        else if (sheet > 0 && document.activeElement?.closest(".tn-index")) closeList();
       } else if (isUnread) return;
       else if (event.key === "i") {
         if (page === "index") closePage();
+        else if (sheet > 0) closeList();
         else openPage("index");
       } else if (event.key === "n") {
         event.preventDefault();
@@ -539,7 +594,9 @@ export function Visit({
   });
 
   const onDown = (event: PointerEvent) => {
-    if (isWhole || event.button !== 0) return;
+    if (event.button !== 0 || (isWhole && (!phone || page))) return;
+    // Under a finger, the words turn the sky as well as the sky itself.
+    if (event.currentTarget === voice.current && (event.pointerType === "mouse" || (event.target as Element).closest("input"))) return;
     drag.current = { x: event.clientX, y: event.clientY, from: centre, moved: false };
   };
   const onMove = (event: PointerEvent) => {
@@ -552,9 +609,10 @@ export function Visit({
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
     }
+    if (isWhole) return;
     const next = clamp(hold.from + by);
     if (event.pointerType === "mouse") {
-      if (mode === "visit") setMode("around");
+      if (mode === "visit" && !phone) setMode("around");
       if (nearest(next) !== stop) {
         aim(nearest(next));
         hush();
@@ -567,6 +625,11 @@ export function Visit({
     drag.current = null;
     if (!hold?.moved) return;
     setDragging(false);
+    if (isWhole) {
+      const by = hold.x - event.clientX;
+      if (Math.abs(by) > W * 0.14 && facing) turnPage(by > 0 ? 1 : -1);
+      return;
+    }
     if (event.pointerType === "mouse" || !facing) return setTurned(settle(near, centre));
     // A finger turns the head: to the next constellation, or back to this one.
     const edge = hold.from + hold.x - event.clientX;
@@ -575,7 +638,8 @@ export function Visit({
     // During the visit, the next stop; otherwise the next constellation.
     if (mode === "visit" && (isPast || edge < start - W * 0.14)) {
       setTurned(null);
-      if (isPast) goOn();
+      if (phone) turnPage(isPast ? 1 : -1, true);
+      else if (isPast) goOn();
       else goBack();
     } else if (isPast && stop < end) {
       face(stop + 1);
@@ -603,13 +667,13 @@ export function Visit({
   const kind = facing && kindOfStop(sky, facing.root, today);
   const met =
     mode === "visit"
-      ? tour.slice(0, tourAt).filter((id) => first.some((g) => g.id === id && kindOfStop(first, g, today) === kind)).length
+      ? (phone ? near.stops.slice(0, stop).map(({ root: main }) => main.id) : tour.slice(0, tourAt)).filter((id) => first.some((g) => g.id === id && kindOfStop(first, g, today) === kind)).length
       : 0;
   const speech: Told = useMemo(() => {
-    const undone = answer && !answer.canUndo ? [...answer.said, " "] : [];
+    const undone = answer && !answer.canUndo && !hasRows ? [...answer.said, " "] : [];
     const isNear = mode === "visit" || mode === "around";
     if (isLater) return sayLater(sky, showDay, today);
-    if (answer?.canUndo && isNear) return withUndo(answer);
+    if (answer?.canUndo && !hasRows && (isNear || sheet > 0)) return withUndo(answer);
     return [
       ...undone,
       ...(mode === "arrival"
@@ -618,11 +682,11 @@ export function Visit({
           ? sayRest(sky, others, today)
           : mode === "end"
             ? sayEnd(first, sky, since, foundOf, visits.last !== null)
-            : facing
-              ? sayStop(sky, facing.root, today, fresh, met, mode === "visit" ? askedBefore(asked, facing.root.id) : undefined)
+            : facing && !isAlone
+              ? sayStop(sky, facing.root, today, fresh, met, mode === "visit" ? askedBefore(asked, facing.root.id) : undefined, phone)
               : []),
     ];
-  }, [isLater, sky, showDay, today, mode, answer, facing, visits, fresh, since, first, others, met, asked]);
+  }, [isLater, sky, showDay, today, mode, answer, facing, visits, fresh, since, first, others, met, asked, sheet, phone, hasRows, isAlone]);
   useEffect(() => {
     saying.current = speech;
   });
@@ -657,6 +721,8 @@ export function Visit({
     );
   };
 
+  const isTour = hasRows && (!page || page === "index") && !opened && !!facing && !isUnread;
+  const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
   const scene = { sky, today, time, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
@@ -700,6 +766,7 @@ export function Visit({
       style={
         {
           "--tn-horizon": `${near.horizon}px`,
+          "--tn-sheet": `${sheet}px`,
           "--tn-voice": `${voiceTop(size, isLow)}px`,
           "--tn-rise": `${isLow ? voiceTop(size, true) - voiceTop(size, false) : 0}px`,
           "--tn-night": paint(time, "ground", "#041715"), // the dark of the hill, under the words
@@ -734,7 +801,16 @@ export function Visit({
         }}
       </Turning>
       <main className="tn-under" inert={page === "index"}>
-        <div className="tn-voice" ref={voice}>
+        <div
+          className="tn-voice"
+          ref={voice}
+          data-swipe={(phone && !page && !opened) || undefined}
+          data-tour={isTour || undefined}
+          {...(phone &&
+            !page &&
+            !opened && { onPointerDown: onDown, onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: onUp })}
+          aria-live={sheet > 0 ? "polite" : undefined}
+        >
           {!isUnread && <Trouble state={state} file={file} lost={lost} />}
           {page === "import" ? (
             <Replace picked={picked} state={state} hands={hands} wrong={wrong} onReplace={replace} onClose={closePage} />
@@ -813,7 +889,7 @@ export function Visit({
                 <Path isMain onPress={() => begin()}>
                   {t("tonight.visit.begin")}
                 </Path>
-                <Path onPress={() => go("around", 0)}>{t("tonight.visit.lookAlone")}</Path>
+                {!phone && <Path onPress={() => go("around", 0)}>{t("tonight.visit.lookAlone")}</Path>}
               </div>
             </>
           ) : mode === "rest" ? (
@@ -825,11 +901,9 @@ export function Visit({
                 <Path isMain onPress={() => go("end")}>
                   {t("tonight.visit.allSeen")}
                 </Path>
-                {!phone && (
-                  <Path to="back" onPress={goBack}>
-                    {t("tonight.visit.turnBack")}
-                  </Path>
-                )}
+                <Path to="back" onPress={goBack}>
+                  {t("tonight.visit.turnBack")}
+                </Path>
                 <Path onPress={() => go("around", 0)}>{t("tonight.visit.lookAround")}</Path>
               </nav>
             </>
@@ -840,10 +914,57 @@ export function Visit({
               </p>
               <div className="tn-acts tn-late" data-after={lit.length > 0 || undefined}>
                 {days}
-                <Path onPress={() => begin()}>{tour.length > 0 ? t("tonight.visit.again") : t("tonight.visit.beginOne")}</Path>
-                <Path onPress={() => go("around", stop)}>{t("tonight.visit.lookAround")}</Path>
+                <Path onPress={() => begin()}>{tour.length > 0 || phone ? t("tonight.visit.again") : t("tonight.visit.beginOne")}</Path>
+                {!phone && <Path onPress={() => go("around", stop)}>{t("tonight.visit.lookAround")}</Path>}
               </div>
             </>
+          ) : phone ? (
+            <div className="tn-tour">
+              <Screen
+                key={isAlone ? "alone" : facing.root.id}
+                state={state}
+                root={facing.root}
+                hands={hands}
+                onMark={onMark}
+                write={
+                  !page && (
+                    <WriteLine
+                      session={session}
+                      state={state}
+                      change={change}
+                      draftRef={writing}
+                      isWrong={wrong !== null}
+                      onWrong={setWrong}
+                      onWritten={onWritten}
+                    />
+                  )
+                }
+              >
+                {speech.length > 0 && (
+                  <p className="tn-say" data-speech tabIndex={-1}>
+                    {talk}
+                  </p>
+                )}
+              </Screen>
+              <nav className="tn-acts tn-turns" aria-label={t("tonight.visit.name")}>
+                <Path isMain onPress={goOn}>
+                  {isAlone || stop === end
+                    ? t("tonight.visit.seeAll")
+                    : stop + 1 === aloneAt
+                      ? t("tonight.visit.alone")
+                      : near.stops[stop + 1]!.root.title}
+                </Path>
+                {!hasTurned && !answer && end > 0 && <span className="tn-hint">{t("tonight.visit.swipeToo")}</span>}
+              </nav>
+              {!page && (
+                <div className="tn-index-said">
+                  <p role="status" data-answer={answer !== null || undefined} tabIndex={-1}>
+                    {answer && <Say said={withUndo(answer)} hands={hands} />}
+                  </p>
+                  <Wrong said={wrong} hands={hands} />
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <p
@@ -867,26 +988,22 @@ export function Visit({
                       t("tonight.visit.seeAll")
                     )}
                   </Path>
-                  {previousAt >= 0 && !phone && (
+                  {previousAt >= 0 && (
                     <Path to="back" onPress={goBack}>
                       {t("tonight.visit.turnBack")}
                     </Path>
                   )}
-                  <Path onPress={() => go("around", stop)}>{phone ? t("tonight.visit.leaveShort") : t("tonight.visit.leave")}</Path>
+                  <Path onPress={() => go("around", stop)}>{t("tonight.visit.leave")}</Path>
                   {!hasTurned && !answer && end > 0 && (
                     <span className="tn-hint">
-                      {phone
-                        ? t("tonight.visit.swipeToo")
-                        : t("tonight.visit.keysToo")}
+                      {t("tonight.visit.keysToo")}
                     </span>
                   )}
                 </nav>
               ) : (
                 <>
                   <p className="tn-more">
-                    {phone
-                      ? t("tonight.visit.swipe")
-                      : t("tonight.visit.drag")}{" "}
+                    {t("tonight.visit.drag")}{" "}
                     {t("tonight.visit.choose")}
                   </p>
                   <div className="tn-acts">
@@ -898,7 +1015,7 @@ export function Visit({
               )}
             </>
           )}
-          {!page && !opened && <Wrong said={wrong} hands={hands} />}
+          {!page && !opened && !isTour && <Wrong said={wrong} hands={hands} />}
         </div>
 
         <div
@@ -925,7 +1042,7 @@ export function Visit({
             day={isWhole ? 0 : day}
             isLive={day !== 0}
             isShown={!isWhole}
-            stop={mode === "visit" ? stop : null}
+            stop={mode === "visit" && !isAlone ? stop : null}
             tonight={null}
             {...scene}
             cam={centre}
@@ -948,7 +1065,17 @@ export function Visit({
         </div>
 
         <header className="tn-edge">
-          <strong>Constellation</strong>
+          {hasDots && facing ? (
+            <Dots
+              size={size}
+              stops={near.stops}
+              aloneAt={aloneAt}
+              at={mode === "visit" ? stop : null}
+              onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
+            />
+          ) : (
+            <strong>Constellation</strong>
+          )}
           <span className="tn-edge-words">
             {!isUnread && (
               <>
@@ -957,34 +1084,40 @@ export function Visit({
                   <button
                     type="button"
                     className="tn-do tn-undo"
+                    aria-label={t("common.undo")}
                     title={t("tonight.visit.undoLast")}
                     aria-description={t("tonight.visit.lastChange")}
                     onClick={undo}
                   >
                     <Mark of="back" />
-                    {t("common.undo")}
+                    <span>{t("common.undo")}</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="tn-do"
-                  id="tn-open-index"
-                  aria-keyshortcuts="i"
-                  title={t("tonight.visit.indexHint")}
-                  onClick={() => openPage("index")}
-                >
-                  {t(phone ? "tonight.visit.indexShort" : "tonight.visit.index")}
-                </button>
-                <button
-                  type="button"
-                  className="tn-do"
-                  id="tn-open-wish"
-                  aria-keyshortcuts="n"
-                  title={t("tonight.visit.wishHint")}
-                  onClick={() => openPage("wish")}
-                >
-                  {t(phone ? "tonight.visit.wishShort" : "tonight.visit.wish")}
-                </button>
+                {sheet === 0 && (
+                  <button
+                    type="button"
+                    className="tn-do"
+                    id="tn-open-index"
+                    aria-keyshortcuts="i"
+                    title={t("tonight.visit.indexHint")}
+                    onClick={() => openPage("index")}
+                  >
+                    {t(phone ? "tonight.visit.indexShort" : "tonight.visit.index")}
+                  </button>
+                )}
+                {/* Beside the dots there is no room for it: every star, and the last constellation, end with a line to write one. */}
+                {!hasDots && (
+                  <button
+                    type="button"
+                    className="tn-do"
+                    id="tn-open-wish"
+                    aria-keyshortcuts="n"
+                    title={t("tonight.visit.wishHint")}
+                    onClick={() => openPage("wish")}
+                  >
+                    {t(phone ? "tonight.visit.wishShort" : "tonight.visit.wish")}
+                  </button>
+                )}
               </>
             )}
             <Menu
@@ -1000,7 +1133,7 @@ export function Visit({
           </span>
         </header>
       </main>
-      {page === "index" && (
+      {(page === "index" || sheet > 0) && (
         <EveryStar
           plan={near}
           file={file}
@@ -1008,17 +1141,22 @@ export function Visit({
           state={state}
           hands={hands}
           change={change}
-          draftRef={draft}
+          drafts={{ name: naming, line: writing }}
           answer={answer}
           wrong={wrong}
           onWrong={setWrong}
+          onWritten={onWritten}
+          onMark={onMark}
+          onSpeak={speak}
+          isBeside={sheet > 0}
+          open={open}
           at={listAt}
           isHeld={isHeld}
           onHold={(held) => {
             setHeld(held);
             pauseStore.save(held);
           }}
-          onClose={closePage}
+          onClose={sheet > 0 ? closeList : closePage}
         />
       )}
     </div>

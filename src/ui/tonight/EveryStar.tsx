@@ -1,92 +1,149 @@
 // Every star in writing, and the galaxies.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { SkyFormat } from "@/application/ports";
 import type { Galaxy } from "@/domain/galaxy";
 import type { Goal, GoalId } from "@/domain/goal";
 import { t } from "../language";
-import { shortDate, stateText } from "../wording";
 import type { Plan } from "./layout";
-import { withUndo, type PageProps } from "./pages";
+import { Line, WriteLine } from "./Lines";
+import { withUndo, type Draft, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Say, Word, Wrong } from "./sentence";
 import { Trouble } from "./Trouble";
-import { stars, statusLine, tell, UNDO } from "./words";
+import { sayRefusal, stars, tell, UNDO, type Told } from "./words";
 
-type EveryStarProps = PageProps & {
-  file: SkyFormat;
-  plan: Plan;
-  at: GoalId | null;
-  isHeld: boolean;
-  onHold(held: boolean): void;
-  onClose(): void;
-};
-/** The whole sky in writing: what helps a goal is written under it, and nothing is hidden. */
-export function EveryStar({ plan, file, at, isHeld, onHold, onClose, ...page }: EveryStarProps) {
-  const { state, hands } = page;
-  const { sky, today } = state;
+type EveryStarProps = Omit<PageProps, "draftRef"> &
+  Pick<WritingProps, "onWritten"> & {
+    drafts: Readonly<Record<"name" | "line", RefObject<Draft | null>>>;
+    file: SkyFormat;
+    plan: Plan;
+    isBeside: boolean; // the sky stays in view, and answers there
+    open: GoalId | null;
+    at: Readonly<{ id: GoalId | null }> | null; // the line to go to; null when nobody asked for the page
+    isHeld: boolean;
+    onHold(held: boolean): void;
+    onMark(goal: Goal): void;
+    onSpeak(): void;
+    onClose(): void;
+  };
+/** The whole sky on one page: what helps a goal is written under it, at the end of a link, and nothing is hidden. */
+export function EveryStar({
+  plan,
+  file,
+  isBeside,
+  open,
+  at,
+  isHeld,
+  onHold,
+  onMark,
+  onSpeak,
+  onClose,
+  onWritten,
+  drafts,
+  ...page
+}: EveryStarProps) {
+  const { session, state, hands, change, answer, wrong, onWrong } = page;
+  const { sky } = state;
   useEffect(() => {
-    const star = document.getElementById(`tn-row-${at}`);
+    if (!at) return;
+    const star = document.getElementById(`tn-row-${at.id}`);
     star?.scrollIntoView({ block: "center" });
     (star || document.querySelector<HTMLElement>(".tn-index .tn-path"))?.focus({ preventScroll: true });
   }, [at]);
-  const row = (goal: Goal, parentId: GoalId | null, trail: readonly GoalId[]) => {
+  useEffect(() => {
+    if (open) document.getElementById(`tn-row-${open}`)?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  const branch = (goal: Goal, parentId: GoalId | null, trail: readonly GoalId[]) => {
     const kids = sky.filter((g) => g.parentIds.includes(goal.id) && !trail.includes(g.id));
     const also = sky.filter((g) => goal.parentIds.includes(g.id) && g.id !== parentId);
-    const words = [
-      goal.done && goal.doneOn ? t("tonight.index.litOn", { day: shortDate(goal.doneOn) }) : goal.done ? t("tonight.index.lit") : stateText(goal),
-      !goal.failed && statusLine(goal, today).replace(/^\p{Lu}/u, (first) => first.toLowerCase()),
-      also.length > 0 && t("tonight.index.alsoServes", { titles: also.map((g) => g.title).join(", ") }),
-    ]
-      .filter(Boolean)
-      .join(", ");
     return (
-      <li key={goal.id}>
-        <button
-          type="button"
-          id={parentId === (goal.parentIds[0] ?? null) ? `tn-row-${goal.id}` : undefined}
-          onClick={() => hands.onOpen(goal.id)}
-          data-done={goal.done || undefined}
-        >
-          <Mark of={goal.failed ? "ember" : goal.done ? "star" : "ring"} />
-          <span>
-            {goal.title}
-            <small>{words}</small>
-          </span>
-        </button>
-        {kids.length > 0 && <ul>{kids.map((kid) => row(kid, goal.id, [...trail, goal.id]))}</ul>}
-      </li>
+      <>
+        <div className="tn-node" data-kids={kids.length === 0 ? undefined : kids.some((g) => g.done) ? "lit" : "dark"}>
+          <Line
+            state={state}
+            goal={goal}
+            id={parentId === (goal.parentIds[0] ?? null) ? `tn-row-${goal.id}` : undefined}
+            note={also.length > 0 ? t("tonight.index.alsoServes", { titles: also.map((g) => g.title).join(", ") }) : undefined}
+            open={open}
+            onOpen={hands.onOpen}
+            onMark={onMark}
+          />
+        </div>
+        {kids.length > 0 && (
+          <ul>
+            {kids.map((kid, i) => (
+              // The light runs along the trunk as far down as a lit star.
+              <li
+                key={kid.id}
+                data-lit={kid.done || undefined}
+                data-trunk={kids.slice(i).some((g) => g.done) || undefined}
+                data-on={kids.slice(i + 1).some((g) => g.done) || undefined}
+              >
+                {branch(kid, goal.id, [...trail, goal.id])}
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
     );
   };
   const done = sky.filter((g) => g.done).length;
   return (
-    <section className="tn-index" role="dialog" aria-modal="true" aria-labelledby="tn-index-title">
+    <section
+      className="tn-index"
+      {...(!isBeside && { role: "dialog", "aria-modal": true })}
+      aria-labelledby="tn-index-title"
+    >
       <div className="tn-index-top">
-        <h2 id="tn-index-title" className="tn-say">
-          {t("tonight.index.title", { count: done, total: sky.length })}
-        </h2>
+        <h2 id="tn-index-title">{t("tonight.index.title", { count: done, total: sky.length })}</h2>
         <Path to="back" onPress={onClose}>
           {t("tonight.visit.backToSky")}
         </Path>
       </div>
-      <Trouble state={state} file={file} />
-      <ul className="tn-index-list">{plan.stops.map(({ root }) => row(root, null, []))}</ul>
-      <Galaxies {...page} />
+      {!isBeside && <Trouble state={state} file={file} />}
+      <ul className="tn-index-list">
+        {plan.stops.map(({ root }) => (
+          <li key={root.id}>{branch(root, null, [])}</li>
+        ))}
+        <li>
+          <WriteLine
+            session={session}
+            state={state}
+            change={change}
+            draftRef={drafts.line}
+            isWrong={wrong !== null}
+            onWrong={onWrong}
+            onWritten={onWritten}
+          />
+        </li>
+      </ul>
+      <Galaxies {...page} draftRef={drafts.name} onSpeak={onSpeak} />
       <button type="button" className="tn-do" onClick={() => onHold(!isHeld)}>
-        {isHeld ? t("tonight.index.letMove") : t("tonight.index.holdStill")}
+        {t(isHeld ? "tonight.index.letMove" : "tonight.index.holdStill")}
       </button>
+      {!isBeside && (
+        <div className="tn-index-said">
+          <p role="status" data-answer={answer !== null || undefined} tabIndex={-1}>
+            {answer && <Say said={withUndo(answer)} hands={hands} />}
+          </p>
+          <Wrong said={wrong} hands={hands} />
+        </div>
+      )}
     </section>
   );
 }
 
 /** Each galaxy in a sentence: its name can be changed, and it can be let go without its stars. */
-function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, answer, wrong, onWrong }: PageProps) {
+function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }: PageProps & { onSpeak(): void }) {
+  const { sky, today, galaxies } = state;
   const [named, setNamed] = useState<Galaxy | null>(null); // as it was when its name was opened
   if (named && !galaxies.some((g) => g.id === named.id)) setNamed(null); // gone in another tab, with its field
   const [name, setName] = useState("");
+  const [refusal, setRefusal] = useState<Told | null>(null); // of this name: said here, not over the sky
   const box = useRef<HTMLDivElement>(null);
   const focusOn = (place: string) => requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(place)?.focus());
   const stop = () => {
     setNamed(null);
-    onWrong(null);
+    setRefusal(null);
     focusOn(`[data-word="${named?.id}"]`);
   };
   const keep = () => {
@@ -97,6 +154,8 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
       () => tell("tonight.index.renamed", { from: named.name, to: name.trim(), undo: UNDO }),
     );
     if (outcome.ok) return true;
+    onWrong(null);
+    setRefusal(sayRefusal(outcome.error, sky, today));
     focusOn(".tn-ink");
     return false;
   };
@@ -117,7 +176,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
     },
     [draftRef],
   );
-  if (galaxies.length === 0 && !answer) return null;
+  if (galaxies.length === 0) return null;
   return (
     <div className="tn-galaxies" ref={box}>
       {galaxies.map((g) => {
@@ -131,10 +190,10 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
                 <Ink
                   name={t("galaxy.name")}
                   value={g.name}
-                  isWrong={wrong !== null}
+                  isWrong={refusal !== null}
                   onChange={(written) => {
                     setName(written);
-                    onWrong(null);
+                    setRefusal(null);
                   }}
                   onKeep={() => {
                     if (keep()) stop();
@@ -150,7 +209,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
                   if (!keep()) return;
                   setNamed(g);
                   setName(g.name);
-                  onWrong(null);
+                  setRefusal(null);
                 }}
               >
                 {g.name}
@@ -171,7 +230,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
                     () => tell("tonight.index.gone", { ...words, name: gone, undo: UNDO }),
                   ).ok
                 )
-                  focusOn("[data-answer]");
+                  onSpeak();
               }}
             >
               <Mark of="cross" />
@@ -181,10 +240,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
           </p>
         );
       })}
-      <Wrong said={wrong} hands={hands} onDrop={named !== null && stop} />
-      <p className="tn-more tn-after" role="status" data-answer tabIndex={-1}>
-        {answer && <Say said={withUndo(answer)} hands={hands} />}
-      </p>
+      <Wrong said={named && refusal} hands={hands} onDrop={stop} />
     </div>
   );
 }

@@ -18,6 +18,9 @@ const yesterday = (page: Page) => page.getByText("You were here yesterday.");
 const begin = (page: Page) => button(page, "Begin the visit");
 const undo = (page: Page) => button(page, "Undo").first();
 
+/** Every star, beside the sky on a wide window. */
+const index = (page: Page) => page.getByRole("region", { name: /^Every star/ });
+
 /** The page is seen again, as when an installed app is brought back. */
 const seeAgain = (page: Page) => page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange")));
 
@@ -47,7 +50,7 @@ test("a visit where nothing is changed leaves the saved sky as it was, to the by
   await page.keyboard.press("Escape");
   await button(page, "Back to the sky").click();
   await button(page, "Every star").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Back to the sky" }).click();
+  await backToTheSky(page).click();
   await button(page, "And the last one").click();
   await button(page, "That is all for the visit").click();
   await expect(page.getByText("One star shines, one more than on your last visit.")).toBeVisible();
@@ -149,7 +152,7 @@ test("the first evening writes star after star, found again later", async ({ pag
 
   await page.reload();
   await button(page, "Every star").click();
-  const list = page.getByRole("dialog", { name: "Every star, 0 of 2 lit" });
+  const list = page.getByRole("region", { name: "Every star, 0 of 2 lit" });
   await expect(list.getByRole("button", { name: /^Learn the piano/ })).toBeVisible();
   await expect(list.getByRole("button", { name: /^Run ten kilometres.*2 April/ })).toBeVisible();
 });
@@ -212,9 +215,9 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await expect(named(page, "Send the tax return")).toBeFocused();
 
   await page.keyboard.press("i");
-  await expect(page.getByRole("dialog", { name: "Every star, 2 of 3 lit" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Every star, 2 of 3 lit" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(index(page)).toHaveCount(0);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("“Piano” hangs high, without a date.")).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -254,7 +257,7 @@ test("nothing is asked of another site, not even the typeface", async ({ page, b
   await openTonight(page, sky);
   await begin(page).click();
   await button(page, "Every star").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(index(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(asked.filter((url) => /averia.*woff2/.test(url))).not.toHaveLength(0);
   expect(asked.filter((url) => !/^(data|blob):/.test(url) && new URL(url).origin !== baseURL)).toEqual([]);
@@ -269,7 +272,6 @@ async function elsewhere(page: Page, rewrite: (sky: string) => string) {
   await tab.close();
 }
 const music = JSON.stringify({ version: 1, goals: [goal("p", "Piano", 200, 300, { due: "2027-06-01" })], galaxies: [{ id: "m", name: "Music" }] });
-const index = (page: Page) => page.getByRole("dialog");
 const backToTheSky = (page: Page) => index(page).getByRole("button", { name: "Back to the sky" });
 
 test("words opened and left as they were do not undo a change made in another tab", async ({ page }) => {
@@ -494,10 +496,7 @@ test("a day far ahead is in the name of its star, and a long word stays on the p
   const spill = () => page.locator(".tn-voice").evaluate((voice) => voice.scrollWidth - voice.clientWidth);
   expect(await spill()).toBe(0);
   await begin(page).click();
-  await expect(button(page, /^Next: /)).toBeVisible();
-  expect(await spill()).toBe(0);
-  await button(page, /^Next: /).click();
-  await expect(button(page, /^Next: /)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Stars on their own" })).toBeVisible();
   expect(await spill()).toBe(0);
 });
 
@@ -719,4 +718,140 @@ test("the season chosen in the menu stays, whatever the day, until it follows th
   await choice("Automatic").click();
   await expect(season("winter")).toBeVisible();
   expect(await kept(page, "constellation:season")).toBeNull();
+});
+
+const trip = [
+  goal("j", "Japan", 200, 300, { due: "2027-11-02" }),
+  goal("p", "Renew my passport", 200, 500, { parentIds: ["j"], due: "2027-01-05" }),
+  goal("k", "Learn the kana", 300, 500, { parentIds: ["j"], done: true }),
+  goal("a", "Aurora", 500, 300),
+  goal("g", "Garden", 800, 300),
+  goal("w", "Plant the tomatoes", 800, 500, { parentIds: ["g"] }),
+];
+const line = (page: Page, title: string) => page.locator(".tn-line").getByRole("button", { name: new RegExp(`^${title}`) });
+const mark = (page: Page, title: string) => page.getByRole("checkbox", { name: title, exact: true });
+
+test("on a phone, the visit goes through each constellation, then the stars on their own", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTonight(page, trip, EIGHT_WEEKS_AGO);
+  await begin(page).click();
+  const tour = page.getByRole("navigation", { name: "Visit" });
+  const heading = page.getByRole("heading");
+  await expect(heading).toContainText("Japan");
+  await expect(heading).toBeFocused();
+  await expect(page.getByText("Is it done?")).toHaveCount(1);
+  await expect(page.getByText("“Learn the kana” shines already.")).toBeVisible();
+
+  // What is lit stays in its place, under the finger.
+  await mark(page, "Renew my passport").press("Space");
+  await expect(page.getByRole("status").filter({ hasText: "“Renew my passport” is lit." })).toBeVisible();
+  await expect(mark(page, "Renew my passport")).toBeChecked();
+  await expect(mark(page, "Renew my passport")).toBeFocused();
+  await expect(mark(page, "Renew my passport")).toBeInViewport();
+  await undo(page).click();
+  await expect(mark(page, "Renew my passport")).not.toBeChecked();
+
+  await line(page, "Renew my passport").click();
+  await expect(page.getByText("Is it done?")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(line(page, "Renew my passport")).toBeFocused();
+
+  await tour.getByRole("button", { name: "Garden", exact: true }).click();
+  await expect(heading).toContainText("Garden");
+  await tour.getByRole("button", { name: "Stars on their own", exact: true }).click();
+  await expect(heading).toHaveText("Stars on their own");
+  await expect(line(page, "Aurora")).toBeVisible();
+  await ink(page, "New star").fill("Learn to sail by 20 August");
+  await page.keyboard.press("Enter");
+  await expect(line(page, "Learn to sail")).toContainText("20 August");
+  await expect(ink(page, "New star")).toBeFocused();
+  expect(await kept(page)).toContain('"title":"Learn to sail","due":"2027-08-20"');
+  await button(page, "That is all: see the whole sky").click();
+  await expect(page.getByText("“Learn to sail” is new in the sky.")).toBeVisible();
+
+  const dots = page.getByRole("navigation", { name: "Constellations" });
+  await dots.getByRole("button", { name: "Garden" }).click();
+  await expect(heading).toContainText("Garden");
+  await expect(dots.getByRole("button", { name: "Garden" })).toHaveAttribute("aria-current", "true");
+});
+
+test("a finger that swipes the sky, or the words, goes to the next constellation", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium can be given a finger that slides");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTonight(page, trip, EIGHT_WEEKS_AGO);
+  await expect(begin(page)).toBeVisible();
+  const finger = await page.context().newCDPSession(page);
+  const swipe = async (from: number, to: number, y: number) => {
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      finger.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+    await touch("touchStart", from);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", from + ((to - from) * i) / 6);
+    await touch("touchEnd");
+  };
+  const heading = page.getByRole("heading");
+  await swipe(320, 60, 640);
+  await expect(heading).toContainText("Japan");
+  await swipe(320, 60, 200);
+  await expect(heading).toContainText("Garden");
+  await swipe(60, 320, 640);
+  await expect(heading).toContainText("Japan");
+  await swipe(60, 320, 200);
+  await expect(begin(page)).toBeVisible();
+});
+
+test("on a phone, every star is written on one page over the sky, and a title leads back to its constellation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTonight(page, trip, EIGHT_WEEKS_AGO);
+  await button(page, "Every star").click();
+  const list = page.getByRole("dialog", { name: /^Every star/ });
+  await expect(list).toBeVisible();
+  await mark(page, "Plant the tomatoes").click();
+  await expect(list.getByRole("status").filter({ hasText: "“Plant the tomatoes” is lit." })).toBeVisible();
+  await line(page, "Plant the tomatoes").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button(page, "Back to the sky").click();
+  await expect(page.getByRole("heading")).toContainText("Garden");
+});
+
+test("beside the sky, every star stays on its page until it is hidden, and the choice is kept", async ({ page }) => {
+  await openTonight(page, trip, EIGHT_WEEKS_AGO);
+  await expect(begin(page)).toBeVisible();
+  await expect(index(page)).toHaveCount(0);
+  await button(page, "Every star").click();
+  await expect(index(page)).toBeVisible();
+  await expect(begin(page)).toBeVisible();
+
+  await line(page, "Renew my passport").click();
+  await expect(page.getByRole("heading", { name: /“Renew my passport” was for 5 January/ })).toBeVisible();
+  await expect(line(page, "Renew my passport")).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape");
+  await expect(line(page, "Renew my passport")).toBeFocused();
+  await mark(page, "Renew my passport").press("Space");
+  await expect(page.locator("main").getByText("“Renew my passport” is lit.")).toBeVisible();
+  await expect(mark(page, "Renew my passport")).toBeFocused();
+  await ink(page, "New star").fill("Learn to sail by 20 August");
+  await page.keyboard.press("Enter");
+  await expect(line(page, "Learn to sail")).toContainText("20 August");
+
+  await page.reload();
+  await expect(index(page)).toBeVisible();
+  await backToTheSky(page).click();
+  await expect(index(page)).toHaveCount(0);
+  await expect(button(page, "Every star")).toBeFocused();
+  await page.reload();
+  await expect(begin(page)).toBeVisible();
+  await expect(index(page)).toHaveCount(0);
+});
+
+test("a line that is refused stays written, and Escape gives it up", async ({ page }) => {
+  await openTonight(page, trip);
+  await button(page, "Every star").click();
+  await ink(page, "New star").fill("y".repeat(300));
+  await page.keyboard.press("Enter");
+  await expect(alert(page, "A title cannot be longer")).toBeVisible();
+  await expect(ink(page, "New star")).toHaveValue("y".repeat(300));
+  await page.keyboard.press("Escape");
+  await expect(alert(page, /./)).toHaveCount(0);
+  await expect(ink(page, "New star")).toHaveValue("");
+  await expect(index(page)).toBeVisible();
 });

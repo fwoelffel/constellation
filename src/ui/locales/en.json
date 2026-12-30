@@ -563,9 +563,9 @@
     "index": {
       "title_one": "Every star, {{count}} of {{total}} lit",
       "title_other": "Every star, {{count}} of {{total}} lit",
-      "lit": "lit",
-      "litOn": "lit, {{day}}",
       "alsoServes": "also serves {{titles}}",
+      "write": "Write a star, by 20 August",
+      "for": "for {{title}}",
       "letMove": "Let the lake move",
       "holdStill": "Hold the lake still",
       "galaxyOf_zero": "is a galaxy of no stars.",
@@ -608,11 +608,9 @@
       "rest_one": "And the last one",
       "rest_other": "And the others",
       "seeAll": "That is all: see the whole sky",
-      "leaveShort": "Leave",
       "leave": "Leave the visit",
       "swipeToo": "Swiping the sky turns your head too.",
       "keysToo": "The arrow keys turn your head too.",
-      "swipe": "Swipe to look around.",
       "drag": "Drag the sky, or use the arrow keys, to look around.",
       "choose": "Choose a star to hear about it.",
       "fromHere": "Take the visit from here",
@@ -626,7 +624,10 @@
       "indexHint": "Every star, in writing (I)",
       "wish": "New star",
       "wishShort": "New star",
-      "wishHint": "New star (N)"
+      "wishHint": "New star (N)",
+      "addHere": "Add a star here",
+      "stops": "Constellations",
+      "alone": "Stars on their own"
     },
     "season": {
       "name": "Season",

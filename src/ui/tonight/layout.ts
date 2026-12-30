@@ -45,6 +45,8 @@ export type Plan = Readonly<{
 }>;
 
 export const isPhone = ({ w }: Size) => w < 640;
+/** How wide the page of every star is beside the sky, which stays as wide as a tablet; 0 where there is no room for both. */
+export const sheetOf = ({ w }: Size) => (w < 1000 ? 0 : Math.round(Math.min(560, w * 0.42, w - 640)));
 /** A window can have no size for a moment, when it is opened or minimised: nothing can be drawn in it. */
 export const hasRoom = ({ w, h }: Size) => w > 0 && h > 0;
 const PRESS = 26; // px between two stars seen from afar
@@ -170,6 +172,9 @@ function crosses(a: Spot, b: Spot, box: Box) {
   return from < to;
 }
 
+/** A main star that nothing helps: on a phone, they are all told together, after the constellations. */
+export const isLone = (sky: Sky, root: Goal) => !sky.some((g) => g.parentIds.includes(root.id));
+
 /** Lays the sky out in a view of this size: one constellation after the other, or the whole of it at once. */
 export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
   const phone = isPhone(size);
@@ -186,7 +191,8 @@ export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
   );
 
   // Columns: a tree per main star, its leaves side by side and each parent among its sub-goals.
-  const roots = rootsOf(sky);
+  const inOrder = rootsOf(sky);
+  const roots = phone ? inOrder.toSorted((a, b) => Number(isLone(sky, a)) - Number(isLone(sky, b))) : inOrder;
   const stopIndex = new Map(roots.map((root, i) => [root.id, i]));
   const rootOf = (goal: Goal): GoalId => (goal.parentIds[0] ? rootOf(byId.get(goal.parentIds[0])!) : goal.id);
   const stopOf = new Map(sky.map((goal) => [goal.id, stopIndex.get(rootOf(goal))!]));
@@ -240,10 +246,10 @@ export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
     const w = whole ? ((W - 2 * edge) * weights[i]!) / weightSum : Math.max(W, spread[i]! * minColumn + 2 * pad + margin);
     const goals = sky.filter((g) => stopOf.get(g.id) === i);
     // Stars without links share the view with their neighbours, instead of one empty sky each: their views overlap.
-    const isLone = !whole && goals.length === 1;
-    if (isLone && wasLone) x0 += (phone ? 132 : 250) - W;
+    const isAlone = !whole && goals.length === 1;
+    if (isAlone && wasLone) x0 += (phone ? 132 : 250) - W;
     else hill++;
-    wasLone = isLone;
+    wasLone = isAlone;
     const title = whole || phone ? MAX_LABEL.wide : Math.min(MAX_LABEL.wide, ((w - 2 * pad - margin) / spread[i]!) * 1.2);
     const stop = { root, goals, x0, w, centre: x0 + w / 2, wrap: title, hill };
     x0 += w;

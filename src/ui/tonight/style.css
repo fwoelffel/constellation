@@ -1056,80 +1056,333 @@ body {
 .tonight .tn-index {
   position: absolute;
   inset: 0;
-  overflow: auto;
-  padding: 26px 34px 20px;
-  background: linear-gradient(#031a1ce0, #06292ae0);
+  z-index: 3;
+  overflow: hidden auto;
+  --tn-side: 34px;
+  padding: 0 var(--tn-side);
+  background: linear-gradient(#031a1cf5, #06292af5);
   animation: tn-speak 0.4s both;
+  scrollbar-width: thin;
   scrollbar-color: #4c7565 transparent;
 }
+/* Beside the sky, which keeps the rest of the width: its sizes follow what is left. */
+.tonight .tn-under {
+  left: var(--tn-sheet);
+  container-type: size;
+}
+.tonight .tn-index:not([aria-modal]) {
+  right: auto;
+  width: var(--tn-sheet);
+  --tn-side: 22px;
+  border-right: 1px solid #6d938033;
+}
 .tonight .tn-index-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 20px;
-  margin-bottom: 14px;
+  min-height: 60px;
+  margin: 0 calc(var(--tn-side) * -1);
+  padding: 0 var(--tn-side) 6px;
+  background: linear-gradient(#031f20 76%, transparent);
+}
+.tonight .tn-index h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 300;
+}
+.tonight .tn-index-top .tn-path {
+  flex: none;
 }
 .tonight .tn-index ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.tonight .tn-index-list {
-  columns: 3;
-  column-gap: 46px;
-  margin-bottom: 14px !important;
-}
-.tonight .tn-index-list ul {
-  padding-left: 27px;
-}
 .tonight .tn-index-list > li {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   break-inside: avoid-column;
 }
-.tonight .tn-index-list > li:nth-child(2) {
-  break-before: column;
+.tonight .tn-index-list ul {
+  padding-left: 30px;
 }
-.tonight .tn-index-list > li:nth-child(3) {
-  break-before: column;
+.tonight .tn-node,
+.tonight .tn-index-list ul > li {
+  position: relative;
 }
-.tonight .tn-index li > button {
-  display: flex;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 0;
-  align-items: flex-start;
-  width: 100%;
-  font-size: 17px;
-  line-height: 1.25;
+/* The links, as in the sky: dots to what is dark, a bright line to what is lit. */
+.tonight .tn-index-list ul > li::before,
+.tonight .tn-index-list ul > li::after,
+.tonight .tn-node[data-kids]::after {
+  content: "";
+  position: absolute;
+  left: -8px;
+  pointer-events: none;
+  border: 0 dotted #a5c3b3b0;
+  border-left-width: 2px;
 }
-.tonight .tn-index-list > li > button {
-  font-size: 20px;
+.tonight .tn-index-list ul > li::before {
+  top: -8px;
+  width: 20px;
+  height: 30px;
+  border-bottom-width: 2px;
+  border-bottom-left-radius: 12px;
 }
-.tonight .tn-index li > button[data-done] {
-  color: var(--tn-ivory);
+.tonight .tn-index-list ul > li::after {
+  top: 20px;
+  bottom: 8px;
 }
-.tonight .tn-index li > button > span {
-  overflow-wrap: anywhere;
+.tonight .tn-index-list ul > li:last-child::after {
+  display: none;
 }
-.tonight .tn-index small {
-  display: block;
-  font-size: 14px;
-  color: #b4c9b8;
-  line-height: 1.35;
+.tonight .tn-node[data-kids]::after {
+  left: 22px;
+  top: 34px;
+  bottom: 8px;
 }
-.tonight .tn-index li > button:hover {
-  color: #fff;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+.tonight .tn-index-list li[data-lit]::before {
+  border: 0 solid #f3e4b8b8;
+  border-width: 0 0 1.4px 1.4px;
+}
+.tonight .tn-index-list li[data-on]::after,
+.tonight .tn-index-list li[data-trunk]:not([data-lit])::before,
+.tonight .tn-node[data-kids="lit"]::after {
+  border-left: 1.4px solid #f3e4b8b8;
+}
+.tonight .tn-index > .tn-do {
+  margin-bottom: 14px;
+}
+.tonight .tn-index-said {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+.tonight .tn-index-said > :not(:empty) {
+  margin: 0 calc(var(--tn-side) * -1);
+  padding: 24px var(--tn-side) 14px;
+  background: linear-gradient(transparent, var(--tn-night) 18px);
+  font-size: 18px;
+  color: #f6f1de;
+}
+.tonight .tn-index-said > p {
+  margin: 0;
+  outline: none;
+}
+.tonight .tn-index-said > .tn-wrong {
+  color: #ffb199;
 }
 
-@container (max-width: 1000px) {
-  .tonight .tn-index-list {
-    columns: 2;
+/* On a phone, the constellation is written over its hill, and rises over the sky when it is long */
+.tonight .tn-voice[data-swipe] {
+  touch-action: pan-y;
+}
+.tonight .tn-voice[data-tour] {
+  inset: 0;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--tn-voice) - 28px) 0 0;
+  scroll-padding: 56px 0 90px;
+  scrollbar-width: none;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent 40px, #000 60px);
+}
+.tonight :is(.tn-voice[data-tour], .tn-index[aria-modal]):has(> * [data-answer]) {
+  scroll-padding-bottom: 210px;
+}
+.tonight .tn-tour {
+  --tn-side: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 26px var(--tn-side) 0;
+  pointer-events: auto;
+  background: linear-gradient(transparent, var(--tn-night) 26px);
+}
+.tonight .tn-tour h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 300;
+  color: #f6f1de;
+  outline: none;
+}
+.tonight .tn-tour h2 .tn-line > button:nth-child(2) {
+  padding-top: 5px;
+  font-size: 24px;
+}
+.tonight .tn-tour ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tonight .tn-tour > :is(.tn-say, .tn-more, .tn-do) {
+  margin-left: 46px;
+  align-self: flex-start;
+}
+.tonight .tn-tour > .tn-say {
+  font-size: 18px;
+}
+.tonight .tn-tour > .tn-acts {
+  justify-content: flex-end;
+  margin-top: auto;
+  padding: 10px 2px 14px;
+}
+
+/* Where you are: the whole sky, each constellation, the stars on their own */
+.tonight .tn-dots {
+  display: flex;
+  margin-left: -8px;
+  pointer-events: auto;
+}
+.tonight .tn-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 44px;
+}
+.tonight .tn-dots i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #c3d8c8;
+  border-radius: 50%;
+}
+.tonight .tn-dots [data-kind="whole"] i {
+  width: 13px;
+  height: 7px;
+  border-radius: 7px 7px 0 0;
+}
+.tonight .tn-dots [data-kind="alone"] i {
+  border-style: dotted;
+}
+.tonight .tn-dots [data-done] i {
+  background: var(--tn-ivory);
+  border-color: var(--tn-ivory);
+}
+.tonight .tn-dots [aria-current] i {
+  scale: 1.35;
+  border-color: #fff2d4;
+  box-shadow: 0 0 0 3px #fff2d43d;
+}
+
+/* A star in a list, and the line where the next one is written */
+.tonight .tn-line {
+  display: flex;
+  align-items: flex-start;
+}
+.tonight .tn-check {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.tonight .tn-check svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tonight .tn-check path {
+  fill: #fff6df;
+  animation: tn-kindle 0.8s var(--tn-ease);
+}
+.tonight .tn-check::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.5s,
+    scale 0.9s var(--tn-ease);
+  background: radial-gradient(closest-side, #fff0c870, #f6e6b42b 24%, transparent);
+  pointer-events: none;
+}
+.tonight .tn-check[aria-checked="true"]::before {
+  opacity: 1;
+  scale: 1;
+}
+.tonight .tn-line > button:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: flex-start;
+  column-gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 0 9px 2px;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tonight .tn-index:not([aria-modal]) .tn-line > button:nth-child(2) {
+  padding-block: 9px 4px;
+  min-height: 40px;
+}
+.tonight .tn-index-list > li > .tn-node > .tn-line > button:nth-child(2) {
+  font-size: 21px;
+  padding-top: 7px;
+}
+.tonight .tn-line small {
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: #b4c9b8;
+}
+.tonight .tn-line small[data-status="soon"],
+.tonight .tn-line small[data-status="overdue"] {
+  color: var(--tn-low);
+}
+.tonight .tn-line small[data-status="overdue"] {
+  font-weight: 700;
+}
+.tonight .tn-line[data-done] > button > span {
+  color: var(--tn-ivory);
+}
+.tonight .tn-line[data-open] > button > span {
+  color: #fff;
+  text-decoration: underline 3px #fff;
+  text-underline-offset: 0.22em;
+}
+@media (hover: hover) {
+  .tonight .tn-line > button:nth-child(2):hover > span {
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
   }
-  .tonight .tn-index-list > li:nth-child(3) {
-    break-before: auto;
+  .tonight .tn-check[aria-checked="false"]:hover .tn-ring:not(.tn-ring-main) {
+    fill: #f0e2b466;
+  }
+}
+.tonight .tn-line input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 0 0 2px;
+  border-radius: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  font-size: 19px;
+  color: var(--tn-ivory);
+}
+.tonight .tn-line input:focus {
+  outline: none;
+  border-color: #fff2d4;
+}
+.tonight .tn-line input[aria-invalid="true"] {
+  border-color: #ffb199;
+}
+.tonight .tn-line > input ~ * {
+  flex: none;
+  line-height: 44px;
+  padding-left: 12px;
+}
+
+@container (min-width: 640px) {
+  .tonight .tn-index[aria-modal] .tn-index-list {
+    columns: 2;
+    column-gap: 46px;
   }
 }
 @container (max-width: 639px) {
@@ -1156,7 +1409,8 @@ body {
     font-size: 15px;
   }
   /* There is no room for both. */
-  .tonight .tn-edge:has(.tn-undo) strong {
+  .tonight .tn-edge:has(.tn-undo) strong:not(.tn-count),
+  .tonight .tn-edge:has(.tn-dots, .tn-count) .tn-undo span {
     display: none;
   }
   .tonight .tn-edge strong {
@@ -1190,13 +1444,21 @@ body {
     width: 100%;
   }
   .tonight .tn-index {
-    padding: 14px 16px;
+    --tn-side: 12px;
   }
-  .tonight .tn-index-list {
-    columns: auto;
+  .tonight .tn-index-said > :not(:empty) {
+    font-size: 16.5px;
+    line-height: 1.4;
   }
-  .tonight .tn-index-list > li:nth-child(n) {
-    break-before: auto;
+  /* The day that was read goes under the line, which keeps the width. */
+  .tonight .tn-line:has(> input) {
+    flex-wrap: wrap;
+  }
+  .tonight .tn-line > input {
+    flex-basis: calc(100% - 44px);
+  }
+  .tonight .tn-line > input + * {
+    margin-left: 34px;
   }
   .tonight .tn-say {
     font-size: 20px;

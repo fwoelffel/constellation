@@ -83,6 +83,13 @@ describe("every star has a place", () => {
       }
   });
 
+  it("puts the stars without links after the constellations, on a phone", () => {
+    const sky = [star("alone"), star("a"), star("kid", { parentIds: ["a"] })];
+    const order = (size: typeof PHONE) => planSky(sky, size, false).stops.map(({ root }) => root.id);
+    expect(order(PHONE).at(-1)).toBe("alone");
+    expect(order(PHONE).toSorted()).toEqual(order(DESKTOP).toSorted());
+  });
+
   it("shows a shared star again in its other constellation", () => {
     const plan = planSky(shared, DESKTOP, false);
     expect(plan.guests.map(({ goal, stop }) => [goal.id, stop])).toEqual([

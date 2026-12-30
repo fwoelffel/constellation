@@ -13,7 +13,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/application/` — use cases and ports.
 - `src/adapters/` — implementations of the ports (memory, localStorage, server).
 - `src/ui/` — React components; does not know the adapters. `language.ts` holds the language of the interface, `locales/` its texts.
-- `src/ui/tonight/` — the next interface, shown by `?tonight`: the sky told in sentences, whose words are the controls. It replaces the current one once it can do as much.
+- `src/ui/tonight/` — the next interface, shown by `?tonight`: the sky told in sentences, whose words are the controls. A phone shows one constellation per screen; “Every star” writes them all on one page, which stays beside the sky from 1000px wide. It replaces the current one once it can do as much.
 - `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
 - `src/main.tsx` — assembly.
 - `public/` — the icons and the manifest, for the home screen of a phone, and the licence of the typeface of `src/ui/tonight/`.

@@ -344,7 +344,15 @@ export function kindOfStop(sky: Sky, root: Goal, today: IsoDate): "high" | "late
 }
 
 /** One main star and what is linked under it: where it stands, then the question. `met`: how many stops of the same kind came before it. */
-export function sayStop(sky: Sky, root: Goal, today: IsoDate, fresh: ReadonlySet<GoalId>, met = 0, asked = NOBODY): Told {
+export function sayStop(
+  sky: Sky,
+  root: Goal,
+  today: IsoDate,
+  fresh: ReadonlySet<GoalId>,
+  met = 0,
+  asked = NOBODY,
+  isTitled = false, // its name and its day are written just above
+): Told {
   const star = root;
   if (hangsAlone(sky, root))
     return tell(sky.length === 1 ? "tonight.stop.alone" : `tonight.stop.high.${HIGH[Math.min(met, HIGH.length - 1)]!}`, {
@@ -381,7 +389,7 @@ export function sayStop(sky: Sky, root: Goal, today: IsoDate, fresh: ReadonlySet
         : tell("tonight.stop.oneAway", { star });
     }
     if (isSunk) return join([tell(isEven ? "tonight.stop.rests" : "tonight.stop.down", { star }), around]);
-    if (root.due) return join<Told[number]>([[root, ` ${sayTime(root.due, today)}.`], around]);
+    if (root.due) return isTitled ? around : join<Told[number]>([[root, ` ${sayTime(root.due, today)}.`], around]);
     return around.length === 0 ? tell("tonight.rest.high", { count: 1, stars: star }) : sayAround(sky, root, true);
   })();
   return fit(ROOM, (names) =>
@@ -392,6 +400,15 @@ export function sayStop(sky: Sky, root: Goal, today: IsoDate, fresh: ReadonlySet
     ]),
   );
 }
+
+/** Under the list of what is still dark: the others, in a sentence. */
+export const sayOthers = (goals: readonly Goal[]): Told => {
+  const [lit, failed] = [goals.filter((g) => g.done), goals.filter((g) => g.failed)];
+  return join([
+    lit.length > 0 ? tell("tonight.rest.lit", { count: lit.length, stars: nameSome(lit, 3) }) : [],
+    failed.length > 0 ? tell("tonight.rest.failed", { count: failed.length, stars: nameSome(failed, 3) }) : [],
+  ]);
+};
 
 /** The constellations the visit did not stop at, in one breath: the stars whose day has passed or is near, then the main stars of the others. */
 export function sayRest(sky: Sky, roots: readonly Goal[], today: IsoDate): Told {

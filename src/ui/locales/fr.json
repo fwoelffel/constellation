@@ -563,9 +563,9 @@
     "index": {
       "title_one": "Toutes les étoiles, {{count}} sur {{total}} allumée",
       "title_other": "Toutes les étoiles, {{count}} sur {{total}} allumées",
-      "lit": "allumée",
-      "litOn": "allumée le {{day}}",
       "alsoServes": "sert aussi {{titles}}",
+      "write": "Écris une étoile, pour le 20 août",
+      "for": "pour {{title}}",
       "letMove": "Laisser le lac bouger",
       "holdStill": "Immobiliser le lac",
       "galaxyOf_zero": "est une galaxie sans étoile.",
@@ -608,11 +608,9 @@
       "rest_one": "Et la dernière",
       "rest_other": "Et les autres",
       "seeAll": "C’est tout : voir tout le ciel",
-      "leaveShort": "Quitter",
       "leave": "Quitter la visite",
       "swipeToo": "Balayer le ciel fait aussi tourner la tête.",
       "keysToo": "Les flèches du clavier font aussi tourner la tête.",
-      "swipe": "Balaie le ciel pour regarder autour.",
       "drag": "Fais glisser le ciel, ou utilise les flèches, pour regarder autour.",
       "choose": "Choisis une étoile pour savoir ce qu’elle raconte.",
       "fromHere": "Visiter à partir d’ici",
@@ -626,7 +624,10 @@
       "indexHint": "Toutes les étoiles, par écrit (I)",
       "wish": "Nouvelle étoile",
       "wishShort": "Nouvelle",
-      "wishHint": "Nouvelle étoile (N)"
+      "wishHint": "Nouvelle étoile (N)",
+      "addHere": "Ajouter une étoile ici",
+      "stops": "Constellations",
+      "alone": "Les étoiles seules"
     },
     "season": {
       "name": "Saison",

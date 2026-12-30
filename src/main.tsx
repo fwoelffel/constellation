@@ -43,6 +43,7 @@ const visitStore: VisitStore = address
   ? { open: () => ({ last: null, isAgain: false }) }
   : createLocalStorageVisitStore(() => window.localStorage);
 const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
+const listStore = createLocalStorageFlagStore("constellation:list", () => window.localStorage);
 const languageStore = createLocalStorageLanguageStore(() => window.localStorage, navigator.languages);
 const seasonStore = createLocalStorageSeasonStore(() => window.localStorage);
 const file = { format: formatSky, parse: parseSky };
@@ -74,7 +75,17 @@ async function show(isNext: boolean, isSwitched: boolean) {
   draw = () =>
     root.render(
       <StrictMode>
-        {next ? <next.Tonight {...shown} visits={visits} visitStore={visitStore} seasonStore={seasonStore} /> : <App {...shown} />}
+        {next ? (
+          <next.Tonight
+            {...shown}
+            visits={visits}
+            visitStore={visitStore}
+            seasonStore={seasonStore}
+            listStore={listStore}
+          />
+        ) : (
+          <App {...shown} />
+        )}
       </StrictMode>,
     );
   // At once, or the page could be painted with the style sheet of the other one.

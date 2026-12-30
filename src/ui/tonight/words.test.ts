@@ -225,6 +225,13 @@ describe("a stop", () => {
     expect(text(sayStop(sky, main, TODAY, NONE, 0, new Set(["K1", "K2"])))).toBe("“Main” is about five months away.");
   });
 
+  it("does not say again a day written just above", () => {
+    const sky = kids({ due: "2027-05-10" }, {});
+    expect(text(sayStop(sky, main, TODAY, NONE, 0, NONE, true))).toBe(
+      "“K1” was for 10 May. Is it done? (Light it), or give it [another day].",
+    );
+  });
+
   it("counts the same stars once one is lit", () => {
     const after = kids(lit, {}, {});
     expect(text(sayLit(kids({}, {}, {}), after, after[1]!, main, TODAY, () => "a jetty"))).toContain(
