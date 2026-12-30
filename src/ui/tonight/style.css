@@ -787,6 +787,12 @@ body {
   opacity: 0;
   animation: tn-flies 46s linear infinite;
 }
+.tonight .tn-wag {
+  animation: tn-wag 3.4s ease-in-out infinite alternate;
+}
+.tonight .tn-look {
+  animation: tn-look 19s ease-in-out infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2365,6 +2371,23 @@ body {
   to {
     opacity: 0;
     transform: translate(var(--tn-x), var(--tn-y));
+  }
+}
+@keyframes tn-wag {
+  to {
+    transform: rotate(-16deg);
+  }
+}
+@keyframes tn-look {
+  from,
+  42%,
+  66%,
+  to {
+    transform: none;
+  }
+  46%,
+  62% {
+    transform: translateX(1.6px);
   }
 }
 @keyframes tn-snow {

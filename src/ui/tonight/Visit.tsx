@@ -1075,7 +1075,7 @@ export function Visit({
             <Turning of={time}>
               {(of) =>
                 Array.from({ length: (near.stops.at(-1)?.hill ?? 0) + 1 }, (_, i) => (
-                  <Hill key={i} size={size} index={i} period={period} time={of} />
+                  <Hill key={i} size={size} index={i} period={period} time={of} today={today} />
                 ))
               }
             </Turning>

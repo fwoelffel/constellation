@@ -8,7 +8,7 @@ import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
-import { Fireflies, Geese, Mist, Swallows } from "./Nature";
+import { Cat, Fireflies, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
 import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -931,9 +931,9 @@ const Lantern = ({ glow, dye }: { glow: string; dye: Dye }) => (
   </>
 );
 
-type HillProps = { size: Size; index: number; period: number; time: Time };
+type HillProps = { size: Size; index: number; period: number; time: Time; today: IsoDate };
 /** The hill you stand on, under the words, in front of every view. `period`: from the hill of one constellation to the next. */
-export const Hill = memo(function Hill({ size, index, period, time }: HillProps) {
+export const Hill = memo(function Hill({ size, index, period, time, today }: HillProps) {
   const dye = (color: string) => paint(time, "ground", color);
   if (!hasRoom(size)) return null;
   const { w: W, h: H } = size;
@@ -981,6 +981,11 @@ export const Hill = memo(function Hill({ size, index, period, time }: HillProps)
       </defs>
       <g transform={`translate(${n(pad + spot)} ${n(crest(size, spot) + 2)}) scale(${small})`}>
         <Landmark kind={index % 4} dye={dye} />
+        {index === 0 && comesOn(today, "cat", 0.15) && (
+          <g className="tn-wild" transform="translate(-72 -46)">
+            <Cat ink={dye("#04201d")} rim={dye("#6d9a80")} />
+          </g>
+        )}
       </g>
       <path d={`M${line(full, edge, 10)}V${deep}H0z`} fill={`url(#tn-hill-${id})`} />
       <path d={`M${line(phone ? full : pad + 0.66 * W, edge, 10)}`} fill="none" stroke={dye("#3d6d5b")} strokeWidth="1.2" opacity=".5" />
