@@ -53,11 +53,13 @@ function Shed({ kind, seed, colors, count }: { kind: Kind; seed: number; colors:
   });
 }
 
+const windowsOf = (kind: Kind) => (LAMPS[kind] ?? []).filter(([, y, , h]) => y + h < 0); // the others are doors
+export const hasWindow = (kind: Kind) => windowsOf(kind).length > 0;
+
 /** Somebody who crosses the room, stops at the window with a cup, and goes back later. Seen from the side, and no larger than the door allows. */
 function Passer({ kind, id }: { kind: Kind; id: string }) {
-  const windows = LAMPS[kind]!.filter(([, y, , h]) => y + h < 0);
-  const [first] = windows;
-  if (!first) return null;
+  const windows = windowsOf(kind);
+  const first = windows[0]!;
   const left = Math.min(...windows.map(([x]) => x)) - 4;
   const right = Math.max(...windows.map(([x, , w]) => x + w)) + 4;
   return (
@@ -103,7 +105,7 @@ export const Life = ({ id, kind, seed, season, isFar, isHome, smoke }: LifeProps
     <>
       {CHIMNEYS[kind] && season !== "summer" && <Smoke at={CHIMNEYS[kind]} fill={smoke} />}
       {falling && <Shed kind={kind} seed={seed} colors={falling} count={isFar ? 4 : 14} />}
-      {isHome && LAMPS[kind] && <Passer kind={kind} id={id} />}
+      {isHome && <Passer kind={kind} id={id} />}
     </>
   );
 };
