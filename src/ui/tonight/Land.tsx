@@ -1,12 +1,13 @@
 // The valley under the sky. All of it is always there, drawn in the dark: each lit star shows the part under it.
 import { memo, useEffect, useState, type CSSProperties } from "react";
-import type { Goal, GoalId, Sky } from "@/domain/goal";
+import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { chance, seedOf } from "../chance";
 import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
 import { t } from "../language";
+import { FALLING, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { isStill, Turning } from "./Scene";
-import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
+import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -27,8 +28,8 @@ const line = (width: number, height: (x: number) => number, step = 12) => {
 
 /** What lies in the grass: the flowers of spring, the leaves of autumn. */
 const FLECKS: readonly { season: Season; colors: readonly string[] }[] = [
-  { season: "spring", colors: ["#fdf6e3", "#f0b9c8", "#f4dc7e"] },
-  { season: "autumn", colors: ["#c8642f", "#e0a04c", "#8f4526"] },
+  { season: "spring", colors: [...FALLING.spring, "#f4dc7e"] },
+  { season: "autumn", colors: FALLING.autumn },
 ];
 
 /** How long the light of a star takes to spread on the ground, in ms. */
@@ -67,11 +68,12 @@ type LandProps = {
   sky: Sky;
   delays: ReadonlyMap<GoalId, number>;
   tonight: ReadonlyMap<GoalId, number> | null;
+  today: IsoDate;
   time: Time;
   /** It comes after another season: what this evening has already shown again is not played once more. */
   hasTurned: boolean;
 };
-export const Land = memo(function Land({ plan, sky, delays, tonight, time, hasTurned }: LandProps) {
+export const Land = memo(function Land({ plan, sky, delays, tonight, today, time, hasTurned }: LandProps) {
   const [played] = useState(hasTurned ? tonight : null);
   const [back, setBack] = useState(played); // the evening whose light is on the ground again
   useEffect(() => {
@@ -571,6 +573,34 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, time, hasTu
             />
           ))}
         </g>
+      </svg>
+      {/* Apart from the valley, which would be painted again with each leaf. */}
+      <svg className="tn-layer tn-life" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+        <radialGradient id={`${id}-smoke`}>
+          <stop stopColor={dye("#d5e2bd")} stopOpacity=".5" />
+          <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
+        </radialGradient>
+        {things.map(({ key, goal, x, y, kind, k: s }, i) => {
+          const season = ownSeason(time, seedOf(goal.id));
+          return (
+            <g
+              key={key}
+              className="tn-alive"
+              {...flags(goal)}
+              style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
+            >
+              <Life
+                id={`${id}-window-${i}`}
+                kind={kind}
+                seed={seedOf(goal.id)}
+                season={season}
+                isFar={whole}
+                isHome={comesOn(today, goal.id, 0.5)}
+                smoke={`url(#${id}-smoke)`}
+              />
+            </g>
+          );
+        })}
       </svg>
     </>
   );

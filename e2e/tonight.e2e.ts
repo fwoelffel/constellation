@@ -979,3 +979,39 @@ test("the light of a star spreads on the ground by fading one drawing into anoth
   await undo(page).click();
   await expect(pools).toHaveCount(0);
 });
+
+test("what lives in the valley comes with the light, holds still when asked, and stays without moving with “Reduce motion”", async ({ page }) => {
+  const home = goal("m1", "Live in the country", 600, 300, { done: true, doneOn: "2026-12-20" });
+  await openTonight(page, [home, goal("m2", "Sail", 900, 300)]);
+  await page.clock.setFixedTime(new Date("2027-01-20T20:00:00+01:00")); // an evening of snow, with somebody home
+  await page.reload();
+  await button(page, "Look around on my own").click();
+  /** What moves in the view that is shown, by the state of its animation. */
+  const life = (state: string) =>
+    page.evaluate(
+      (wanted) => [
+        ...new Set(
+          document
+            .getAnimations()
+            .filter((one) => one.playState === wanted)
+            .map((one) => (one as CSSAnimation).animationName)
+            .filter((name) => ["tn-smoke", "tn-passer", "tn-snow"].includes(name)),
+        ),
+      ].toSorted(),
+      state,
+    );
+  const all = ["tn-passer", "tn-smoke", "tn-snow"];
+  await expect.poll(() => life("running")).toEqual(all);
+  await expect(page.locator(".tn-scene:not([data-off]) .tn-alive[data-lit]")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+  for (const dark of await page.locator(".tn-alive:not([data-lit])").all()) await expect(dark).toHaveCSS("opacity", "0");
+
+  await button(page, "Every star").click();
+  await button(page, "Hold the valley still").click();
+  await expect.poll(() => life("running")).toEqual([]);
+  expect(await life("paused")).toEqual(all);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => life("paused")).toEqual([]);
+  await expect(page.locator(".tn-snow")).toBeHidden();
+  await expect(page.locator(".tn-scene:not([data-off]) .tn-passer")).toBeAttached();
+});

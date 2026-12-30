@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { greensIn, nameOf, ownSeason, paint, shareOf, timeOf } from "./season";
+import { comesOn, greensIn, nameOf, ownSeason, paint, shareOf, timeOf } from "./season";
 
 it.each([
   ["2027-01-15", 0],
@@ -56,4 +56,12 @@ it.each(Array.from({ length: 20 }, (_, i) => i / 5))("keeps the interface readab
     for (const line of ["--tn-line", "--tn-dots", "--tn-rim"] as const)
       expect(contrast(greens[line], paper), line).toBeGreaterThanOrEqual(3);
   }
+});
+
+it("lets something come on some evenings only, always the same ones", () => {
+  const evenings = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
+  const snowy = evenings.filter((day) => comesOn(day, "snowfall", 0.6));
+  expect(snowy.length / evenings.length).toBeCloseTo(0.6, 1);
+  expect(evenings.filter((day) => comesOn(day, "snowfall", 0.6))).toEqual(snowy);
+  expect(evenings.filter((day) => comesOn(day, "another", 0.6))).not.toEqual(snowy);
 });

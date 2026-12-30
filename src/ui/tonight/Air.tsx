@@ -1,6 +1,8 @@
 // Airglow and dust, painted once: they carry no meaning, so they stay out of the way.
 import { useEffect, useRef, useState } from "react";
+import type { IsoDate } from "@/domain/goal";
 import { chance } from "../chance";
+import { comesOn, shareOf, type Time } from "./season";
 
 function paintDust(count: number, thin: number) {
   const tile = Object.assign(document.createElement("canvas"), { width: 1800, height: 900 });
@@ -29,6 +31,34 @@ export function Dust() {
       </div>
       <canvas className="tn-trails" aria-hidden="true" hidden />
     </>
+  );
+}
+
+const FLAKE = 600; // the side of the tile that falls, as in the style sheet
+function paintSnow(count: number, size: number) {
+  const tile = Object.assign(document.createElement("canvas"), { width: FLAKE, height: FLAKE });
+  const pen = tile.getContext("2d")!;
+  for (let i = 0; i < count; i++) {
+    const r = size * (0.6 + 0.4 * chance(i + size));
+    pen.fillStyle = `rgba(236, 244, 248, ${0.35 + 0.45 * chance(i * 3.1 + size)})`;
+    pen.beginPath();
+    pen.arc(r + chance(i * 1.7 + size) * (FLAKE - 2 * r), r + chance(i * 2.3 + size) * (FLAKE - 2 * r), r, 0, 7);
+    pen.fill();
+  }
+  return `url(${tile.toDataURL()})`;
+}
+
+/** Snow, a little more than one evening of winter in two. It thins out towards the stars, which it must not be taken for. */
+export function Snow({ today, time }: { today: IsoDate; time: Time }) {
+  const [tiles] = useState(() => [paintSnow(70, 1.1), paintSnow(38, 1.7), paintSnow(16, 2.5)]);
+  const share = shareOf(time, "winter");
+  if (share === 0 || !comesOn(today, "snowfall", 0.6)) return null;
+  return (
+    <div className="tn-snow" style={{ opacity: share }} aria-hidden="true">
+      {tiles.map((tile, i) => (
+        <div key={i} style={{ backgroundImage: tile }} />
+      ))}
+    </div>
   );
 }
 
