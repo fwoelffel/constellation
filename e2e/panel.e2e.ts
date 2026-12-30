@@ -155,7 +155,7 @@ test("keeps the top bar short on a phone, and its buttons named", async ({ page 
   await expect(button(page, "Galaxies")).toBeHidden();
   await star(page, "Piano").click();
   await button(page, "Menu").click();
-  for (const name of ["Galaxies", "Tidy the sky", "Import", "Export", "Read only"]) await expect(button(page, name)).toBeVisible();
+  for (const name of ["Galaxies", "Tidy the sky", "Import", "Export", "Read only", "Tonight view"]) await expect(button(page, name)).toBeVisible();
   // Escape closes the menu alone, and the focus finds its way back from what the menu opened.
   await page.keyboard.press("Escape");
   await expect(button(page, "Galaxies")).toBeHidden();

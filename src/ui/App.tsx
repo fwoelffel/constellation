@@ -33,11 +33,13 @@ type Props = {
   pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
+  isSwitched: boolean; // the next interface was just left for this one
+  onSwitch(): void;
 };
 
 const wantsReadOnly = () => (new URLSearchParams(location.search).get("readonly") ?? "false") !== "false";
 
-export function App({ session, pauseStore, file, isShared }: Props) {
+export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch }: Props) {
   const { sky, galaxies, view, today, storage, notice, canUndoTidy, bulk } = useSyncExternalStore(
     session.subscribe,
     session.getState,
@@ -239,6 +241,11 @@ export function App({ session, pauseStore, file, isShared }: Props) {
     document.querySelector(".panel :focus")?.scrollIntoView({ block: "nearest" });
   }, [openId, open?.kind]);
 
+  // The key that was pressed went away with the next interface.
+  useEffect(() => {
+    if (isSwitched) menuButton.current?.focus();
+  }, [isSwitched]);
+
   // What was dropped may have held the focus. "New goal" is disabled on an unreadable sky.
   useEffect(() => {
     if (dropped && document.activeElement === document.body) (startOverButton.current ?? newButton.current)?.focus();
@@ -358,6 +365,13 @@ export function App({ session, pauseStore, file, isShared }: Props) {
             <Icon name={isLocked ? "locked" : "unlocked"} />
             Read only
           </button>
+          {/* The next interface has no read-only mode yet. */}
+          {!isLocked && (
+            <button type="button" onClick={() => leave() && onSwitch()}>
+              <Icon name="moon" />
+              Tonight view
+            </button>
+          )}
         </div>
       </header>
       <div className="workspace">

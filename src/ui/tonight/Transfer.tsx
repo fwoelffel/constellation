@@ -1,4 +1,4 @@
-// The sky in a file: what is not needed every evening, folded in a menu.
+// What is not needed every evening, folded in a menu: the sky in a file, and the way to the current interface.
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
@@ -11,10 +11,10 @@ type MenuProps = {
   leave(): boolean;
   onPick: ((stored: StoredSky | null) => void) | false; // null: not a sky
   onExport: (() => void) | false;
+  onSwitch(): void;
 };
-export function Menu({ file, leave, onPick, onExport }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onSwitch }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
-  if (!onPick && !onExport) return null;
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
     if (!picked || !onPick) return;
@@ -47,6 +47,9 @@ export function Menu({ file, leave, onPick, onExport }: MenuProps) {
             Export
           </button>
         )}
+        <button type="button" className="tn-do" onClick={() => leave() && onSwitch()}>
+          Classic view
+        </button>
       </div>
     </>
   );

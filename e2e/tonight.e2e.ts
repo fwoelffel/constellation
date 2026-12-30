@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
-  alert, button, goal, ink, inSky, KEY, kept, named, NOW, open, openTonight, seedRaw, seedVisit, star, VISITS,
+  alert, button, goal, ink, inSky, KEY, kept, named, NOW, open, openTonight, seedRaw, seedVisit, star, titleField, VISITS,
 } from "./helpers";
 
 const EIGHT_WEEKS_AGO = "2026-11-15";
@@ -568,4 +568,51 @@ test("a sky that cannot be read can be replaced by its copy, and a shared one on
   await button(page, "Menu").click();
   await expect(button(page, "Export")).toBeVisible();
   await expect(button(page, "Import")).toHaveCount(0);
+});
+
+test("the menu of each interface leads to the other, with what is being written and what is not saved", async ({ page }) => {
+  await page.route("/music.json", (route) => route.fulfill({ body: music }));
+  await page.clock.setFixedTime(NOW);
+  await page.goto("/?sky=/music.json");
+  const barHeight = async () => (await page.locator(".top-bar").boundingBox())!.height;
+  const before = await barHeight();
+  await star(page, "Piano").click();
+  await titleField(page).fill("Violin");
+  await pickInMenu(page, "Tonight view");
+  await expect(inSky(page, "Violin")).toBeVisible();
+  await expect(page.locator("[data-speech]")).toBeFocused();
+  expect(new URL(page.url()).searchParams.has("tonight")).toBe(true);
+
+  await inSky(page, "Violin").click();
+  await button(page, "Violin").click();
+  await ink(page, "Title").fill("Cello");
+  await pickInMenu(page, "Classic view");
+  await expect(star(page, "Cello")).toBeVisible();
+  await expect(button(page, "Menu")).toBeFocused();
+  expect(await barHeight()).toBe(before); // each has its own style sheet
+  expect(new URL(page.url()).search).toBe("?sky=%2Fmusic.json");
+
+  await pickInMenu(page, "Read only");
+  await button(page, "Menu").click();
+  await expect(button(page, "Tonight view")).toHaveCount(0);
+});
+
+test("the interface chosen in the menu is the one of the next visits, unless the address asks for the other", async ({ page }) => {
+  await open(page, sky);
+  await pickInMenu(page, "Tonight view");
+  await expect(begin(page)).toBeVisible();
+  await page.goto("/");
+  await expect(begin(page)).toBeVisible();
+  for (const address of ["/?tonight=false", "/?readonly=true"]) {
+    await page.goto(address);
+    await expect(star(page, "Piano")).toBeVisible();
+    await expect(begin(page)).toHaveCount(0);
+  }
+
+  await page.goto("/");
+  await pickInMenu(page, "Classic view");
+  await expect(star(page, "Piano")).toBeVisible();
+  await page.goto("/");
+  await expect(button(page, "New goal")).toBeVisible();
+  await expect(begin(page)).toHaveCount(0);
 });

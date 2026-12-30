@@ -1,4 +1,5 @@
 import { StrictMode } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { createBrowserClock } from "@/adapters/browser-clock";
 import { createBrowserIds } from "@/adapters/browser-ids";
@@ -17,8 +18,10 @@ const params = new URLSearchParams(location.search);
 const isOn = (name: string) => (params.get(name) ?? "false") !== "false";
 // ?sky=<path or URL> shows that file, and never touches the sky kept in this browser.
 const address = params.get("sky");
-// ?tonight shows the next interface, which has no read-only mode yet: the current one answers instead.
-const isTonight = isOn("tonight") && !isOn("readonly");
+const tonightStore = createLocalStorageFlagStore("constellation:tonight", () => window.localStorage);
+// The interface chosen in the menu, unless the address asks for one with ?tonight or ?tonight=false.
+// The next one has no read-only mode yet: the current one answers instead.
+const isTonight = (params.has("tonight") ? isOn("tonight") : tonightStore.load()) && !isOn("readonly");
 
 async function createStore() {
   if (address) return createMemorySkyStore(await fetchSky(address), { failSaves: true });
@@ -39,13 +42,35 @@ const visitStore: VisitStore = address
 const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
 const file = { format: formatSky, parse: parseSky };
 
-const visits = visitStore.open(clock.today()); // by either interface: the next one tells how long you were away
-const sheets = [...document.styleSheets];
-const [store, next] = await Promise.all([createStore(), isTonight ? import("@/ui/tonight/Tonight") : null]);
-// The rules of the current interface for every button would reach the next one, which has its own style sheet.
-if (next) for (const sheet of sheets) sheet.disabled = true;
+const loadNext = () => import("@/ui/tonight/Tonight");
+const sheets = [...document.styleSheets]; // of the current interface: the next one brings its own
+const [store] = await Promise.all([createStore(), isTonight && loadNext()]);
 const given = { session: createSkySession({ store, clock, ids: createBrowserIds() }), pauseStore, file, isShared: !!address };
+const root = createRoot(document.getElementById("root")!);
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>{next ? <next.Tonight {...given} visits={visits} visitStore={visitStore} /> : <App {...given} />}</StrictMode>,
-);
+async function show(isNext: boolean, isSwitched: boolean) {
+  const next = isNext && (await loadNext());
+  const visits = visitStore.open(clock.today()); // by either interface: the next one tells how long you were away
+  // The rules of an interface for every button would reach the other one.
+  for (const sheet of document.styleSheets) sheet.disabled = sheets.includes(sheet) === isNext;
+  const shown = { ...given, isSwitched, onSwitch: () => void switchTo(!isNext) };
+  // At once, or the page could be painted with the style sheet of the other one.
+  flushSync(() =>
+    root.render(
+      <StrictMode>{next ? <next.Tonight {...shown} visits={visits} visitStore={visitStore} /> : <App {...shown} />}</StrictMode>,
+    ),
+  );
+}
+
+/** On the same session, without a reload: it would lose what is not saved, or still on its way to the server. */
+async function switchTo(isNext: boolean) {
+  await show(isNext, true);
+  tonightStore.save(isNext);
+  // In the address too, which goes before the choice that is kept.
+  const url = new URL(location.href);
+  if (isNext) url.searchParams.set("tonight", "true");
+  else url.searchParams.delete("tonight");
+  history.replaceState(null, "", url);
+}
+
+await show(isTonight, false);

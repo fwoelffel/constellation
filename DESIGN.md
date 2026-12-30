@@ -276,7 +276,7 @@ Due dates, beside the star.
 - **Adding to a list:** a field and its "+" key (`AddField`).
 
 ### Navigation
-The bar holds the name, the choice of the galaxy, the messages and the actions of the sky. Those that are not needed every time (tidy, import, export, read only) fold into a menu at its end, where their names are written. The lamp of the notebook stays open as long as it is shown.
+The bar holds the name, the choice of the galaxy, the messages and the actions of the sky. Those that are not needed every time (tidy, import, export, read only, the other interface) fold into a menu at its end, where their names are written. The lamp of the notebook stays open as long as it is shown.
 
 ### Dialogs
 For deletions and replacements only. 490px wide, to hold three keys on one line. "Cancel" comes first and gets the focus; the dangerous action is last.
