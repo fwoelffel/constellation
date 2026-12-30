@@ -1,13 +1,15 @@
 // The valley under the sky. All of it is always there, drawn in the dark: each lit star shows the part under it.
-import { memo, useEffect, useState, type CSSProperties } from "react";
+import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { chance, seedOf } from "../chance";
 import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
 import { t } from "../language";
-import { FALLING, Life } from "./Life";
+import { companyOf } from "./company";
+import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
+import { Skaters, Sledge, type Rink, type Run } from "./People";
 import { isStill, Turning } from "./Scene";
-import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
+import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -32,6 +34,8 @@ const FLECKS: readonly { season: Season; colors: readonly string[] }[] = [
   { season: "autumn", colors: FALLING.autumn },
 ];
 
+/** Where the bench and the telescope are, on a hill as wide as 1. */
+const SPOT = 0.655;
 /** How long the light of a star takes to spread on the ground, in ms. */
 const DAWN = 2800;
 /** How wide a mask is, in px: Safari paints all of it, even out of view. A round number, for no seam to show between two when zoomed. */
@@ -61,7 +65,7 @@ function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLak
 }
 
 /** What a star shows on the ground. `k`: its scale; `depth`: from 0 on the far side of the lake to 1 at your feet. */
-type Thing = { key: string; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number };
+type Thing = { key: string; stop: number; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number };
 
 type LandProps = {
   plan: Plan;
@@ -149,6 +153,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       const y = isByWater(kind) ? top + 5 * k + far * depth : top + Math.max(12 * k, Math.min((low - top) * far, depth * 0.62));
       return {
         key,
+        stop,
         goal,
         kind,
         x,
@@ -157,6 +162,70 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         depth: (y - horizon) / depth,
       };
     });
+  });
+  // In full winter, the lake is frozen.
+  const isFrozen = shareOf(time, "winter") === 1;
+  /** Where this part of the valley is on the screen, once you face its constellation. */
+  const seenAt = (x: number, stop: number) => x - homeOf(stop) * VALLEY + W / 2;
+  const isSeen = (x: number, stop: number) => seenAt(x, stop) > 16 && seenAt(x, stop) < W - 16;
+  /** What stands on the hill, a bench and a telescope for the first, hides what is there. */
+  const isBehindBench = (seen: number) => seen > SPOT * W - 125 && seen < SPOT * W + 80;
+  /** The scale of what stands at this height, next to this thing. */
+  const near = (thing: Thing, y: number) => (thing.k * sizeAt(y)) / sizeAt(thing.y);
+  /** Skaters keep to the side of a lit star, by the jetty if there is one, and off the banks. */
+  const rinkOf = (lit: readonly Thing[]): Rink | null => {
+    const rx = Math.min(150 * k, W * 0.2);
+    const top = horizon + 9;
+    for (const thing of lit.toSorted((a, b) => Number(b.kind === "jetty") - Number(a.kind === "jetty")))
+      for (const off of [0.75, -0.75, 0]) {
+        const x = thing.x + off * rx;
+        const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - top;
+        if (deep < 16 || !isSeen(x - rx, thing.stop) || !isSeen(x + rx, thing.stop)) continue;
+        const y = top + deep * 0.55;
+        return { x, y, rx, ry: deep * 0.32, k: near(thing, y) };
+      }
+    return null;
+  };
+  /** A slope near a lit home or lit firs, the longest where nothing stands in the way nor in front. */
+  const runOf = (lit: readonly Thing[]): Run | null => {
+    const hosts = lit.filter(({ kind }) => LAMPS[kind] || kind === "firs");
+    const around = things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 450 * k));
+    for (const long of [150, 120, 90])
+      for (const thing of hosts)
+        for (const up of [0.3, 0.2, 0.4, 0.1])
+          for (const off of [-60, 60, -100, 100, -140, 140, -190, 190])
+            for (const side of [-1, 1]) {
+              const x = thing.x + off * thing.k;
+              const y = shore(x) + 14 * k + (thing.y - shore(x)) * up;
+              const s = near(thing, y);
+              const [from, to] = [{ x, y }, { x: x + side * long * s, y: y + 0.31 * long * s }];
+              const isClear = Array.from({ length: 13 }, (_, i) => i / 12).every((t) => {
+                const at = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+                const seen = seenAt(at.x, thing.stop);
+                const low = floor(at.x - homeOf(thing.stop) * (VALLEY - 1), thing.stop) - (isBehindBench(seen) ? 85 : 4);
+                return (
+                  isSeen(at.x, thing.stop) &&
+                  at.y > shore(at.x) + 6 * k &&
+                  at.y < low &&
+                  around.every((one) => Math.abs(one.x - at.x) > 70 * one.k || at.y < one.y - 72 * one.k || at.y > one.y + 28 * one.k)
+                );
+              });
+              if (isClear) return { from, to, k: s };
+            }
+    return null;
+  };
+  /** Under each constellation, who is there this evening. A place is only looked for when its turn comes. */
+  const company = plan.stops.map(({ root }, stop) => {
+    const lit = things.filter((thing) => thing.stop === stop && thing.goal.done);
+    const home = lit.find(({ kind }) => hasWindow(kind))?.key;
+    let scene: ReactNode = null;
+    const who = companyOf(today, root.id, (one) => {
+      if (one === "passer") return home !== undefined;
+      const [rink, run] = [isFrozen && one === "skaters" && rinkOf(lit), isFrozen && one === "sledge" && runOf(lit)];
+      scene = rink ? <Skaters rink={rink} /> : run ? <Sledge run={run} /> : null;
+      return scene !== null;
+    });
+    return { key: root.id, scene, home: who === "passer" ? home : undefined };
   });
   const shareLit = (count: number) => count / Math.max(1, sky.length);
   const share = shareLit(sky.filter((g) => g.done).length);
@@ -275,6 +344,28 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const masked = (drawing: string, name: string, w: number) =>
     strips(w).map((i) => <use key={i} href={`#${id}-${drawing}`} mask={`url(#${name}-${i})`} />);
 
+  // Ice, with the snow blown over it and the tracks of the skates.
+  const ice = (
+    <>
+      <rect x="0" y={horizon - 1} width={wide.far} height={lake * 2} fill="#b3cfdc" opacity=".62" />
+      {scatter(width / (110 * k), wide.far).map((x, i) => (
+        <ellipse key={i} cx={n(x)} cy={n(horizon + 8 + lake * 1.15 * chance(i + 5))} rx={n((40 + 70 * chance(i)) * k)} ry="3" fill="#f2f8fa" opacity=".3" />
+      ))}
+      <path
+        d={scatter(width / (34 * k), wide.far)
+          .map((x, i) => {
+            const [r, bow] = [(16 + 46 * chance(i + 2)) * k, 2 + 5 * chance(i + 6)];
+            return `M${n(x - r)} ${n(horizon + 10 + lake * 1.15 * chance(i + 14))}q${n(r)} ${n(i % 2 ? bow : -bow)} ${n(2 * r)} 0`;
+          })
+          .join("")}
+        fill="none"
+        stroke="#f7fbfc"
+        strokeWidth=".9"
+        strokeLinecap="round"
+        opacity=".5"
+      />
+    </>
+  );
   const farShore = (
     <>
       {/* The far shore, with trees so small that they give the lake its size. */}
@@ -336,16 +427,17 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                   fill={`url(#${id}-bright)`}
                   opacity={shareLit(JSON.parse(by).length) * 0.72}
                 />
+                {isFrozen && <g opacity={0.25 + 0.75 * shareLit(JSON.parse(by).length)}>{ice}</g>}
                 <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill={dye("#0a2f2b")} />
                 {masked("ridge-lit", name, wide.far)}
                 {farShore}
-                {masked("glints", name, wide.far)}
+                {!isFrozen && masked("glints", name, wide.far)}
               </svg>
             );
           }}
         </Turning>
       </div>
-      <svg className="tn-layer" data-ratio={1} width={wide.far} height={horizon + lake * 1.7} aria-hidden="true">
+      <svg className="tn-layer" data-ratio={1} data-frozen={isFrozen || undefined} width={wide.far} height={horizon + lake * 1.7} aria-hidden="true">
         {sky.map((goal) => {
           const isMain = goal.parentIds.length === 0;
           return (
@@ -530,6 +622,19 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             ))}
           </g>
         </defs>
+      </svg>
+      {/* People are apart from what is painted once, behind what stands nearer to you. */}
+      <svg className="tn-layer tn-people" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+        {company.map(
+          ({ key, scene }) =>
+            scene && (
+              <g key={key} className="tn-come">
+                {scene}
+              </g>
+            ),
+        )}
+      </svg>
+      <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
         {things
           .toSorted((a, b) => a.y - b.y)
           .map(({ key, goal, x, y, kind, k: s, depth: far }) => {
@@ -595,7 +700,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                 seed={seedOf(goal.id)}
                 season={season}
                 isFar={whole}
-                isHome={comesOn(today, goal.id, 0.5)}
+                isHome={company.some(({ home }) => home === key)}
                 smoke={`url(#${id}-smoke)`}
               />
             </g>
@@ -698,7 +803,7 @@ export const Hill = memo(function Hill({ size, index, period, time }: HillProps)
       const w = 0.7 + tall * 0.035;
       return `M${n(x - w)} ${n(y + 4)}Q${n(x)} ${n(y - tall * 0.6)} ${n(x + bend)} ${n(y - tall)}Q${n(x + w)} ${n(y - tall * 0.5)} ${n(x + w)} ${n(y + 4)}z`;
     }).join("");
-  const spot = phone ? 0.84 : 0.655;
+  const spot = phone ? 0.84 : SPOT;
   const small = phone ? 0.5 : Math.min(1, H / 815);
   // The lower edge of the snow, on the way back along the crest.
   const underSnow = line(full, (x) => edge(x) + snow * ((phone ? 4 : 7) + 3 * Math.sin(x / 47) + 2 * Math.sin(x / 19)), 10)

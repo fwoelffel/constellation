@@ -598,6 +598,9 @@ body {
 .tonight .tn-mirror[data-ripple]:where([data-lit]) ellipse {
   animation: tn-ripple 5.6s calc(var(--tn-turn) * -0.7s) ease-in-out infinite alternate;
 }
+.tonight [data-frozen] .tn-mirror ellipse {
+  animation: none;
+}
 /* The reflection runs across the lake, towards you. */
 .tonight .tn-mirror[data-lit] ellipse {
   opacity: calc(0.96 - var(--tn-turn) * 0.09);
@@ -637,6 +640,41 @@ body {
   transform: translateX(var(--tn-halt));
   animation: tn-passer 48s linear infinite;
 }
+/* Somebody comes, a while after the light. */
+.tonight .tn-come {
+  animation: tn-back 3s 3s backwards;
+}
+.tonight .tn-limb {
+  animation: tn-limb var(--tn-step) calc(var(--tn-turn) * var(--tn-step) * -1) ease-in-out infinite alternate;
+}
+.tonight .tn-across {
+  transform: translateX(calc(var(--tn-far) * 0.5));
+  animation: tn-across calc(var(--tn-lasts) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+}
+.tonight .tn-deep {
+  animation: tn-deep calc(var(--tn-lasts) / 2) calc(var(--tn-lasts) / -4) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+}
+.tonight .tn-facing {
+  animation: tn-facing var(--tn-lasts) linear infinite;
+}
+.tonight .tn-upright {
+  animation: tn-upright var(--tn-lasts) linear infinite;
+}
+.tonight .tn-fallen {
+  opacity: 0;
+  animation: tn-fallen var(--tn-lasts) linear infinite;
+}
+.tonight .tn-slope {
+  transform: translate(calc(var(--tn-x) * 0.55), calc(var(--tn-y) * 0.55));
+  animation: tn-slope 38s infinite;
+}
+.tonight .tn-rider {
+  animation: tn-rider 38s linear infinite;
+}
+.tonight .tn-climber {
+  opacity: 0;
+  animation: tn-climber 38s linear infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -660,10 +698,10 @@ body {
   animation-duration: 20s, 18s;
 }
 .tonight .tn-alive:not([data-lit]) *,
-.tonight [data-off] .tn-alive * {
+.tonight [data-off] :is(.tn-alive, .tn-people) * {
   animation: none;
 }
-.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div) {
+.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-people *) {
   animation-play-state: paused;
 }
 
@@ -1757,6 +1795,128 @@ body {
   70%,
   to {
     transform: translateX(var(--tn-from)) scaleX(-1);
+  }
+}
+@keyframes tn-limb {
+  from {
+    transform: rotate(var(--tn-fore));
+  }
+  to {
+    transform: rotate(var(--tn-back));
+  }
+}
+@keyframes tn-across {
+  from {
+    transform: translateX(calc(var(--tn-far) * -1));
+  }
+  to {
+    transform: translateX(var(--tn-far));
+  }
+}
+@keyframes tn-deep {
+  from {
+    transform: translateY(calc(var(--tn-far) * -1));
+  }
+  to {
+    transform: translateY(var(--tn-far));
+  }
+}
+/* They turn at each end of their way, seen from the front or the back for a moment. */
+@keyframes tn-facing {
+  from,
+  to {
+    transform: scaleX(0.35);
+  }
+  7%,
+  43% {
+    transform: none;
+  }
+  49.99% {
+    transform: scaleX(0.35);
+  }
+  50% {
+    transform: scaleX(-0.35);
+  }
+  57%,
+  93% {
+    transform: scaleX(-1);
+  }
+  99.99% {
+    transform: scaleX(-0.35);
+  }
+}
+/* The fall comes at the end of the way, where they are the slowest. */
+@keyframes tn-upright {
+  from,
+  49% {
+    opacity: 1;
+  }
+  49.5%,
+  61% {
+    opacity: 0;
+  }
+  61.5%,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tn-fallen {
+  from,
+  49% {
+    opacity: 0;
+  }
+  49.5%,
+  61% {
+    opacity: 1;
+  }
+  61.5%,
+  to {
+    opacity: 0;
+  }
+}
+/* Down in one go, a rest, then back up on foot. */
+@keyframes tn-slope {
+  from,
+  6% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.45, 1);
+  }
+  24%,
+  34% {
+    transform: translate(var(--tn-x), var(--tn-y));
+    animation-timing-function: linear;
+  }
+  97%,
+  to {
+    transform: none;
+  }
+}
+@keyframes tn-rider {
+  from,
+  29% {
+    opacity: 1;
+  }
+  29.5%,
+  98% {
+    opacity: 0;
+  }
+  98.5%,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tn-climber {
+  from,
+  29% {
+    opacity: 0;
+  }
+  29.5%,
+  98% {
+    opacity: 1;
+  }
+  98.5%,
+  to {
+    opacity: 0;
   }
 }
 @keyframes tn-snow {
