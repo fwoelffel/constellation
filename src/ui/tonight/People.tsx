@@ -368,3 +368,72 @@ export const Rower = ({ rink: { x, y, rx, k }, glow }: { rink: Rink; glow: strin
     </g>
   </g>
 );
+
+/** A straight way by the lake, `far` on each side of its middle, `tilt` degrees down to the right. */
+export type Walk = Readonly<Spot & { far: number; tilt: number; k: number }>;
+
+const FUR = "#8d5a2c";
+/** A dog half a metre high, who looks right. */
+const Dog = () => (
+  <g strokeLinecap="round">
+    {[-2.8, 2.6, -2.4, 3].map((x, i) => (
+      <g key={x} transform={`translate(${x} -3.2)`}>
+        <path
+          className="tn-limb"
+          d="M0 0V3.2"
+          stroke={i < 2 ? "#4d2e14" : FUR}
+          strokeWidth=".8"
+          style={vary({ "--tn-fore": "-26deg", "--tn-back": "26deg", "--tn-step": ".5s", "--tn-turn": i % 2 })}
+        />
+      </g>
+    ))}
+    <path d="M-2.8-4.2H2.8" stroke={FUR} strokeWidth="2.6" />
+    <path d="M3.2-5L4.2-6.1H5.5" fill="none" stroke={FUR} strokeWidth="1.7" strokeLinejoin="round" />
+    <path d="M3.8-6.7L3.3-5.2" stroke="#4d2e14" strokeWidth=".9" />
+    <g transform="translate(-3.8 -4.8)">
+      <path
+        className="tn-limb"
+        d="M0 0L-2.4-2"
+        stroke={FUR}
+        strokeWidth=".8"
+        style={vary({ "--tn-fore": "-14deg", "--tn-back": "20deg", "--tn-step": ".6s", "--tn-turn": 0 })}
+      />
+    </g>
+  </g>
+);
+
+const STROLL = { lean: 0.05, legs: [[0.05, 0.12], [0.02, 0.1]], swing: [20, 24] } as const;
+/** Two grown-ups, a child and their dog, who goes further than them and has to come back. */
+export const Walkers = ({ walk: { x, y, far, tilt, k }, glow }: { walk: Walk; glow: string }) => {
+  const all = [
+    {
+      at: 0,
+      goes: 1,
+      size: 1,
+      who: (
+        <>
+          <ellipse cx="5" cy="-4" rx="24" ry="12" fill={glow} opacity=".6" />
+          <Figure {...STROLL} coat="#26383a" scarf="#b5502c" step={0.9} arms={[[0.75, 0.5], [-0.3, 0.2]]} />
+          <path d="M4.8-8.8v1.2M3.9-7.6h1.8v2.6h-1.8z" fill="#ffe2a0" stroke="#2a2320" strokeWidth=".4" />
+        </>
+      ),
+    },
+    { at: -8, goes: 1, size: 0.96, who: <Figure {...STROLL} coat="#5a3a2c" hat="#3a2a20" scarf="#d29a45" step={0.86} arms={[[0.2, 0.3], [-0.25, 0.2]]} /> },
+    { at: 11, goes: 0.96, size: 0.66, who: <Figure {...STROLL} coat="#c06a2c" hat="#e2b45e" step={0.62} arms={[[0.5, 0.4], [-0.5, 0.2]]} /> },
+    { at: 4, goes: 1.16, size: 1, who: <Dog /> },
+  ];
+  return (
+    <g transform={`translate(${n(x)} ${n(y)}) skewY(${n(tilt)})`} style={vary({ "--tn-lasts": `${Math.round((far * 4) / (7 * k))}s` })}>
+      {all.map(({ at, goes, size, who }) => (
+        <g key={at} className="tn-across" style={vary({ "--tn-far": `${n(far * goes)}px` })}>
+          <g transform={`skewY(${n(-tilt)}) translate(${n(at * k)} 0) scale(${n(k * size)})`}>
+            <g className="tn-facing">
+              <ellipse rx="4" ry=".9" fill="#1b1f1a" opacity=".22" />
+              {who}
+            </g>
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+};
