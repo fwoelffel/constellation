@@ -4,7 +4,7 @@ import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { chance, seedOf } from "../chance";
 import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
 import { t } from "../language";
-import { companyOf } from "./company";
+import { companyOf, type Company } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
@@ -46,8 +46,10 @@ const DAWN = 2800;
 const STRIP = 400;
 /** How much faster than the stars the valley goes by when the view turns: it is nearer. */
 const VALLEY = 1.12;
-/** A way through the points, as wide as its distance allows and flattened by it. */
-function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLake = false) {
+/** What the light of a star shows of the ground around what it brings there: an ellipse, a little above its foot. */
+const POOL = { rx: 230, ry: 120, up: 4 };
+/** A smooth way through the points. */
+function curve(points: readonly Spot[]) {
   const way: Spot[] = [];
   for (let i = 0; i < points.length - 1; i++) {
     const [a, b, c, d] = [points[Math.max(0, i - 1)]!, points[i]!, points[i + 1]!, points[Math.min(points.length - 1, i + 2)]!];
@@ -57,6 +59,11 @@ function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLak
       way.push({ x: at(a.x, b.x, c.x, d.x), y: at(a.y, b.y, c.y, d.y) });
     }
   }
+  return way;
+}
+/** A way through the points, as wide as its distance allows and flattened by it. */
+function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLake = false) {
+  const way = curve(points);
   const side = (sign: number) =>
     way.map(({ x, y }, i) => {
       const [before, after] = [way[Math.max(0, i - 1)]!, way[Math.min(way.length - 1, i + 1)]!];
@@ -70,6 +77,11 @@ function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLak
 
 /** What a star shows on the ground. `k`: its scale; `depth`: from 0 on the far side of the lake to 1 at your feet. */
 type Thing = { key: string; stop: number; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number };
+
+/** The part of the valley that people take, for two scenes not to meet. */
+type Box = Readonly<{ left: number; right: number; top: number; bottom: number }>;
+/** Where people can be, near what a star shows. */
+type Place<T> = Readonly<{ at: T; box: Box; host: string }>;
 
 type LandProps = {
   plan: Plan;
@@ -195,44 +207,62 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           { x: wide.valley + 80, y: fold(0.36, wide.valley) },
         ];
   const path = road.length > 0 ? ribbon(road, (y) => 7.5 * sizeAt(y)) : "";
+  const track = curve(road);
   const isOnRoad = ({ x, y }: Spot) => {
-    const i = road.findIndex((one) => one.x > x);
-    const [a, b] = [road[i - 1], road[i]];
+    const i = track.findIndex((one) => one.x > x);
+    const [a, b] = [track[i - 1], track[i]];
     return !!a && !!b && Math.abs(a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) - y) < 11 * sizeAt(y);
   };
   // In full winter, the lake is frozen.
   const isFrozen = shareOf(time, "winter") === 1;
+  const isIn = (season: Season) => shareOf(time, season) > 0.5;
   /** Where this part of the valley is on the screen, once you face its constellation. */
   const seenAt = (x: number, stop: number) => x - homeOf(stop) * VALLEY + W / 2;
   const isSeen = (x: number, stop: number) => seenAt(x, stop) > 16 && seenAt(x, stop) < W - 16;
   /** What stands on the hill, a bench and a telescope for the first, hides what is there. */
   const { spot, small } = spotOf(size);
   const isBehindBench = (seen: number) => seen > spot - 125 * small && seen < spot + 80 * small;
+  const isAboveHill = ({ x, y }: Spot, stop: number, more = 4) => y < floor(x - homeOf(stop) * (VALLEY - 1), stop) - more;
   /** The scale of what stands at this height, next to this thing. */
   const near = (thing: Thing, y: number) => (thing.k * sizeAt(y)) / sizeAt(thing.y);
   /** Those of these kinds, in this order. */
   const among = (lit: readonly Thing[], kinds: readonly Kind[]) => kinds.flatMap((kind) => lit.filter((thing) => thing.kind === kind));
-  /** A part of the lake beside one of these, off the banks, `reach` as wide on each side. */
-  const rinkOf = (hosts: readonly Thing[], reach = 150): Rink | null => {
-    const rx = Math.min(reach * k, W * 0.2);
+  const nextTo = (hosts: readonly Thing[]) =>
+    things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 520 * k));
+  /** The stars whose light is looked at, and the places already taken. */
+  let lights: readonly Thing[] = [];
+  const taken: Box[] = [];
+  const isLit = ({ x, y }: Spot) =>
+    lights.length === things.length ||
+    lights.some((one) => Math.hypot((x - one.x) / (POOL.rx * one.k), (y - one.y + POOL.up * one.k) / (POOL.ry * one.k)) < 0.9);
+  const isFree = (box: Box) =>
+    taken.every((one) => box.left > one.right || box.right < one.left || box.top > one.bottom || box.bottom < one.top);
+  const decks = things.filter(({ kind }) => kind === "jetty");
+  /** A part of the lake beside one of these, off the banks and the jetties, `reach` as wide on each side, for something `half` as long. */
+  const rinkOf = (hosts: readonly Thing[], reach = 150, half = 6): Place<Rink> | null => {
     const top = horizon + 9;
-    for (const thing of hosts)
-      for (const off of [0.75, -0.75, 0]) {
-        const x = thing.x + off * rx;
-        const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - top;
-        if (deep < 16 || !isSeen(x - rx, thing.stop) || !isSeen(x + rx, thing.stop)) continue;
-        const y = top + deep * 0.55;
-        return { x, y, rx, ry: deep * 0.32, k: near(thing, y) };
-      }
+    for (const part of [1, 0.7, 0.5])
+      for (const thing of hosts)
+        for (const off of [0.75, -0.75, 0, 1.25, -1.25, 1.5, -1.5]) {
+          const rx = Math.min(reach * k, W * 0.2) * part;
+          const x = thing.x + off * rx;
+          const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - top;
+          const [y, ry] = [top + deep * 0.55, deep * 0.32];
+          const s = near(thing, y);
+          const box = { left: x - rx - half * s, right: x + rx + half * s, top: y - ry - 17 * s, bottom: y + ry };
+          const isOnDeck = decks.some((deck) => {
+            const dx = Math.max(deck.x - 24 * deck.k - x, 0, x - deck.x - 18 * deck.k);
+            const dy = Math.max(deck.y - 50 * deck.k - y, 0, y - deck.y);
+            return Math.hypot(dx / (rx + half * s), dy / ry) < 1;
+          });
+          if (deep < 16 || isOnDeck || !isFree(box) || !isSeen(x - rx, thing.stop) || !isSeen(x + rx, thing.stop)) continue;
+          if ([-1, 0, 1].every((at) => isAboveHill({ x: x + at * rx, y: y + ry }, thing.stop))) return { at: { x, y, rx, ry, k: s }, box, host: thing.key };
+        }
     return null;
   };
-  const nextTo = (hosts: readonly Thing[]) =>
-    things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 450 * k));
-  /** Whether this is on the ground, in the view and above the hill. */
+  /** Whether this is on the ground, in the light, in the view and above the hill. */
   const isOpen = (at: Spot, stop: number) =>
-    isSeen(at.x, stop) &&
-    at.y > shore(at.x) + 6 * k &&
-    at.y < floor(at.x - homeOf(stop) * (VALLEY - 1), stop) - (isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4);
+    isSeen(at.x, stop) && at.y > shore(at.x) + 6 * k && isAboveHill(at, stop, isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4) && isLit(at);
   /** Whether somebody can stay there, with nothing in the way nor in front. */
   const isClear = (at: Spot, stop: number, around: readonly Thing[]) =>
     isOpen(at, stop) &&
@@ -242,7 +272,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         (one.kind !== "bridge" && (at.y < one.y - 72 * one.k || at.y > one.y + 28 * one.k)), // a stream goes on under a bridge
     );
   /** A straight way along the lake near one of these, the longest that crosses no stream and goes through nothing. */
-  const walkOf = (hosts: readonly Thing[]): Walk | null => {
+  const walkOf = (hosts: readonly Thing[]): Place<Walk> | null => {
     const around = nextTo(hosts);
     for (const reach of [180, 140, 100, 70])
       for (const host of hosts)
@@ -254,35 +284,38 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             const y = (a + b) / 2;
             const level = (at: number) => y + ((b - a) / 2) * at;
             const s = near(host, y);
-            const isFree = Array.from({ length: 19 }, (_, i) => (i / 9 - 1) * 1.16).every((at) => {
+            const box = { left: x - far * 1.16, right: x + far * 1.16, top: Math.min(a, b) - 17 * s, bottom: Math.max(a, b) };
+            const isWay = Array.from({ length: 19 }, (_, i) => (i / 9 - 1) * 1.16).every((at) => {
               const spot = { x: x + at * far, y: level(at) };
               return (
                 isOpen(spot, host.stop) &&
                 around.every(
                   (one) =>
-                    Math.abs(one.x - spot.x) > 50 * one.k || (one.kind !== "bridge" && Math.abs(one.y - spot.y) > 5 * one.k),
+                    Math.abs(one.x - spot.x) > 50 * one.k ||
+                    (one.kind !== "bridge" && Math.abs(one.y - spot.y) > 5 * one.k),
                 )
               );
             });
-            if (isFree) return { x, y, far, tilt: (Math.atan2(b - a, 2 * far) * 180) / Math.PI, k: s };
+            if (isWay && isFree(box)) return { at: { x, y, far, tilt: (Math.atan2(b - a, 2 * far) * 180) / Math.PI, k: s }, box, host: host.key };
           }
     return null;
   };
   /** Room for a few people near one of these, who need this much on the left and on the right. */
-  const patchOf = (hosts: readonly Thing[], left: number, right: number): Patch | null => {
+  const patchOf = (hosts: readonly Thing[], left: number, right: number): Place<Patch> | null => {
     const around = nextTo(hosts);
     for (const host of hosts)
       for (const down of [8, 20, 34, -6, -22, -38])
         for (const off of [-90, 90, -120, 120, -155, 155, -40, 40, 0]) {
           const [x, y] = [host.x + off * host.k, host.y + down * host.k];
           const s = near(host, y);
+          const box = { left: x - left * s, right: x + right * s, top: y - 17 * s, bottom: y + 3 * s };
           const all = [-left, -left / 2, 0, right].map((dx) => ({ x: x + dx * s, y }));
-          if (all.every((at) => isClear(at, host.stop, around) && !isOnRoad(at))) return { x, y, k: s };
+          if (isFree(box) && all.every((at) => isClear(at, host.stop, around) && !isOnRoad(at))) return { at: { x, y, k: s }, box, host: host.key };
         }
     return null;
   };
   /** A slope near a lit home or lit firs, the longest where nothing stands in the way nor in front. */
-  const runOf = (lit: readonly Thing[]): Run | null => {
+  const runOf = (lit: readonly Thing[]): Place<Run> | null => {
     const hosts = lit.filter(({ kind }) => LAMPS[kind] || kind === "firs");
     const around = nextTo(hosts);
     for (const long of [150, 120, 90])
@@ -294,56 +327,77 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
               const y = shore(x) + 14 * k + (thing.y - shore(x)) * up;
               const s = near(thing, y);
               const [from, to] = [{ x, y }, { x: x + side * long * s, y: y + 0.31 * long * s }];
+              const box = { left: Math.min(x, to.x), right: Math.max(x, to.x), top: y - 17 * s, bottom: to.y };
               const way = Array.from({ length: 13 }, (_, i) => i / 12);
-              if (way.every((t) => isClear({ x: x + (to.x - x) * t, y: y + (to.y - y) * t }, thing.stop, around))) return { from, to, k: s };
+              if (isFree(box) && way.every((t) => isClear({ x: x + (to.x - x) * t, y: y + (to.y - y) * t }, thing.stop, around)))
+                return { at: { from, to, k: s }, box, host: thing.key };
             }
     return null;
   };
-  /** Under each constellation, who is there this evening. A place is only looked for when its turn comes. */
-  const company = plan.stops.map(({ root }, stop) => {
-    const lit = things.filter((thing) => thing.stop === stop && thing.goal.done);
-    const byJetty = [...among(lit, ["jetty"]), ...lit];
-    const home = lit.find(({ kind }) => hasWindow(kind))?.key;
-    let scene: ReactNode = null;
-    let walk = null as Walk | null;
-    let jetty: Thing | undefined;
-    const who = companyOf(today, root.id, (one) => {
-      if (one === "passer") return home !== undefined;
-      if (one === "picnic") {
-        const patch = shareOf(time, "spring") > 0.5 && patchOf(among(lit, PICNIC), 18, 18);
-        if (patch) scene = <Picnic patch={patch} glow={`url(#${id}-lamp)`} />;
-      } else if (one === "bathers" || one === "rower") {
-        const isWarm = shareOf(time, "summer") > 0.5;
-        const rink = isWarm && (one === "bathers" ? rinkOf(byJetty, 110) : rinkOf(among(lit, ["boat", "jetty"]), 210));
-        if (rink) scene = one === "bathers" ? <Bathers rink={rink} /> : <Rower rink={rink} glow={`url(#${id}-lamp)`} />;
-      } else if (one === "jumper") {
-        jetty = shareOf(time, "summer") > 0.5 ? among(lit, ["jetty"]).find((thing) => isSeen(thing.x - 65 * thing.k, stop)) : undefined;
-        if (jetty) scene = <Jumper jetty={jetty} />;
-      } else if (one === "campfire") {
-        const patch = shareOf(time, "summer") > 0.5 && patchOf(lit.filter(({ kind }) => LAMPS[kind]), 24, 30);
-        if (patch) scene = <Campfire patch={patch} glow={`url(#${id}-lamp)`} />;
-      } else if (one === "kite") {
-        const patch = shareOf(time, "spring") > 0.5 && patchOf(among(lit, ["jetty", "flowers"]), 14, 10);
-        if (patch) scene = <Kite patch={patch} side={seenAt(patch.x, stop) < W / 2 ? 1 : -1} />;
-      } else if (one === "walkers") {
-        walk = shareOf(time, "autumn") > 0.5 ? walkOf(among(lit, ["oak", "bridge", "gate"])) : null;
-        if (walk) scene = <Walkers walk={walk} glow={`url(#${id}-lamp)`} />;
-      } else if (isFrozen) {
-        const rink = one === "skaters" && rinkOf(byJetty);
-        const run = one === "sledge" && runOf(lit);
-        const patch = one === "snowman" && patchOf(lit.filter(({ kind }) => LAMPS[kind]), 46, 14);
-        scene = rink ? <Skaters rink={rink} /> : run ? <Sledge run={run} /> : patch ? <Snowman patch={patch} /> : null;
-      }
-      return scene !== null;
-    });
-    return { key: root.id, scene, walk, jetty, home: who === "passer" ? home : undefined };
-  });
-  /** Those who walk go in front of what is further than them, and who jumps in front of the jetty. The others only come where nothing is behind them. */
-  const isPassed = ({ key, x, y, stop }: Thing) => {
-    const { walk, jetty } = company[stop]!;
-    if (jetty) return jetty.key === key;
-    return !!walk && y < walk.y + (x - walk.x) * Math.tan((walk.tilt * Math.PI) / 180);
+  /** A jetty in view from its foot to where the jump ends. */
+  const jumpOf = (lit: readonly Thing[]): Place<Thing> | null => {
+    for (const at of among(lit, ["jetty"])) {
+      const box = { left: at.x - 75 * at.k, right: at.x + 12 * at.k, top: at.y - 60 * at.k, bottom: at.y };
+      if (isSeen(at.x - 65 * at.k, at.stop) && isSeen(at.x + 10 * at.k, at.stop) && isAboveHill(at, at.stop) && isFree(box)) return { at, box, host: at.key };
+    }
+    return null;
   };
+  type Scene = { box?: Box; host: string; drawing?: ReactNode; walk?: Walk };
+  const glow = `url(#${id}-lamp)`;
+  /** Who could be there with these stars. A place is only looked for when its turn comes. */
+  const sceneOf = (who: Company, lit: readonly Thing[], stop: number): Scene | null => {
+    const at = <T,>(place: Place<T> | null | false, draw: (at: T) => ReactNode) =>
+      place ? { box: place.box, host: place.host, drawing: draw(place.at) } : null;
+    const byJetty = [...among(lit, ["jetty"]), ...lit];
+    const homes = lit.filter(({ kind }) => LAMPS[kind]);
+    switch (who) {
+      case "passer": {
+        const home = lit.find(({ kind }) => hasWindow(kind));
+        return home ? { host: home.key } : null;
+      }
+      case "skaters":
+        return at(isFrozen && rinkOf(byJetty), (rink) => <Skaters rink={rink} />);
+      case "sledge":
+        return at(isFrozen && runOf(lit), (run) => <Sledge run={run} />);
+      case "snowman":
+        return at(isFrozen && patchOf(homes, 46, 14), (patch) => <Snowman patch={patch} />);
+      case "picnic":
+        return at(isIn("spring") && patchOf(among(lit, PICNIC), 18, 18), (patch) => <Picnic patch={patch} glow={glow} />);
+      case "kite":
+        return at(isIn("spring") && patchOf(among(lit, ["jetty", "flowers"]), 14, 10), (patch) => <Kite patch={patch} side={seenAt(patch.x, stop) < W / 2 ? 1 : -1} />);
+      case "bathers":
+        return at(isIn("summer") && rinkOf(byJetty, 110), (rink) => <Bathers rink={rink} />);
+      case "rower":
+        return at(isIn("summer") && rinkOf(among(lit, ["boat", "jetty"]), 210, 21), (rink) => <Rower rink={rink} glow={glow} />);
+      case "jumper":
+        return at(isIn("summer") && jumpOf(lit), (jetty) => <Jumper jetty={jetty} />);
+      case "campfire":
+        return at(isIn("summer") && patchOf(homes, 24, 30), (patch) => <Campfire patch={patch} glow={glow} />);
+      case "walkers": {
+        const walk = isIn("autumn") ? walkOf(among(lit, ["oak", "bridge", "gate"])) : null;
+        return walk && { ...at(walk, (way) => <Walkers walk={way} glow={glow} />)!, walk: walk.at };
+      }
+    }
+  };
+  /** Under each constellation, who is there this evening. The stars lit before today choose first, so that one lit now moves nobody. */
+  const company = new Map<number, Scene & { key: string }>();
+  for (const isOld of [true, false]) {
+    lights = things.filter(({ goal }) => goal.done && !(isOld && goal.markedOn === today));
+    for (const [stop, { root }] of plan.stops.entries()) {
+      if (company.has(stop)) continue;
+      const lit = lights.filter((thing) => thing.stop === stop);
+      const come = companyOf(today, root.id, (who) => sceneOf(who, lit, stop));
+      if (!come) continue;
+      if (come.scene.box) taken.push(come.scene.box);
+      company.set(stop, { ...come.scene, key: `${root.id}-${come.who}-${come.scene.host}` });
+    }
+  }
+  const walks = [...company.values()].flatMap(({ walk }) => walk ?? []);
+  /** A jetty is always behind people, and so is what is further than those who walk by. The others only come where nothing is behind them. */
+  const isBehind = ({ kind, x, y }: Thing) =>
+    kind === "jetty" ||
+    walks.some((walk) => Math.abs(x - walk.x) < walk.far * 1.16 + 60 * k && y < walk.y + (x - walk.x) * Math.tan((walk.tilt * Math.PI) / 180));
+  const homes = new Set([...company.values()].filter(({ drawing }) => !drawing).map(({ host }) => host));
   /** The middle of each view, for those who cross it: only one where two of them overlap. */
   const views = plan.stops
     .map((_, stop) => homeOf(stop))
@@ -512,6 +566,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             key={key}
             className="tn-find"
             {...flags(goal)}
+            {...(isBehind(thing) && goal.done && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
@@ -603,9 +658,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                 <defs>
                   {masks(name, by, wide.valley, (thing) => ({
                     cx: thing.x,
-                    cy: thing.y - 4 * thing.k,
-                    rx: 230 * thing.k,
-                    ry: 120 * thing.k,
+                    cy: thing.y - POOL.up * thing.k,
+                    rx: POOL.rx * thing.k,
+                    ry: POOL.ry * thing.k,
                   }))}
                 </defs>
                 {bankDark}
@@ -772,24 +827,24 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             views.map((x) => <Geese key={x} x={x * VALLEY} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={dye("#04201d")} />)}
         </svg>
       )}
-      {things.some(isPassed) && (
+      {things.some(isBehind) && (
         <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
-          {stand(things.filter(isPassed))}
+          {stand(things.filter(isBehind))}
         </svg>
       )}
       {/* People are apart from what is painted once, behind what stands nearer to you. */}
       <svg className="tn-layer tn-people" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
-        {company.map(
-          ({ key, scene }) =>
-            scene && (
+        {[...company.values()].map(
+          ({ key, drawing }) =>
+            drawing && (
               <g key={key} className="tn-come">
-                {scene}
+                {drawing}
               </g>
             ),
         )}
       </svg>
       <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
-        {stand(things.filter((thing) => !isPassed(thing)))}
+        {stand(things.filter((thing) => !isBehind(thing)))}
         <g className="tn-all" opacity={share ** 1.4}>
           {scatter(wide.valley / (300 * k), wide.valley).map((x, i) => (
             <ellipse
@@ -826,7 +881,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                 seed={seedOf(goal.id)}
                 season={season}
                 isFar={whole}
-                isHome={company.some(({ home }) => home === key)}
+                isHome={homes.has(key)}
                 smoke={`url(#${id}-smoke)`}
                 heron={flight ? { tone: litTone(thing.depth, time, season, kind), to: flight } : undefined}
               />

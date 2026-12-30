@@ -1,0 +1,120 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Goal, IsoDate, Sky } from "@/domain/goal";
+import { foundOf, Land } from "./Land";
+import { crest, planSky, type Size } from "./layout";
+import { timeOf } from "./season";
+
+const DESKTOP = { w: 1440, h: 860 };
+const PHONE = { w: 390, h: 844 };
+const star = (id: string, parentIds: readonly string[], patch: Partial<Goal> = {}): Goal => ({
+  id,
+  title: `Star ${id}`,
+  due: null,
+  done: true,
+  parentIds: [...parentIds],
+  x: 0,
+  y: 0,
+  ...patch,
+});
+/** Constellations of four stars, whose places on the ground are drawn from their ids. */
+const skyOf = (seed: number, constellations = 1, patch: (i: number) => Partial<Goal> = () => ({})): Sky =>
+  Array.from({ length: constellations * 4 }, (_, i) => star(`s${seed}-${i}`, i % 4 ? [`s${seed}-${i - (i % 4)}`] : [], patch(i)));
+const SEEDS = Array.from({ length: 32 }, (_, i) => i);
+
+const spot = (text: string) => {
+  const [, x, y] = /translate\((-?[\d.]+)(?:px)?,? (-?[\d.]+)(?:px)?\)/.exec(text)!;
+  return { x: Number(x), y: Number(y) };
+};
+const far = (text: string) => [...text.matchAll(/--tn-far:(-?[\d.]+)px/g)].map(([, value]) => Number(value));
+/** What the valley shows on this day: what the stars bring, and the drawing of each scene with people. */
+function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false) {
+  const plan = planSky(sky, size, whole);
+  const html = renderToStaticMarkup(
+    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} time={timeOf(day)} hasTurned={false} />,
+  );
+  const things = html
+    .split('<g class="tn-find"')
+    .slice(1)
+    .map((text) => ({ ...spot(text), k: Number(/scale\(([\d.]+)\)/.exec(text)![1]), isLit: text.startsWith(' data-lit="true"') }));
+  const people = html.split("tn-people")[1]!.split("</svg>")[0]!;
+  const scenes = people.split(/<g class="tn-come"[^>]*>/).slice(1);
+  return { plan, things, scenes };
+}
+const isWalk = (scene: string) => scene.includes("skewY");
+const isSkating = (scene: string) => scene.includes("tn-fallen");
+
+describe("people of the valley", () => {
+  it("find room on a phone too", () => {
+    const walks = SEEDS.flatMap((seed) => see(skyOf(seed), "2027-10-10", PHONE).scenes.filter(isWalk));
+    expect(walks.length).toBeGreaterThan(4);
+  });
+
+  it.each([false, true])("stay in the light of a star (whole sky: %s)", (whole) => {
+    for (const seed of SEEDS) {
+      const { things, scenes } = see(skyOf(seed, 2, (i) => ({ done: i % 4 === seed % 4 })), "2027-10-10", DESKTOP, whole);
+      for (const walk of scenes.filter(isWalk)) {
+        const [{ x, y }, [long = 0]] = [spot(walk), far(walk)];
+        const isLit = (at: number) =>
+          things.some((one) => one.isLit && Math.hypot((at - one.x) / (230 * one.k), (y - one.y) / (120 * one.k)) < 1);
+        expect([x - long, x, x + long].map(isLit), `sky ${seed}`).toEqual([true, true, true]);
+      }
+    }
+  });
+
+  it("skate beside a jetty, never through it", () => {
+    let count = 0;
+    for (const seed of SEEDS) {
+      const sky = skyOf(seed);
+      const lakeside = sky.map(foundOf).filter((what) => /jetty|boat|reeds|water/.test(what));
+      if (lakeside.length !== 1 || !lakeside[0]!.includes("jetty")) continue;
+      const { things, scenes } = see(sky, "2027-01-18");
+      const jetty = things.toSorted((a, b) => a.y - b.y)[0]!;
+      for (const rink of scenes.filter(isSkating)) {
+        const [{ x, y }, [rx = 0, ry = 0]] = [spot(rink), far(rink)];
+        // The deck, from its foot to its end, 50 units further.
+        for (let at = 0; at <= 50; at += 5)
+          for (const side of [-20, 16]) {
+            const [dx, dy] = [jetty.x + side * jetty.k - x, jetty.y - at * jetty.k - y];
+            expect(Math.hypot(dx / rx, dy / ry), `sky ${seed}`).toBeGreaterThan(1);
+          }
+        count++;
+      }
+    }
+    expect(count).toBeGreaterThan(1);
+  });
+
+  it("are above the hill in a low window", () => {
+    const size = { w: 960, h: 520 };
+    for (const day of ["2027-01-18", "2027-07-03", "2027-07-01"])
+      for (const seed of SEEDS) {
+        const { plan, scenes } = see(skyOf(seed), day, size);
+        for (const scene of scenes) {
+          const { x, y } = spot(scene);
+          expect(y, `sky ${seed} on ${day}`).toBeLessThan(crest(size, x - plan.stops[0]!.centre * 1.12 + size.w / 2, false));
+        }
+      }
+  });
+
+  it("do not walk nor skate through those of another constellation", () => {
+    for (const [day, isOne] of [["2027-10-10", isWalk], ["2027-01-18", isSkating]] as const)
+      for (const seed of SEEDS) {
+        const ways = see(skyOf(seed, 4), day, DESKTOP, true)
+          .scenes.filter(isOne)
+          .map((scene) => ({ ...spot(scene), long: far(scene)[0]! }));
+        for (const [i, a] of ways.entries())
+          for (const b of ways.slice(i + 1))
+            if (Math.abs(a.y - b.y) < 6) expect(Math.abs(a.x - b.x), `sky ${seed} on ${day}`).toBeGreaterThan(a.long + b.long);
+      }
+  });
+
+  it("stay where they are when a star lights up", () => {
+    for (const day of ["2027-01-18", "2027-04-06", "2027-07-01", "2027-10-10"])
+      for (const seed of SEEDS) {
+        const lights = (patch: Partial<Goal>) => skyOf(seed, 2, (i) => (i % 4 === 3 ? patch : { done: i % 4 !== 2 }));
+        const before = see(lights({ done: false }), day).scenes;
+        const after = see(lights({ done: true, markedOn: day }), day).scenes;
+        for (const scene of before) expect(after.includes(scene), `sky ${seed} on ${day}`).toBe(true);
+      }
+  });
+});

@@ -951,6 +951,8 @@ test("only the reflections in view ripple, and none while the sky turns", async 
     return { some: running.length > 0, unseen: unseen.length };
   };
   await openTonight(page, [...lights, ...helpers], "2027-01-09");
+  await page.clock.setFixedTime(new Date("2027-05-10T20:00:00+02:00")); // the lake is not frozen
+  await page.reload();
   await button(page, "Look around on my own").click();
   await expect.poll(() => page.evaluate(ripples)).toEqual({ some: true, unseen: 0 });
 
