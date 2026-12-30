@@ -1,4 +1,4 @@
-// What is not needed every evening, folded in a menu: the season of the valley, the sky in a file, and the way to the current interface.
+// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the sky in a file, and the way to the current interface.
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
@@ -18,8 +18,23 @@ type MenuProps = {
   /** The season chosen; null: the one of the date. */
   chosen: Season | null;
   onSeason(season: Season | null): void;
+  /** The season whose colours the interface takes; null: the one of the valley. */
+  accent: Season | null;
+  onAccent(accent: Season | null): void;
 };
-export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage, chosen, onSeason }: MenuProps) {
+type ChoiceProps = { of: "season" | "accent"; chosen: Season | null; onChoose(season: Season | null): void };
+const Choice = ({ of, chosen, onChoose }: ChoiceProps) => (
+  <fieldset>
+    <legend>{t(`tonight.${of}.name`)}</legend>
+    {[null, ...SEASONS].map((season) => (
+      <label key={season}>
+        <input type="radio" name={`tn-${of}`} checked={chosen === season} onChange={() => onChoose(season)} />
+        {t(`tonight.${of}.${season ?? "automatic"}`)}
+      </label>
+    ))}
+  </fieldset>
+);
+export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -65,15 +80,10 @@ export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage, chos
         <button type="button" className="tn-do" onClick={() => leave() && onSwitch()}>
           {t("sky.classicView")}
         </button>
-        <fieldset>
-          <legend>{t("tonight.season.name")}</legend>
-          {[null, ...SEASONS].map((season) => (
-            <label key={season}>
-              <input type="radio" name="tn-season" checked={chosen === season} onChange={() => onSeason(season)} />
-              {t(`tonight.season.${season ?? "automatic"}`)}
-            </label>
-          ))}
-        </fieldset>
+        <div className="tn-choices">
+          <Choice of="season" chosen={chosen} onChoose={onSeason} />
+          <Choice of="accent" chosen={accent} onChoose={onAccent} />
+        </div>
       </div>
     </>
   );

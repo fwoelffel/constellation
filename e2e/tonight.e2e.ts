@@ -720,6 +720,30 @@ test("the season chosen in the menu stays, whatever the day, until it follows th
   expect(await kept(page, "constellation:season")).toBeNull();
 });
 
+test("the colour chosen in the menu stays, whatever the season, until it follows it again", async ({ page }) => {
+  const choice = (group: string, name: string) => page.getByRole("group", { name: group }).getByRole("radio", { name });
+  const isPainted = (color: string) => expect(page.locator(".tn-menu")).toHaveCSS("background-color", color);
+  const [winter, summer] = ["rgb(19, 39, 53)", "rgb(6, 41, 42)"];
+  await openTonight(page, sky, "2027-01-09");
+  await button(page, "Menu").click();
+  await expect(choice("Colour", "Like the season")).toBeChecked();
+  await isPainted(winter);
+  await choice("Colour", "Forest").click();
+  await isPainted(summer);
+  await expect(page.locator('.tn-visit[data-season="winter"]')).toBeVisible(); // the valley does not change
+  await choice("Season", "Autumn").click();
+  await isPainted(summer);
+
+  await page.reload();
+  await button(page, "Menu").click();
+  await expect(choice("Colour", "Forest")).toBeChecked();
+  await isPainted(summer);
+  await choice("Season", "Winter").click();
+  await choice("Colour", "Like the season").click();
+  await isPainted(winter);
+  expect(await kept(page, "constellation:accent")).toBeNull();
+});
+
 const trip = [
   goal("j", "Japan", 200, 300, { due: "2027-11-02" }),
   goal("p", "Renew my passport", 200, 500, { parentIds: ["j"], due: "2027-01-05" }),
