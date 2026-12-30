@@ -7,7 +7,7 @@ import { t } from "../language";
 import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
-import { Bathers, Picnic, Rower, Skaters, Sledge, Snowman, type Patch, type Rink, type Run } from "./People";
+import { Bathers, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { isStill, Turning } from "./Scene";
 import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -227,19 +227,45 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   };
   const nextTo = (hosts: readonly Thing[]) =>
     things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 450 * k));
-  /** Whether somebody can be seen there: on the ground, above the hill, with nothing in the way nor in front. */
-  const isClear = (at: Spot, stop: number, around: readonly Thing[]) => {
-    const low = floor(at.x - homeOf(stop) * (VALLEY - 1), stop) - (isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4);
-    return (
-      isSeen(at.x, stop) &&
-      at.y > shore(at.x) + 6 * k &&
-      at.y < low &&
-      around.every(
-        (one) =>
-          Math.abs(one.x - at.x) > 70 * one.k ||
-          (one.kind !== "bridge" && (at.y < one.y - 72 * one.k || at.y > one.y + 28 * one.k)), // a stream goes on under a bridge
-      )
+  /** Whether this is on the ground, in the view and above the hill. */
+  const isOpen = (at: Spot, stop: number) =>
+    isSeen(at.x, stop) &&
+    at.y > shore(at.x) + 6 * k &&
+    at.y < floor(at.x - homeOf(stop) * (VALLEY - 1), stop) - (isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4);
+  /** Whether somebody can stay there, with nothing in the way nor in front. */
+  const isClear = (at: Spot, stop: number, around: readonly Thing[]) =>
+    isOpen(at, stop) &&
+    around.every(
+      (one) =>
+        Math.abs(one.x - at.x) > 70 * one.k ||
+        (one.kind !== "bridge" && (at.y < one.y - 72 * one.k || at.y > one.y + 28 * one.k)), // a stream goes on under a bridge
     );
+  /** A straight way along the lake near one of these, the longest that crosses no stream and goes through nothing. */
+  const walkOf = (hosts: readonly Thing[]): Walk | null => {
+    const around = nextTo(hosts);
+    for (const reach of [180, 140, 100, 70])
+      for (const host of hosts)
+        for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5])
+          for (const down of [16, 24, 34]) {
+            const far = Math.min(reach * k, W * 0.24);
+            const x = host.x + off * far;
+            const [a, b] = [shore(x - far) + down * k, shore(x + far) + down * k];
+            const y = (a + b) / 2;
+            const level = (at: number) => y + ((b - a) / 2) * at;
+            const s = near(host, y);
+            const isFree = Array.from({ length: 19 }, (_, i) => (i / 9 - 1) * 1.16).every((at) => {
+              const spot = { x: x + at * far, y: level(at) };
+              return (
+                isOpen(spot, host.stop) &&
+                around.every(
+                  (one) =>
+                    Math.abs(one.x - spot.x) > 50 * one.k || (one.kind !== "bridge" && Math.abs(one.y - spot.y) > 5 * one.k),
+                )
+              );
+            });
+            if (isFree) return { x, y, far, tilt: (Math.atan2(b - a, 2 * far) * 180) / Math.PI, k: s };
+          }
+    return null;
   };
   /** Room for a few people near one of these, who need this much on the left and on the right. */
   const patchOf = (hosts: readonly Thing[], left: number, right: number): Patch | null => {
@@ -278,6 +304,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     const byJetty = [...among(lit, ["jetty"]), ...lit];
     const home = lit.find(({ kind }) => hasWindow(kind))?.key;
     let scene: ReactNode = null;
+    let walk = null as Walk | null;
     const who = companyOf(today, root.id, (one) => {
       if (one === "passer") return home !== undefined;
       if (one === "picnic") {
@@ -287,6 +314,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         const isWarm = shareOf(time, "summer") > 0.5;
         const rink = isWarm && (one === "bathers" ? rinkOf(byJetty, 110) : rinkOf(among(lit, ["boat", "jetty"]), 210));
         if (rink) scene = one === "bathers" ? <Bathers rink={rink} /> : <Rower rink={rink} glow={`url(#${id}-lamp)`} />;
+      } else if (one === "walkers") {
+        walk = shareOf(time, "autumn") > 0.5 ? walkOf(among(lit, ["oak", "bridge", "gate"])) : null;
+        if (walk) scene = <Walkers walk={walk} glow={`url(#${id}-lamp)`} />;
       } else if (isFrozen) {
         const rink = one === "skaters" && rinkOf(byJetty);
         const run = one === "sledge" && runOf(lit);
@@ -295,8 +325,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       }
       return scene !== null;
     });
-    return { key: root.id, scene, home: who === "passer" ? home : undefined };
+    return { key: root.id, scene, walk, home: who === "passer" ? home : undefined };
   });
+  /** Those who walk go in front of what is further than them. The others only come where nothing is behind them. */
+  const isPassed = ({ x, y, stop }: Thing) => {
+    const walk = company[stop]!.walk;
+    return !!walk && y < walk.y + (x - walk.x) * Math.tan((walk.tilt * Math.PI) / 180);
+  };
   const shareLit = (count: number) => count / Math.max(1, sky.length);
   const share = shareLit(sky.filter((g) => g.done).length);
   const isBack = !tonight || tonight === back || isStill();
@@ -441,6 +476,39 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       ))}
     </>
   );
+
+  const stand = (some: readonly Thing[]) =>
+    some
+      .toSorted((a, b) => a.y - b.y)
+      .map(({ key, goal, x, y, kind, k: s, depth: far }) => {
+        const lamps = LAMPS[kind];
+        const season = ownSeason(time, seedOf(goal.id));
+        return (
+          <g
+            key={key}
+            className="tn-find"
+            {...flags(goal)}
+            style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
+          >
+            <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
+            <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, season)} season={season} />
+            <g className="tn-shown">
+              <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far, time, season, kind)} season={season} />
+            </g>
+            {lamps && (
+              <g className="tn-lamp">
+                {lamps.map(([lx, ly, lw, lh]) => (
+                  <g key={lx}>
+                    <circle cx={lx + lw / 2} cy={ly + lh / 2} r={46} fill={`url(#${id}-lamp)`} />
+                    <path d={`M${lx} ${ly}h${lw}v${lh}h${-lw}z`} fill="#ffe2a0" />
+                    <path d={`M${lx + lw / 2} ${ly}v${lh}`} stroke="#5b5a3c" strokeWidth="1" />
+                  </g>
+                ))}
+              </g>
+            )}
+          </g>
+        );
+      });
 
   return (
     <>
@@ -663,6 +731,11 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           </g>
         </defs>
       </svg>
+      {things.some(isPassed) && (
+        <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+          {stand(things.filter(isPassed))}
+        </svg>
+      )}
       {/* People are apart from what is painted once, behind what stands nearer to you. */}
       <svg className="tn-layer tn-people" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
         {company.map(
@@ -675,37 +748,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         )}
       </svg>
       <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
-        {things
-          .toSorted((a, b) => a.y - b.y)
-          .map(({ key, goal, x, y, kind, k: s, depth: far }) => {
-            const lamps = LAMPS[kind];
-            const season = ownSeason(time, seedOf(goal.id));
-            return (
-              <g
-                key={key}
-                className="tn-find"
-                {...flags(goal)}
-                style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
-              >
-                <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
-                <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, season)} season={season} />
-                <g className="tn-shown">
-                  <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far, time, season, kind)} season={season} />
-                </g>
-                {lamps && (
-                  <g className="tn-lamp">
-                    {lamps.map(([lx, ly, lw, lh]) => (
-                      <g key={lx}>
-                        <circle cx={lx + lw / 2} cy={ly + lh / 2} r={46} fill={`url(#${id}-lamp)`} />
-                        <path d={`M${lx} ${ly}h${lw}v${lh}h${-lw}z`} fill="#ffe2a0" />
-                        <path d={`M${lx + lw / 2} ${ly}v${lh}`} stroke="#5b5a3c" strokeWidth="1" />
-                      </g>
-                    ))}
-                  </g>
-                )}
-              </g>
-            );
-          })}
+        {stand(things.filter((thing) => !isPassed(thing)))}
         <g className="tn-all" opacity={share ** 1.4}>
           {scatter(wide.valley / (300 * k), wide.valley).map((x, i) => (
             <ellipse

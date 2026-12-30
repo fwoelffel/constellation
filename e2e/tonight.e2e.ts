@@ -1023,7 +1023,7 @@ test("what lives in the valley comes with the light, holds still when asked, and
   await expect(inValley(page, ".tn-passer")).toBeAttached();
 });
 
-const SCENES = [".tn-deep", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-stroke", ".tn-oar", ".tn-passer"];
+const SCENES = [".tn-deep", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-stroke", ".tn-oar", "[transform*=skewY]:has(.tn-across)", ".tn-passer"];
 for (const [day, name, there, isFrozen] of [
   ["2027-01-18", "skaters", ".tn-deep", true],
   ["2027-01-20", "a sledge", ".tn-slope", true],
@@ -1031,11 +1031,13 @@ for (const [day, name, there, isFrozen] of [
   ["2027-04-01", "a picnic", ".tn-sip", false],
   ["2027-07-03", "bathers", ".tn-stroke", false],
   ["2027-07-02", "a rowing boat", ".tn-oar", false],
+  ["2027-10-01", "walkers", "[transform*=skewY]:has(.tn-across)", false],
 ] as const)
   test(`one scene an evening: ${name} in its season, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const lit = { done: true, doneOn: "2026-12-20", parentIds: ["m1"] };
-    await seeValley(page, day, goal("m29", "Plant trees", 700, 450, lit), goal("m10", "Learn to swim", 500, 450, lit)); // an orchard, a jetty
+    const tree = name === "walkers" ? "m27" : "m29"; // an oak, an orchard
+    await seeValley(page, day, goal(tree, "Plant trees", 700, 450, lit), goal("m10", "Learn to swim", 500, 450, lit)); // and a jetty
     await expect(inValley(page, there)).not.toHaveCount(0);
     for (const other of SCENES.filter((one) => one !== there)) await expect(inValley(page, other)).toHaveCount(0);
     await expect(inValley(page, "[data-frozen]")).toHaveCount(isFrozen ? 1 : 0);
@@ -1046,7 +1048,7 @@ for (const [day, name, there, isFrozen] of [
     expect(box.x).toBeGreaterThan(0);
     expect(box.x + box.width).toBeLessThan(view.width);
 
-    await page.clock.setFixedTime(new Date("2027-10-18T20:00:00+02:00"));
+    await page.clock.setFixedTime(new Date(`${day < "2027-10" ? "2027-10" : "2027-07"}-18T20:00:00+02:00`));
     await page.reload();
     await button(page, "Look around on my own").click();
     await expect(inValley(page, there)).toHaveCount(0);
