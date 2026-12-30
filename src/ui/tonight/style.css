@@ -649,13 +649,13 @@ body {
 }
 .tonight .tn-across {
   transform: translateX(calc(var(--tn-far) * 0.5));
-  animation: tn-across calc(var(--tn-lasts) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  animation: tn-across calc(var(--tn-lasts) / 2) var(--tn-since, 0s) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
 }
 .tonight .tn-deep {
   animation: tn-deep calc(var(--tn-lasts) / 2) calc(var(--tn-lasts) / -4) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
 }
 .tonight .tn-facing {
-  animation: tn-facing var(--tn-lasts) linear infinite;
+  animation: tn-facing var(--tn-lasts) var(--tn-since, 0s) linear infinite;
 }
 .tonight .tn-upright {
   animation: tn-upright var(--tn-lasts) linear infinite;
@@ -769,6 +769,9 @@ body {
 .tonight .tn-tail {
   animation: tn-tail 2.9s ease-in-out infinite alternate;
 }
+.tonight .tn-flap {
+  animation: tn-flap var(--tn-step) calc(var(--tn-turn) * -0.17s) ease-in-out infinite alternate;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -792,10 +795,10 @@ body {
   animation-duration: 20s, 18s;
 }
 .tonight .tn-alive:not([data-lit]) *,
-.tonight [data-off] :is(.tn-alive, .tn-people) * {
+.tonight [data-off] :is(.tn-alive, .tn-people, .tn-wild) * {
   animation: none;
 }
-.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-people *) {
+.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-people *, .tn-wild *) {
   animation-play-state: paused;
 }
 
@@ -2281,6 +2284,11 @@ body {
   }
   to {
     transform: skewX(16deg);
+  }
+}
+@keyframes tn-flap {
+  to {
+    transform: scaleY(-0.6);
   }
 }
 @keyframes tn-snow {
