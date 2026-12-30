@@ -6,8 +6,7 @@ import type { Written } from "./pages";
 import { Mark, Path, Word } from "./sentence";
 import { sayLost, sayTrouble, sayUnread } from "./words";
 
-/** The way out of a page that does not keep anything. */
-function saveCopy(state: SkyState, file: SkyFormat) {
+export function saveCopy(state: SkyState, file: SkyFormat) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([file.format(state)], { type: "application/json" }));
   link.download = `constellation-${state.today}.json`;

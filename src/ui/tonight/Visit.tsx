@@ -13,7 +13,8 @@ import { lightOn, withUndo, type Answer, type Change, type Draft, type WritingPr
 import { Heights, Scene, type Wave } from "./Scene";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
-import { Trouble, Unread } from "./Trouble";
+import { Menu, Replace } from "./Transfer";
+import { saveCopy, Trouble, Unread } from "./Trouble";
 import { Wish } from "./Wish";
 import {
   dayAfter,
@@ -80,7 +81,8 @@ export function Visit({
   const [openId, setOpen] = useState<GoalId | null>(null);
   const [start, setStart] = useState<Edit | null>(null); // the word its page opens on
   const isUnread = !evening.isKnown; // no star to show is not an empty sky
-  const [page, setPage] = useState<"index" | "wish" | null>(sky.length === 0 && !isUnread ? "wish" : null); // the first goal is written at once
+  const [page, setPage] = useState<"index" | "wish" | "import" | null>(sky.length === 0 && !isUnread ? "wish" : null); // the first goal is written at once
+  const [picked, setPicked] = useState<StoredSky | null>(null); // the sky of a file, which waits for an answer
   const [wave, setWave] = useState<Wave | null>(null);
   /** The last change, with everything as it was before: it can be taken back until the next one, wherever you look. */
   const [last, setLast] = useState<
@@ -286,7 +288,7 @@ export function Visit({
     });
   };
 
-  const openPage = (next: "index" | "wish", at: GoalId | null = null) => {
+  const openPage = (next: "index" | "wish" | "import", at: GoalId | null = null) => {
     if (!leave()) return;
     if (page === next) return next === "wish" ? speak(".tn-ink") : undefined;
     opener.current = (document.activeElement as HTMLElement | null)?.dataset["word"] ?? "";
@@ -350,6 +352,36 @@ export function Visit({
     else speak();
   };
 
+  /** The sky of a file is told as one that was found: its stars are not new tonight. */
+  const replace = (stored: StoredSky) => {
+    const outcome = change(
+      null,
+      () => {
+        if (session.getState().storage === "offline") return { ok: false, error: "SKY_OFFLINE" };
+        session.importSky(stored);
+        return { ok: true, value: undefined };
+      },
+      () => [],
+    );
+    if (!outcome.ok) return;
+    setFound(null);
+    setWave(null);
+    setTour([]);
+    setPage(null);
+    setOpen(null);
+    setMode("arrival");
+    aim(0);
+    setDay(0);
+    hush();
+    speak();
+  };
+  const pick = (stored: StoredSky | null) => {
+    const { storage, sky: mine, galaxies: groups } = session.getState();
+    if (stored && storage !== "unreadable" && mine.length + groups.length === 0) return replace(stored);
+    setPicked(stored);
+    openPage("import");
+    speak();
+  };
   /** What is asked from any sentence; the guide then says what it did. */
   const onDeed = (deed: Deed) => {
     if (!leave()) return;
@@ -455,6 +487,7 @@ export function Visit({
     const onKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
+        document.querySelector("#tn-menu:popover-open") || // it takes Escape for itself
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -667,7 +700,9 @@ export function Visit({
       <main className="tn-under" inert={page === "index"}>
         <div className="tn-voice" ref={voice}>
           {!isUnread && <Trouble state={state} file={file} lost={lost} />}
-          {isUnread ? (
+          {page === "import" ? (
+            <Replace picked={picked} state={state} hands={hands} wrong={wrong} onReplace={replace} onClose={closePage} />
+          ) : isUnread ? (
             <Unread session={session} state={state} isShared={isShared} />
           ) : page === "wish" ? (
             <Wish
@@ -867,43 +902,51 @@ export function Visit({
 
         <header className="tn-edge">
           <strong>Constellation</strong>
-          {!isUnread && (
-            <span className="tn-edge-words">
-              {/* Its answer is no longer on screen: the last change can still be taken back. */}
-              {live?.canUndo && !isTold && (
+          <span className="tn-edge-words">
+            {!isUnread && (
+              <>
+                {/* Its answer is no longer on screen: the last change can still be taken back. */}
+                {live?.canUndo && !isTold && (
+                  <button
+                    type="button"
+                    className="tn-do tn-undo"
+                    title="Undo the last change"
+                    aria-description="The last change"
+                    onClick={undo}
+                  >
+                    <Mark of="back" />
+                    Undo
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="tn-do tn-undo"
-                  title="Undo the last change"
-                  aria-description="The last change"
-                  onClick={undo}
+                  className="tn-do"
+                  id="tn-open-index"
+                  aria-keyshortcuts="i"
+                  title="Every star, in writing (I)"
+                  onClick={() => openPage("index")}
                 >
-                  <Mark of="back" />
-                  Undo
+                  Every star
                 </button>
-              )}
-              <button
-                type="button"
-                className="tn-do"
-                id="tn-open-index"
-                aria-keyshortcuts="i"
-                title="Every star, in writing (I)"
-                onClick={() => openPage("index")}
-              >
-                Every star
-              </button>
-              <button
-                type="button"
-                className="tn-do"
-                id="tn-open-wish"
-                aria-keyshortcuts="n"
-                title="New star (N)"
-                onClick={() => openPage("wish")}
-              >
-                New star
-              </button>
-            </span>
-          )}
+                <button
+                  type="button"
+                  className="tn-do"
+                  id="tn-open-wish"
+                  aria-keyshortcuts="n"
+                  title="New star (N)"
+                  onClick={() => openPage("wish")}
+                >
+                  New star
+                </button>
+              </>
+            )}
+            <Menu
+              file={file}
+              leave={leave}
+              onPick={!isShared && state.storage !== "offline" && pick}
+              onExport={!isUnread && (() => saveCopy(session.getState(), file))}
+            />
+          </span>
         </header>
       </main>
       {page === "index" && (

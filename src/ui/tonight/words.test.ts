@@ -14,6 +14,7 @@ import {
   sayLinks,
   sayLit,
   sayRefusal,
+  sayReplace,
   sayRest,
   sayReturn,
   sayStar,
@@ -480,4 +481,11 @@ it("does not say of a star written tonight that it was there before", () => {
   expect(text(sayReturn([...found, star("New", { due: "2027-02-01" })], TODAY, LAST, NONE, found))).toContain(
     "gone by. “A” rests on the horizon, as you left it.",
   );
+});
+
+it("says what a file would replace", () => {
+  const ask = "Put the sky of this file in place of yours?";
+  expect(sayReplace([star("A")], [])).toBe(`${ask} It has one star. Yours has no stars, and would be gone.`);
+  expect(sayReplace([], null)).toBe(`${ask} It has no stars. Yours, which cannot be read, would be gone for good.`);
+  expect(sayReplace(null, [])).toBe("This file is not a sky exported from Constellation, so nothing has changed.");
 });

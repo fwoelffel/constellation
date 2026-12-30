@@ -481,3 +481,90 @@ test("in a very low window, a name without room waits rather than cover another 
   });
   expect(clashes).toEqual([]);
 });
+
+const pickInMenu = async (page: Page, name: string) => {
+  await button(page, "Menu").click();
+  await button(page, name).click();
+};
+const importFile = async (page: Page, raw: string) => {
+  const chooser = page.waitForEvent("filechooser");
+  await pickInMenu(page, "Import");
+  await (await chooser).setFiles({ name: "sky.json", mimeType: "application/json", buffer: Buffer.from(raw) });
+};
+
+test("an exported sky, with what was being written, opens in an empty browser", async ({ page, browser }) => {
+  await openTonight(page, sky);
+  await inSky(page, "Piano").click();
+  await button(page, "Piano").click();
+  await ink(page, "Title").fill("Piano for four hands");
+  const download = page.waitForEvent("download");
+  await pickInMenu(page, "Export");
+  expect((await download).suggestedFilename()).toBe("constellation-2027-01-10.json");
+  const raw = readFileSync(await (await download).path(), "utf8");
+  expect(raw).toBe(await kept(page));
+  expect(raw).toContain("Piano for four hands");
+
+  const other = await browser.newPage();
+  await openTonight(other);
+  await importFile(other, raw);
+  await expect(inSky(other, "Piano for four hands")).toBeVisible();
+  expect(await kept(other)).toBe(raw);
+  await begin(other).click();
+  await expect(button(other, "Leave the visit")).toBeVisible();
+  await other.close();
+});
+
+test("an import replaces a sky only once it is asked twice, and can be undone", async ({ page }) => {
+  await openTonight(page, sky);
+  await expect(inSky(page, "Piano")).toBeVisible();
+  const before = await kept(page);
+  const question = page.getByText("It has one star. Yours has three stars, and would be gone.");
+  await importFile(page, music.replace("Piano", "Cello"));
+  await expect(question).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await expect(button(page, "Menu")).toBeFocused();
+  expect(await kept(page)).toBe(before);
+
+  await importFile(page, music.replace("Piano", "Cello"));
+  await button(page, "Replace it").click();
+  await expect(inSky(page, "Cello")).toBeVisible();
+  await expect(inSky(page, "Piano")).toHaveCount(0);
+  expect(await kept(page)).toContain("Cello");
+  await undo(page).click();
+  await expect(inSky(page, "Piano")).toBeVisible();
+  expect(JSON.parse((await kept(page))!)).toEqual(JSON.parse(before!));
+});
+
+test("a wrong file changes nothing", async ({ page }) => {
+  await openTonight(page, sky);
+  await expect(inSky(page, "Piano")).toBeVisible();
+  const before = await kept(page);
+  await importFile(page, '{"version":1}');
+  await expect(page.getByText("This file is not a sky exported from Constellation, so nothing has changed.")).toBeFocused();
+  await expect(button(page, "Replace it")).toHaveCount(0);
+  await button(page, "Back to the sky").click();
+  await expect(begin(page)).toBeVisible();
+  expect(await kept(page)).toBe(before);
+});
+
+test("a sky that cannot be read can be replaced by its copy, and a shared one only exported", async ({ page }) => {
+  await seedRaw(page, "{broken");
+  await openTonight(page);
+  await expect(page.getByText("Your sky is still there, but it cannot be read")).toBeVisible();
+  await button(page, "Menu").click();
+  await expect(button(page, "Export")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await importFile(page, music);
+  await expect(page.getByText("Yours, which cannot be read, would be gone for good.")).toBeVisible();
+  expect(await kept(page)).toBe("{broken");
+  await button(page, "Replace it").click();
+  await expect(inSky(page, "Piano")).toBeVisible();
+  expect(await kept(page)).toContain("Piano");
+
+  await page.route("/music.json", (route) => route.fulfill({ body: music }));
+  await page.goto("/?tonight&sky=/music.json");
+  await button(page, "Menu").click();
+  await expect(button(page, "Export")).toBeVisible();
+  await expect(button(page, "Import")).toHaveCount(0);
+});

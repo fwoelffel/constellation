@@ -857,6 +857,14 @@ export const sayTrouble = ({ storage, notice }: Pick<SkyState, "storage" | "noti
         ? "What you change tonight is not being kept, and will be lost when you close this page."
         : "";
 
+/** Before a file takes the place of the sky. `picked`: null if it is not a sky. `mine`: null if it cannot be read. */
+export function sayReplace(picked: Sky | null, mine: Sky | null): string {
+  if (!picked) return "This file is not a sky exported from Constellation, so nothing has changed.";
+  const starsOf = ({ length }: Sky) => `${length === 0 ? "no" : low(length)} ${plural(length, "star")}`;
+  const loss = mine ? `Yours has ${starsOf(mine)}, and would be gone.` : "Yours, which cannot be read, would be gone for good.";
+  return `Put the sky of this file in place of yours? It has ${starsOf(picked)}. ${loss}`;
+}
+
 /** The stars that did not join the sky, and where their words are. */
 export const sayLost = (titles: readonly string[]) =>
   titles.length === 0

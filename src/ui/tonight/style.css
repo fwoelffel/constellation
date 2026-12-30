@@ -567,8 +567,27 @@ body {
 }
 .tonight .tn-edge-words {
   display: flex;
+  margin-left: auto;
+  white-space: nowrap;
   gap: 26px;
   pointer-events: auto;
+}
+.tonight .tn-menu {
+  inset: 56px 16px auto auto; /* where a browser cannot place it under its word */
+  margin: 0;
+  padding: 6px 20px;
+  border: 1px solid #6d9380;
+  border-radius: 3px;
+  background: #06292a;
+}
+.tonight .tn-menu .tn-do {
+  display: block;
+}
+@supports (position-area: block-end) {
+  .tonight .tn-menu {
+    inset: auto;
+    position-area: block-end span-inline-start;
+  }
 }
 .tonight .tn-voice {
   position: absolute;
@@ -1008,6 +1027,10 @@ body {
   }
   .tonight .tn-edge .tn-do {
     font-size: 15px;
+  }
+  /* There is no room for both. */
+  .tonight .tn-edge:has(.tn-undo) strong {
+    display: none;
   }
   .tonight .tn-edge strong {
     font-size: 15px;
