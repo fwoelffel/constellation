@@ -453,6 +453,11 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r * 1.1)} 0 0 1 ${n(2 * r)} 0z`;
       })
       .join("");
+  /** A flower or a leaf in the grass, smaller than the head of who stands there. */
+  const dot = (x: number, y: number) => {
+    const r = sizeAt(y) * 0.95;
+    return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0z`;
+  };
   // Fields: their rows open out towards you.
   const furrows = scatter(wide.valley / (520 * k), wide.valley)
     .map((x, i) => {
@@ -795,13 +800,11 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                   d={scatter(wide.valley / (9 * k) + i, wide.valley)
                     .map((x, j) =>
                       chance(j * 1.3 + 40) < shareOf(time, season)
-                        ? `M${n(x)} ${n(fold(0.04 + 0.94 * chance(j + i * 7 + 2), x))}h.1`
+                        ? dot(x, fold(0.04 + 0.94 * chance(j + i * 7 + 2), x))
                         : "",
                     )
                     .join("")}
-                  stroke={color}
-                  strokeWidth={3.2 * k}
-                  strokeLinecap="round"
+                  fill={color}
                   opacity=".85"
                 />
               )),
