@@ -40,12 +40,13 @@ feat(adapters)!: keep one file per galaxy
 ```
 
 ## Code
-- **Everything is in English**: code, interface, documents, commit messages.
+- **Everything is in English**: code, documents, commit messages. The texts of the interface are in `src/ui/locales/en.json` and `fr.json`, never in a component: `t("common.cancel")`, of `src/ui/language.ts`. Call it while rendering, never in a constant of a module: the language can change.
+- **A text is a whole sentence**, with `{{names}}` for what varies and `_one` / `_other` for the plural, so that each language keeps its own word order. When something in it can be pressed, `tell` of `src/ui/tonight/words.ts` puts it in its place. A test checks that both files have the same keys and names.
 - **Rules of goals and links live in `src/domain/`**, as pure functions that return a `Result`. The interface shows the refusal; it does not decide it.
 - **Skies already saved must keep opening.** A new field is optional, `parseSky` checks it, and a test opens a sky without it.
 - **Sentences built from data** go in `src/ui/wording.ts`.
 - **Accessibility is part of the change**: keyboard, visible focus, a name for screen readers, "Reduce motion", and no state given by colour alone.
-- **Dependencies**: the latest versions of Node (`.nvmrc`, `engines`, Docker, CI) and of every package. An exception goes in "Decisions" of `CLAUDE.md` with its reason, and is lifted as soon as possible. Dependabot proposes the updates, and the CI merges the minor ones once it has passed. Major versions and GitHub Actions wait for a review. `.nvmrc` and `engines` are not covered: change them by hand along with the Docker image. The server has no dependency, and the app only React: adding one is a decision to note there too.
+- **Dependencies**: the latest versions of Node (`.nvmrc`, `engines`, Docker, CI) and of every package. An exception goes in "Decisions" of `CLAUDE.md` with its reason, and is lifted as soon as possible. Dependabot proposes the updates, and the CI merges the minor ones once it has passed. Major versions and GitHub Actions wait for a review. `.nvmrc` and `engines` are not covered: change them by hand along with the Docker image. The server has no dependency, and the app only React and i18next: adding one is a decision to note there too.
 - **No secrets** in the code, the tests or the demo sky.
 
 ## Tests

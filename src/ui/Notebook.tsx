@@ -3,7 +3,8 @@ import type { SkySession } from "@/application/sky-session";
 import { agendaOf, isSynced, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { Card } from "./Card";
 import { useChecking } from "./checking";
-import { dueLine } from "./wording";
+import { quote, t } from "./language";
+import { dueLine, failedCountText } from "./wording";
 
 const NEXT_SHOWN = 6;
 
@@ -33,11 +34,11 @@ export function Notebook({ session, readOnly, sky, members, today, onOpen, onClo
             <li key={id}>
               <input type="checkbox" aria-label={title} checked={done} disabled={readOnly} onChange={(e) => tick(id, e.target.checked)} />
               <div className="row">
-                <button type="button" className="name" aria-label={`Open “${title}”`} onClick={() => onOpen(id)}>
+                <button type="button" className="name" aria-label={`${t("common.open")} ${quote(title)}`} onClick={() => onOpen(id)}>
                   {title}
                 </button>
                 {due && <small>{dueLine(due, today)}</small>}
-                {isSynced(sky, id) && <small>Checked with its sub-goals</small>}
+                {isSynced(sky, id) && <small>{t("goal.checkedWithChildren")}</small>}
               </div>
             </li>
           ))}
@@ -46,17 +47,23 @@ export function Notebook({ session, readOnly, sky, members, today, onOpen, onClo
     );
 
   return (
-    <Card label="Notebook" heading="Notebook" onClose={onClose}>
+    <Card label={t("notebook.title")} heading={t("notebook.title")} onClose={onClose}>
       <p className="tally">
-        <strong>{doneCount}</strong> of {members.length} done{failedCount > 0 && `, ${failedCount} failed`}
+        <strong>{doneCount}</strong>{" "}
+        {t("notebook.tally", { count: doneCount, total: members.length })}
+        {failedCountText(failedCount)}
       </p>
       {refusal}
-      {section("Overdue", overdue, "overdue")}
-      {section("Soon", soon, "soon")}
-      {section("Next steps", next.slice(0, NEXT_SHOWN))}
-      {next.length > NEXT_SHOWN && <p className="more">and {next.length - NEXT_SHOWN} more in the sky</p>}
-      {members.every((goal) => goal.done) && <p className="more">Everything is done. Your whole sky is shining.</p>}
-      {failedCount > 0 && doneCount + failedCount === members.length && <p className="more">Nothing left to do.</p>}
+      {section(t("notebook.overdue"), overdue, "overdue")}
+      {section(t("notebook.soon"), soon, "soon")}
+      {section(t("notebook.next"), next.slice(0, NEXT_SHOWN))}
+      {next.length > NEXT_SHOWN && (
+        <p className="more">
+          {t("notebook.more", { number: next.length - NEXT_SHOWN })}
+        </p>
+      )}
+      {members.every((goal) => goal.done) && <p className="more">{t("notebook.allDone")}</p>}
+      {failedCount > 0 && doneCount + failedCount === members.length && <p className="more">{t("notebook.nothingLeft")}</p>}
     </Card>
   );
 }

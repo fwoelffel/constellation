@@ -7,6 +7,7 @@ import { chance, seedOf } from "./chance";
 import { createElastic, type Elastic } from "./elastic";
 import { Icon } from "./Icon";
 import { titleZooms } from "./labels";
+import { t } from "./language";
 import { linkKey, useSkyMotion, VAST, type Feast } from "./motion";
 import { Nova } from "./Nova";
 import { Star, starElement } from "./Star";
@@ -248,15 +249,15 @@ export function Sky({ sky, scope: { shown, ghosts }, today, openId, linkingFrom,
       </p>
       {shown.length > 0 && (
         <div className="zoom" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" onClick={() => camera.current!.zoomBy(1 / 1.4)}>
+          <button type="button" aria-label={t("sky.zoomOut")} onClick={() => camera.current!.zoomBy(1 / 1.4)}>
             <Icon name="minus" />
           </button>
-          <button type="button" aria-label="Zoom in" onClick={() => camera.current!.zoomBy(1.4)}>
+          <button type="button" aria-label={t("sky.zoomIn")} onClick={() => camera.current!.zoomBy(1.4)}>
             <Icon name="plus" />
           </button>
           <button type="button" onClick={() => camera.current!.showAll()}>
             <Icon name="fit" />
-            Show all
+            {t("sky.showAll")}
           </button>
         </div>
       )}

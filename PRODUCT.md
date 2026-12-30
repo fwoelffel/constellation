@@ -46,7 +46,7 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 
 **Current state, not final**
 - No account. The goals stay in the browser or, chosen at installation, in a file on one's own server.
-- The interface is in English only.
+- The interface is in English and in French. It follows the browser until one is chosen in the menu. That choice goes with the sky, in the saved file as in the export, so every device of a server shares it. A sky opened with `?sky=` never chooses for the person looking at it. The name and description on the home screen of a phone stay in English.
 
 **Vocabulary**
 - **Star**: a goal. **Main star**: without a parent. **Parent star**: with at least one sub-goal.
@@ -55,10 +55,12 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - **Failed**: a goal given up, kept in the sky. A deleted goal leaves it.
 - **Free** or **synced**: a parent goal is checked on its own, or only with its sub-goals.
 
+In French: goal, *objectif*; sub-goal, *sous-objectif*; star, *étoile*; galaxy, *galaxie*; notebook, *carnet*; due date, *échéance*; failed, *échoué*; free, *libre*; synced, *synchronisé*.
+
 ## Brand Commitments
 
 - **Name:** "Constellation", a working name.
-- **Voice:** speaks to "you", in short sentences. A refusal says what is wrong and a deletion says what is kept.
+- **Voice:** speaks to "you" (*tu* in French), in short sentences. A refusal says what is wrong and a deletion says what is kept.
 
 ## Evidence on Hand
 

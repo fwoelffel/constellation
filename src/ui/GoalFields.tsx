@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import type { SessionError } from "@/application/sky-session";
 import type { IsoDate } from "@/domain/goal";
+import { t } from "./language";
 import { faulty, Refusal } from "./Refusal";
 
 type Props = { title?: string; due?: IsoDate | null; autoFocus?: boolean; error: SessionError | null };
@@ -27,12 +28,12 @@ export function GoalFields({ title = "", due = null, autoFocus = true, error }: 
   return (
     <>
       <label>
-        Title
+        {t("goal.title")}
         <StoredInput stored={title} name="title" autoFocus={autoFocus} autoComplete="off" {...fault("title")} />
       </label>
       <label>
         <span>
-          Due date <small>(optional)</small>
+          {t("goal.due")} <small>{t("common.optional")}</small>
         </span>
         <StoredInput stored={due ?? ""} name="due" type="date" {...fault("due")} />
       </label>

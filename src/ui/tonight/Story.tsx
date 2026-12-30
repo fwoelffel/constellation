@@ -1,6 +1,7 @@
 // One star, told in sentences whose underlined words can be changed where they stand.
 import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
+import { quote, t } from "../language";
 import { DayLine, isWholeDay } from "./DayLine";
 import { foundOf } from "./Land";
 import { lightOn, withUndo, type PageProps, type WritingProps } from "./pages";
@@ -8,7 +9,8 @@ import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence"
 import {
   isAlone,
   low,
-  plural,
+  markFailed,
+  others,
   sayCould,
   sayDay,
   sayHelping,
@@ -18,6 +20,7 @@ import {
   sayStar,
   sayTurned,
   sayUnlinked,
+  tell,
   UNDO,
   type Edit,
   type Told,
@@ -210,6 +213,8 @@ export function Story({
   };
   const isWrong = wrong !== null;
   const told = answer && withUndo(answer);
+  const onlyWithAll = t("tonight.page.onlyWithAll");
+  const onceTheyDo = t("tonight.page.onceTheyDo");
   const mistake = <Wrong said={wrong} hands={repair} onDrop={editing !== null && stop} />;
 
   if (editing === "leaving") {
@@ -217,28 +222,20 @@ export function Story({
     return (
       <div className="tn-story" ref={box}>
         <h2 className="tn-say" tabIndex={-1}>
-          Take “{goal.title}” out of the sky?
+          {t("tonight.takeOut.ask", { title: goal.title })}
         </h2>
         <p className="tn-more">
-          {kept === 0
-            ? ""
-            : kept === 1
-              ? `“${[...parents, ...children][0]!.title}” will stay. `
-              : `The ${low(kept)} stars it is linked to will stay. `}
-          {!goal.failed && !goal.done && (
-            <>
-              To give it up and keep its place, <Say said={[{ do: "fail", goal, words: "mark it as failed" }]} hands={mine} />{" "}
-              instead.
-            </>
-          )}
+          {kept > 0 &&
+            `${t("tonight.takeOut.kept", { count: kept, number: low(kept), star: quote([...parents, ...children][0]!.title) })} `}
+          {!goal.failed && !goal.done && <Say said={tell("tonight.takeOut.instead", { fail: markFailed(goal) })} hands={mine} />}
         </p>
         <div className="tn-acts">
           <Path to="back" onPress={stop}>
-            Keep it
+            {t("tonight.takeOut.keep")}
           </Path>
           <Word kind="deed" about={goal.title} onPress={() => hands.onDeed({ do: "out", goal, words: "" })}>
             <Mark of="cross" />
-            Take it out of the sky
+            {t("tonight.deed.out")}
           </Word>
         </div>
       </div>
@@ -269,7 +266,7 @@ export function Story({
       focusOn("h2");
     };
     const strangers = sky.filter((g) => g.id !== id && !linked.includes(g)).map((g) => [g.id, g.title] as const);
-    const others = galaxies.filter((g) => !within.includes(g)).map((g) => [g.id, g.name] as const);
+    const elsewhere = galaxies.filter((g) => !within.includes(g)).map((g) => [g.id, g.name] as const);
     // Of a long list, the last ones: the others are unlinked from their own page.
     const [hidden, shown] = [linked.slice(0, -4), linked.slice(-4)];
     const cut = (other: Goal) => {
@@ -283,7 +280,7 @@ export function Story({
     };
     const ink = (name: string, hint: string) => (
       <>
-        “
+        {t("quotes.open")}
         <Ink
           key={inks}
           name={name}
@@ -292,13 +289,20 @@ export function Story({
           onChange={onWrite}
           onKeep={editing === "helpers" ? next : () => finish()}
         />
-        ”
+        {t("quotes.close")}
       </>
     );
     return (
       <div className="tn-story" ref={box}>
         <h2 className="tn-say" tabIndex={-1}>
-          “{goal.title}” {editing === "serves" ? "serves " : editing === "helpers" ? "is helped by " : "belongs to "}
+          {quote(goal.title)}{" "}
+          {t(
+            editing === "serves"
+              ? "tonight.links.serves"
+              : editing === "helpers"
+                ? "tonight.links.helped"
+                : "tonight.links.belongs",
+          )}{" "}
           {editing === "galaxies" ? (
             within.map((g) => (
               <span key={g.id}>
@@ -311,7 +315,7 @@ export function Story({
                     onPress={() => putIn(within.filter((other) => other !== g).map((other) => other.id))}
                   >
                     <Mark of="cross" />
-                    Leave it
+                    {t("tonight.links.leave")}
                   </Word>
                   ),
                 </span>{" "}
@@ -322,7 +326,7 @@ export function Story({
               {hidden.length > 0 && (
                 <>
                   <Say
-                    said={[{ fold: `${low(hidden.length)} ${plural(hidden.length, "other")}`, goals: hidden }]}
+                    said={[{ fold: others(hidden.length), goals: hidden }]}
                     hands={hands}
                   />
                   ,{" "}
@@ -335,7 +339,7 @@ export function Story({
                     (
                     <Word kind="deed" about={other.title} onPress={() => cut(other)}>
                       <Mark of="cross" />
-                      Unlink
+                      {t("tonight.links.unlink")}
                     </Word>
                     ),
                   </span>{" "}
@@ -343,17 +347,21 @@ export function Story({
               ))}
             </>
           )}
-          {(editing === "galaxies" ? within : linked).length > 0 && "and "}
+          {(editing === "galaxies" ? within : linked).length > 0 && `${t("common.and")} `}
           {editing === "helpers" ? (
-            ink("A star that helps it", "a new star")
+            ink(t("tonight.links.helperName"), t("tonight.blank.newStar"))
           ) : editing === "serves" ? (
-            <Pick words={linked.length > 0 ? "another star" : "a star to choose"} options={strangers} onPick={link} />
+            <Pick
+              words={linked.length > 0 ? t("tonight.blank.anotherStar") : t("tonight.blank.starToChoose")}
+              options={strangers} onPick={link} />
           ) : isNamingGalaxy ? (
-            ink("Name of the galaxy", "a new galaxy")
+            ink(t("galaxy.name"), t("tonight.blank.newGalaxy"))
           ) : (
             <Pick
-              words={within.length > 0 ? "another galaxy" : "a galaxy to choose"}
-              options={[...others, ["", "a new one…"]]}
+              words={
+                within.length > 0 ? t("tonight.blank.anotherGalaxy") : t("tonight.blank.galaxyToChoose")
+              }
+              options={[...elsewhere, ["", t("tonight.blank.newOne")]]}
               value="?"
               onPick={(other) => (other ? putIn([...within.map((g) => g.id), other]) : setNamingGalaxy(true))}
             />
@@ -363,8 +371,8 @@ export function Story({
         {mistake}
         {editing === "helpers" && strangers.length > 0 && (
           <p className="tn-more">
-            Enter adds it and waits for the next one. You can also choose{" "}
-            <Pick words="a star already there" options={strangers} onPick={link} />.
+            {t("tonight.links.enter")}{" "}
+            <Pick words={t("tonight.blank.starThere")} options={strangers} onPick={link} />.
           </p>
         )}
         <p className="tn-more tn-after" role="status">
@@ -372,35 +380,36 @@ export function Story({
         </p>
         <div className="tn-acts">
           <Path to="back" onPress={() => finish()}>
-            That is all
+            {t("tonight.page.done")}
           </Path>
         </div>
       </div>
     );
   }
 
+  const isDated = (due: string | null) => due !== null && isDay(due);
+  const dayWord = (due: string | null) =>
+    ({ set: "due", goal, words: due && isDay(due) ? sayDay(due, today) : t("tonight.blank.undated") }) as const;
   // The sentence already says the day being chosen.
   const heading = ((): Told => {
     if (editing === "due") {
       if (!isDark || goal.checkOn)
-        return [
-          goal,
-          isDark ? " is for " : " was for ",
-          { set: "due", goal, words: isDay(value) ? sayDay(value, today) : "no date" },
-          ".",
-        ];
+        return tell(
+          isDark
+            ? isDated(value) ? "tonight.page.is" : "tonight.page.isUndated"
+            : isDated(value) ? "tonight.page.was" : "tonight.page.wasUndated",
+          { star: goal, day: dayWord(value) },
+        );
       return sayStar(sky, { ...goal, due: isDay(value) ? value : null }, today, foundOf, true);
     }
     if (editing === "on") {
       if (goal.failed || (goal.done && !(value > today)))
         return sayStar(sky, { ...goal, doneOn: isDay(value) ? value : undefined } as Goal, today, foundOf, true);
       if (value && value <= today) return sayStar(sky, { ...goal, done: true, doneOn: value }, today, foundOf, true);
-      return [
-        goal,
-        " will light itself on ",
-        { set: "on", goal, words: isDay(value) ? sayDay(value, today) : "a day to choose" },
-        ".",
-      ];
+      return tell("tonight.itself", {
+        star: goal,
+        day: { set: "on", goal, words: isDay(value) ? sayDay(value, today) : t("tonight.blank.dayToChoose") },
+      });
     }
     if (editing) return sayStar(sky, goal, today, foundOf, true);
     if (answer?.about !== id || !answer.canUndo) return sayStar(sky, goal, today, foundOf);
@@ -420,8 +429,8 @@ export function Story({
           title={
             editing === "title" ? (
               <Ink
-                name="Title"
-                hint="its title"
+                name={t("goal.title")}
+                hint={t("tonight.blank.title")}
                 value={goal.title}
                 isWrong={isWrong}
                 onChange={onWrite}
@@ -435,17 +444,23 @@ export function Story({
       {editing === "title" ? (
         <div className="tn-acts">
           <button type="button" className="tn-do" onClick={() => finish()}>
-            Keep this title
+            {t("tonight.page.title")}
           </button>
         </div>
       ) : editing ? (
         <DayLine
           key={editing}
           field={day}
-          name={editing === "due" ? "Its day" : goal.failed ? "The day it failed" : "The day it lights up"}
+          name={
+            editing === "due"
+              ? t("tonight.page.day")
+              : goal.failed
+                ? t("tonight.page.dayFailed")
+                : t("tonight.page.dayLit")
+          }
           value={value}
           max={goal.failed ? today : undefined}
-          none={editing === "on" ? "No day" : "No date"}
+          none={editing === "on" ? t("tonight.page.noDay") : t("tonight.page.noDateButton")}
           isWrong={isWrong}
           onChange={onWrite}
           onKeep={() => finish()}
@@ -468,16 +483,17 @@ export function Story({
                 self={id}
                 said={
                   isDark && !goal.checkOn
-                    ? ["It can light itself ", { set: "on", goal, words: "on a day to come" }, ". "]
+                    ? tell("tonight.page.canLightItself", { day: { set: "on", goal, words: t("tonight.blank.dayToCome") } })
                     : goal.due || goal.checkOn
-                      ? [
-                          isDark ? "It is for " : "It was for ",
-                          { set: "due", goal, words: goal.due ? sayDay(goal.due, today) : "no date" },
-                          ". ",
-                        ]
+                      ? tell(
+                          isDark
+                            ? isDated(goal.due) ? "tonight.page.itIs" : "tonight.page.itIsUndated"
+                            : isDated(goal.due) ? "tonight.page.itWas" : "tonight.page.itWasUndated",
+                          { day: dayWord(goal.due) },
+                        )
                       : []
                 }
-              />
+              />{" "}
               {!isAlone(sky, goal) && (
                 <>
                   <Say said={sayCould(sky, goal)} hands={mine} self={id} />{" "}
@@ -485,13 +501,13 @@ export function Story({
               )}
               {children.length > 0 && (
                 <>
-                  It lights up{" "}
+                  {t("tonight.page.lightsUp")}{" "}
                   <Pick
-                    words={goal.synced ? "only with all its stars" : "once its stars do, or when you say so"}
+                    words={goal.synced ? onlyWithAll : onceTheyDo}
                     value={goal.synced ? "synced" : "free"}
                     options={[
-                      ["free", "once its stars do, or when you say so"],
-                      ["synced", "only with all its stars"],
+                      ["free", onceTheyDo],
+                      ["synced", onlyWithAll],
                     ]}
                     onPick={(type) => {
                       change(
@@ -506,7 +522,7 @@ export function Story({
               )}
               <Word kind="deed" id="leaving" about={goal.title} onPress={() => edit("leaving")}>
                 <Mark of="cross" />
-                Take it out of the sky
+                {t("tonight.deed.out")}
               </Word>
               .
             </p>
@@ -527,7 +543,7 @@ export function Story({
                   });
                 }}
               >
-                More about it
+                {t("tonight.page.more")}
               </Path>
             )}
           </div>

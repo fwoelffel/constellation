@@ -6,6 +6,7 @@ import { Card, type Editor } from "./Card";
 import { GalaxyPicker, type Picker } from "./GalaxyPicker";
 import { faultyField, GoalFields, readGoalFields } from "./GoalFields";
 import { Icon } from "./Icon";
+import { t } from "./language";
 
 type Props = {
   ref: Ref<Editor>;
@@ -48,18 +49,18 @@ export function NewGoalCard({ ref, session, galaxies, view, onCreated, onCancel 
   }
 
   return (
-    <Card label="New goal" heading="New goal" onClose={onCancel}>
+    <Card label={t("goal.new")} heading={t("goal.new")} onClose={onCancel}>
       <form ref={form} onSubmit={submit} noValidate>
         <GoalFields error={error} />
         <GalaxyPicker ref={picker} session={session} galaxies={galaxies} selected={selected} onChange={setSelected} />
         <div className="actions">
           <button type="submit" className="primary">
             <Icon name="plus" />
-            Create
+            {t("goal.create")}
           </button>
           <button type="button" onClick={onCancel}>
             <Icon name="close" />
-            Cancel
+            {t("common.cancel")}
           </button>
         </div>
       </form>

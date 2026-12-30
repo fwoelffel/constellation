@@ -24,30 +24,6 @@ export type Kind = (typeof MAIN)[number] | (typeof SUB)[number];
 /** What a star can show on the ground: a main star, a home with its lamp; the others, the rest. */
 export const POOLS = { main: MAIN, sub: SUB };
 
-/** The same, as the words say it. */
-export const FOUND: Record<Kind, string> = {
-  house: "a house with a lamp at its window",
-  mill: "a windmill with a lamp at its door",
-  farm: "a farm with its yard lit",
-  observatory: "a small observatory with its dome open",
-  cottage: "a cottage with two bright windows",
-  jetty: "a jetty on the lake",
-  bridge: "a stone bridge over the stream",
-  stones: "stepping stones across the water",
-  firs: "three firs",
-  oak: "an old oak",
-  hay: "a few haystacks",
-  birches: "a row of birches",
-  gate: "a wall and its gate",
-  boat: "a boat pulled ashore",
-  sheep: "sheep asleep in the grass",
-  orchard: "a small orchard",
-  reeds: "a heron in the reeds",
-  poplars: "a line of poplars",
-  willow: "a willow by the water",
-  flowers: "a meadow in flower",
-  hives: "a row of beehives",
-};
 export const isByWater = (kind: Kind) => ["jetty", "boat", "reeds", "stones", "willow"].includes(kind);
 
 /** The colours of the light, the only ones the drawings use. */

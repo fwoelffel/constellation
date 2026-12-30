@@ -18,6 +18,7 @@ type Props = {
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   isSwitched: boolean; // the current interface was just left for this one
   onSwitch(): void;
+  onLanguage(): void; // the other one
 };
 
 export function Tonight({ session, visits, visitStore, ...given }: Props) {

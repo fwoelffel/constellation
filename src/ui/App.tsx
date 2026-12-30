@@ -10,6 +10,7 @@ import { GalaxiesCard } from "./GalaxiesCard";
 import { GoalCard } from "./GoalCard";
 import { GoalSheet } from "./GoalSheet";
 import { Icon } from "./Icon";
+import { t } from "./language";
 import { Nebula } from "./Nebula";
 import { NewGoalCard } from "./NewGoalCard";
 import { Notebook } from "./Notebook";
@@ -35,11 +36,12 @@ type Props = {
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   isSwitched: boolean; // the next interface was just left for this one
   onSwitch(): void;
+  onLanguage(): void; // the other one
 };
 
 const wantsReadOnly = () => (new URLSearchParams(location.search).get("readonly") ?? "false") !== "false";
 
-export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch }: Props) {
+export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch, onLanguage }: Props) {
   const { sky, galaxies, view, today, storage, notice, canUndoTidy, bulk } = useSyncExternalStore(
     session.subscribe,
     session.getState,
@@ -281,8 +283,8 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
       <header className="top-bar">
         <h1>Constellation</h1>
         {galaxies.length > 0 && (
-          <select aria-label="Galaxy shown" value={view ?? ""} onChange={(e) => changeView(e.target.value)}>
-            <option value="">Whole sky</option>
+          <select aria-label={t("galaxy.shown")} value={view ?? ""} onChange={(e) => changeView(e.target.value)}>
+            <option value="">{t("sky.whole")}</option>
             {galaxies.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -297,35 +299,39 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
             {isOffline
               ? !isUnknown && offlineText(notice !== undefined)
               : notice
-                ? droppedText[notice]
+                ? droppedText(notice)
                 : !readOnly &&
                   (storage === "unsaved"
-                    ? "Your changes are not saved: they will be lost when you close the page."
+                    ? t("sky.unsaved")
                     : bulk
                       ? bulkText(bulk)
-                      : canUndoTidy && "Sky tidied.")}
+                      : canUndoTidy && t("sky.tidied"))}
           </p>
-          {refusedOver === sky && <p role="alert">This file is not a sky exported from Constellation.</p>}
+          {refusedOver === sky && (
+            <p role="alert">
+              {t("sky.notASky")}
+            </p>
+          )}
           {readOnly ? null : bulk ? (
             <button type="button" onClick={undoBulk}>
-              Undo
+              {t("common.undo")}
             </button>
           ) : (
             canUndoTidy && (
               <button type="button" onClick={undoTidy}>
-                Put it back
+                {t("sky.putBack")}
               </button>
             )
           )}
         </div>
         {members.length > 0 && (
-          <button type="button" aria-expanded={showsNotebook} onClick={toggleNotebook} title="Notebook">
+          <button type="button" aria-expanded={showsNotebook} onClick={toggleNotebook} title={t("notebook.title")}>
             <Icon name="notebook" />
-            <span className="label">Notebook</span>
+            <span className="label">{t("notebook.title")}</span>
             {overdue > 0 && (
               <span className="count">
                 {overdue}
-                <span className="label"> overdue</span>
+                <span className="label"> {t("notebook.late")}</span>
               </span>
             )}
           </button>
@@ -333,7 +339,7 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
         {!readOnly && (
           <button ref={newButton} type="button" className="primary" onClick={createNew} disabled={unreadable}>
             <Icon name="newStar" />
-            New goal
+            {t("goal.new")}
           </button>
         )}
         {/* What is not needed every time. */}
@@ -345,31 +351,35 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
           {!readOnly && (
             <button type="button" onClick={tidy} disabled={scope.shown.length === 0}>
               <Icon name="tidy" />
-              Tidy the sky
+              {t("sky.tidy")}
             </button>
           )}
           {!readOnly && !isShared && (
             <>
               <button type="button" onClick={() => leave() && filePicker.current!.click()}>
                 <Icon name="import" />
-                Import
+                {t("common.import")}
               </button>
               <input ref={filePicker} type="file" accept=".json,application/json" hidden onChange={(e) => void readFile(e.currentTarget)} />
             </>
           )}
           <button type="button" onClick={exportSky} disabled={unreadable || isUnknown}>
             <Icon name="export" />
-            Export
+            {t("common.export")}
           </button>
           <button type="button" aria-pressed={isLocked} onClick={toggleReadOnly}>
             <Icon name={isLocked ? "locked" : "unlocked"} />
-            Read only
+            {t("sky.readOnly")}
+          </button>
+          <button type="button" lang={t("language.other")} onClick={() => leave() && onLanguage()}>
+            <Icon name="language" />
+            {t("language.otherName")}
           </button>
           {/* The next interface has no read-only mode yet. */}
           {!isLocked && (
             <button type="button" onClick={() => leave() && onSwitch()}>
               <Icon name="moon" />
-              Tonight view
+              {t("sky.tonightView")}
             </button>
           )}
         </div>
@@ -391,18 +401,20 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
             <div className="empty-sky">
               <p>
                 {isShared
-                  ? "This sky cannot be opened. Check the address of the file, and that its site lets others read it."
-                  : "Your saved goals cannot be read. They have not been changed."}
+                  ? t("sky.unopened")
+                  : t("sky.unreadable")}
               </p>
               {!isShared && !readOnly && (
                 <button ref={startOverButton} type="button" onClick={() => setStartingOver(true)}>
-                  Start from an empty sky
+                  {t("sky.startEmpty")}
                 </button>
               )}
             </div>
           ) : isUnknown ? (
             <div className="empty-sky">
-              <p>Your sky cannot be read from the server. Trying again…</p>
+              <p>
+                {t("sky.serverUnread")}
+              </p>
             </div>
           ) : (
             scope.shown.length === 0 &&
@@ -410,14 +422,16 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
               <div className="empty-sky">
                 <p>
                   {view !== null
-                    ? "This galaxy is still empty."
+                    ? t("sky.emptyGalaxy")
                     : readOnly
-                      ? "This sky is still empty."
-                      : "Your sky is still empty. Place your first star."}
+                      ? t("sky.emptyShared")
+                      : t("sky.empty")}
                 </p>
                 {!readOnly && (
                   <button type="button" className="primary" onClick={createNew}>
-                    {sky.length === 0 ? "Create my first goal" : "Create a goal here"}
+                    {sky.length === 0
+                      ? t("sky.firstGoal")
+                      : t("sky.goalHere")}
                   </button>
                 )}
               </div>
@@ -426,8 +440,12 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
           <div className="zoom pause">
             <button
               type="button"
-              aria-label={isPaused ? "Resume the motion of the sky" : "Pause the motion of the sky"}
-              title={isPaused ? "Resume the motion" : "Pause the motion"}
+              aria-label={
+                isPaused
+                  ? t("sky.resumeLong")
+                  : t("sky.pauseLong")
+              }
+              title={isPaused ? t("sky.resume") : t("sky.pause")}
               onClick={togglePause}
             >
               <Icon name={isPaused ? "play" : "pause"} />
@@ -487,9 +505,9 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
               />
             )}
             {open?.kind === "link" && goal && (
-              <Card label="Link a goal" heading="Link a goal" onClose={() => close()}>
-                <p>Choose the sub-goal of “{goal.title}”</p>
-                <p className="more">Choose its star in the sky.</p>
+              <Card label={t("link.title")} heading={t("link.title")} onClose={() => close()}>
+                <p>{t("link.choose", { title: goal.title })}</p>
+                <p className="more">{t("link.hint")}</p>
                 {refused && (
                   <p role="alert">
                     {linkErrorText(refused.error, sky.find((g) => g.id === refused.target)?.title ?? "", goal.title)}
@@ -497,7 +515,7 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
                 )}
                 <button type="button" onClick={() => close()}>
                   <Icon name="close" />
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </Card>
             )}
@@ -506,16 +524,16 @@ export function App({ session, pauseStore, file, isShared, isSwitched, onSwitch 
       </div>
       {imported && (
         <ConfirmDialog
-          message="The current data will be permanently replaced by the data in the file."
-          confirmLabel="Import"
+          message={t("sky.replacedByFile")}
+          confirmLabel={t("common.import")}
           onConfirm={() => importSky(imported)}
           onCancel={() => setImported(null)}
         />
       )}
       {unreadable && startingOver && (
         <ConfirmDialog
-          message="The current data will be permanently replaced."
-          confirmLabel="Start from an empty sky"
+          message={t("sky.replaced")}
+          confirmLabel={t("sky.startEmpty")}
           onConfirm={startOver}
           onCancel={() => setStartingOver(false)}
         />

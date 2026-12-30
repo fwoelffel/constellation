@@ -32,6 +32,7 @@ Constellation is made for the few times a year when you look up: set your goals,
 - **Galaxies.** Group goals by theme, such as health or travel, and look at one at a time.
 - **A sky that tidies itself.** Stars find their own place, and one button lays everything out again.
 - **Yours.** No account and no tracking. Your sky stays in your browser, or in one file on your own server. Export it whenever you want.
+- **In English and in French.** It follows your browser, and the menu changes it.
 - **Calm.** One button pauses the sky, “Reduce motion” is respected, and everything works with the keyboard.
 
 ![The card of a goal: its due date, its progress, the goal it serves and its sub-goals, while the rest of the sky fades](docs/goal.webp)

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import type { SessionError } from "@/application/sky-session";
 import { Icon } from "./Icon";
+import { t } from "./language";
 import { faulty, Refusal } from "./Refusal";
 
 type Props = ComponentProps<"input"> & {
@@ -12,7 +13,7 @@ type Props = ComponentProps<"input"> & {
 };
 
 /** A field and its button, to add to a list. Goes in a `form` or a `div` with the class `add-field`. */
-export const AddField = ({ label, errorId, error, action = "Add", onAdd, ...input }: Props) => (
+export const AddField = ({ label, errorId, error, action = t("common.add"), onAdd, ...input }: Props) => (
   <>
     <label>
       {label}

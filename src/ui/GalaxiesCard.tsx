@@ -6,6 +6,7 @@ import { AddField } from "./AddField";
 import { Card } from "./Card";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
+import { quote, t } from "./language";
 import { faulty, Refusal } from "./Refusal";
 import { isTouch } from "./touch";
 import { countText } from "./wording";
@@ -53,7 +54,7 @@ export function GalaxiesCard({ session, isFrozen, galaxies, sky, onClose }: Prop
 
   return (
     <Card label="Galaxies" heading="Galaxies" onClose={onClose}>
-      <p className="more">A galaxy is a group of goals. A goal can be in several galaxies.</p>
+      <p className="more">{t("galaxy.help")}</p>
       <div className="links-section">
         <ul>
           {galaxies.map((galaxy) => (
@@ -61,7 +62,7 @@ export function GalaxiesCard({ session, isFrozen, galaxies, sky, onClose }: Prop
               <div className="row">
                 <input
                   key={galaxy.name}
-                  aria-label={`Name of the galaxy “${galaxy.name}”`}
+                  aria-label={`${t("galaxy.name")} ${quote(galaxy.name)}`}
                   defaultValue={galaxy.name}
                   autoComplete="off"
                   onBlur={(event) => rename(galaxy, event.currentTarget)}
@@ -72,8 +73,8 @@ export function GalaxiesCard({ session, isFrozen, galaxies, sky, onClose }: Prop
               </div>
               <button
                 type="button"
-                aria-label={`Delete the galaxy “${galaxy.name}”`}
-                title="Delete the galaxy"
+                aria-label={`${t("galaxy.delete")} ${quote(galaxy.name)}`}
+                title={t("galaxy.delete")}
                 onClick={() => setDeleting(galaxy)}
               >
                 <Icon name="trash" />
@@ -82,15 +83,15 @@ export function GalaxiesCard({ session, isFrozen, galaxies, sky, onClose }: Prop
           ))}
         </ul>
         <form className="add-field" onSubmit={add} noValidate>
-          <AddField label="New galaxy" errorId="galaxy-error" ref={field} autoFocus={!isTouch()} {...fault()} />
+          <AddField label={t("galaxy.new")} errorId="galaxy-error" ref={field} autoFocus={!isTouch()} {...fault()} />
         </form>
         {/* Last, so that it moves nothing when it appears. */}
         <Refusal id="galaxy-error" error={refused?.error} />
       </div>
       {deleting && (
         <ConfirmDialog
-          message={`Delete the galaxy “${deleting.name}”? Its goals will be kept.`}
-          confirmLabel="Delete the galaxy"
+          message={t("galaxy.confirmDelete", { name: deleting.name })}
+          confirmLabel={t("galaxy.delete")}
           onConfirm={() => {
             session.removeGalaxy(deleting.id);
             setDeleting(null);

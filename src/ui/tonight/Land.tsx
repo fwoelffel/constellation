@@ -3,7 +3,8 @@ import { memo, type CSSProperties } from "react";
 import type { Goal, GoalId, Sky } from "@/domain/goal";
 import { chance, seedOf } from "../chance";
 import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
-import { darkTone, FOUND, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
+import { t } from "../language";
+import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -11,7 +12,7 @@ const kindOf = ({ id, parentIds }: Goal): Kind => {
   const pool = POOLS[parentIds.length === 0 ? "main" : "sub"];
   return pool[Math.floor(chance(seedOf(id) + LOT) * pool.length)]!;
 };
-export const foundOf = (goal: Goal): string => FOUND[kindOf(goal)];
+export const foundOf = (goal: Goal): string => t(`tonight.found.${kindOf(goal)}`);
 
 /** For the paths: a tenth of a pixel is enough, and thousands of points stay light. */
 const n = (value: number) => value.toFixed(1);

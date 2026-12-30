@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
+import { t } from "./language";
 
 type Props = {
   message: string;
@@ -27,7 +28,7 @@ export function ConfirmDialog({ message, confirmLabel, onConfirm, onCancel, alte
         {/* First, so that it gets the focus: the safe choice. */}
         <button type="button" onClick={onCancel}>
           <Icon name="close" />
-          Cancel
+          {t("common.cancel")}
         </button>
         {alternative && (
           <button type="button" onClick={alternative.onChoose}>

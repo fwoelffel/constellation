@@ -77,6 +77,15 @@ describe("server sky store", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it("sends the language with the sky", async () => {
+    const { world, open } = fake();
+    const { store } = await open();
+    store.save([goal("a")], [], null, [], "fr");
+    await settle();
+    expect(JSON.parse(world.raw)).toMatchObject({ language: "fr" });
+    expect(store.load()).toMatchObject({ language: "fr" });
+  });
+
   it("sends only the last of the changes made during a request", async () => {
     const { world, open } = fake();
     const { store, save } = await open();

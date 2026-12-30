@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { button, card, create, doneBox, goal, KEY, select, star } from "../helpers";
+import { button, card, create, doneBox, goal, KEY, pickInMenu, select, star } from "../helpers";
 import { comeBack, onDisk, startEmpty, visit, write } from "./helpers";
 
 startEmpty();
@@ -68,6 +68,27 @@ test("each device stays on its galaxy, and opening one writes nothing", async ({
   await expect(star(page, "Garden")).toBeVisible();
   await expect(shown(page)).toHaveValue("g");
   await phone.close();
+});
+
+test("the language chosen on one device is the one of the others", async ({ page, browser }) => {
+  write([goal("p", "Piano", 200, 300)]);
+  await visit(page);
+  const phone = await browser.newPage();
+  await phone.goto("/?tonight");
+  await expect(button(phone, "Begin the visit")).toBeVisible();
+
+  await pickInMenu(page, "Français");
+  await expect.poll(onDisk).toContain('"language":"fr"');
+  expect(onDisk()).toContain("Piano");
+  await comeBack(phone);
+  await expect(button(phone, "Commencer la visite")).toBeVisible();
+  await expect(phone.locator("[data-speech]")).toHaveText("« Piano » n’a pas encore de date.");
+  await phone.close();
+
+  const other = await browser.newPage();
+  await visit(other);
+  await expect(button(other, "Nouvel objectif")).toBeVisible();
+  await other.close();
 });
 
 test("changes made in a row all reach the file", async ({ page }) => {

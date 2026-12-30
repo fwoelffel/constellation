@@ -28,7 +28,8 @@ import {
   type Plan,
   type Spot,
 } from "./layout";
-import { dayAfter, plural, sayDay, sayNumber, statusLine } from "./words";
+import { quote, t } from "../language";
+import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
 
 /** What a check sets off: when each star lights up, and the light that runs along the links, in ms from the check. */
 export type Wave = Readonly<{
@@ -374,9 +375,7 @@ function Beyond({ side, count, top, onTurn }: { side: Side; count: number; top: 
   return (
     <button type="button" className="tn-turn tn-beyond" data-side={side} style={{ top }} onClick={() => onTurn(side)}>
       {side === "left" && arrow}
-      <span>
-        {sayNumber(count)} more {plural(count, "star")}
-      </span>
+      <span>{t("tonight.scene.more", { count, number: sayNumber(count) })}</span>
       {side === "right" && arrow}
     </button>
   );
@@ -543,7 +542,7 @@ const View = memo(
       const items = [
         ...sky.map((goal) => itemOf(goal.id, goal, plan.stopOf.get(goal.id)!, statusLine(goal, restView))),
         ...plan.guests.map(({ key, goal, stop: where }) =>
-          itemOf(key, goal, where, [statusLine(goal, restView), "shared star"].filter(Boolean).join(", ")),
+          itemOf(key, goal, where, [statusLine(goal, restView), t("tonight.scene.shared")].filter(Boolean).join(", ")),
         ),
       ];
       const names = placeNames(
@@ -572,11 +571,11 @@ const View = memo(
               key,
               {
                 status,
-                note: [statusLine(goal, viewDay), isGuest && "shared star"].filter(Boolean).join(", "),
+                note: [statusLine(goal, viewDay), isGuest && t("tonight.scene.shared")].filter(Boolean).join(", "),
                 words:
                   starName(goal, progressOf(sky, goal.id), !isLeaf(sky, goal.id), status, viewDay) +
-                  (status === "none" && goal.due && !goal.done && !goal.failed ? `, for ${sayDay(goal.due, viewDay)}` : "") +
-                  (isGuest ? `, shared with “${plan.stops[plan.stopOf.get(goal.id)!]!.root.title}”` : ""),
+                  (status === "none" && goal.due && !goal.done && !goal.failed ? t("tonight.scene.for", { day: sayDay(goal.due, viewDay) }) : "") +
+                  (isGuest ? t("tonight.scene.sharedWith", { star: quote(plan.stops[plan.stopOf.get(goal.id)!]!.root.title) }) : ""),
               },
             ];
           }),
@@ -638,7 +637,7 @@ const View = memo(
         <div
           className="tn-layer tn-names"
           role="group"
-          aria-label="The sky. Arrow keys go from star to star."
+          aria-label={t("tonight.scene.label")}
           onKeyDown={onKeyDown}
           onFocus={onFocus}
           onClick={onClick}
@@ -681,13 +680,13 @@ export function Heights({ plan, at, isAway }: { plan: Plan; at: number; isAway: 
   const isUnder = plan.stops.some(({ x0, w }) => w > plan.size.w && at > x0 && at < x0 + w); // a wide constellation passes there
   // The most useful first: where the scale is short, the others give way.
   const marks: [string, number][] = [
-    ["today", ground],
-    ["no date", plan.dated.top - (plan.dated.top - 60) / 2],
-    ["a month", heightIn(plan, 30)],
-    ["a year", heightIn(plan, 365)],
-    ["a week", heightIn(plan, 7, ground)],
-    ["six months", heightIn(plan, 182)],
-    ["two weeks", heightIn(plan, 14, ground)],
+    [t("tonight.today"), ground],
+    [t("tonight.blank.undated"), plan.dated.top - (plan.dated.top - 60) / 2],
+    [t("tonight.scene.month"), heightIn(plan, 30)],
+    [t("tonight.scene.year"), heightIn(plan, 365)],
+    [t("tonight.scene.week"), heightIn(plan, 7, ground)],
+    [t("tonight.scene.sixMonths"), heightIn(plan, 182)],
+    [t("tonight.scene.twoWeeks"), heightIn(plan, 14, ground)],
   ];
   const kept = marks.filter(([, y], i) => !marks.slice(0, i).some(([, other]) => Math.abs(other - y) < 20));
   return (

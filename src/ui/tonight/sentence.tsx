@@ -1,6 +1,7 @@
 // The sentences on screen: the words that can be pressed, written or chosen, and their marks.
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { GoalId } from "@/domain/goal";
+import { quote, t } from "../language";
 import { listOf, type Blank, type Deed, type Edit, type Fold, type Told } from "./words";
 
 const GLYPHS = {
@@ -115,7 +116,7 @@ function Unfold({ fold: { fold, goals, isLast }, onOpen }: { fold: Fold; onOpen:
   if (!isOpen)
     return (
       <>
-        {isLast && " and "}
+        {isLast && ` ${t("common.and")} `}
         <Word kind="more" onPress={() => setOpen(true)}>
           {fold}
         </Word>
@@ -129,7 +130,7 @@ function Unfold({ fold: { fold, goals, isLast }, onOpen }: { fold: Fold; onOpen:
           ? part
           : "id" in part && (
               <Word key={part.id} kind="star" id={part.id} onPress={() => onOpen(part.id)}>
-                “{part.title}”
+                {quote(part.title)}
               </Word>
             ),
       )}
@@ -138,11 +139,8 @@ function Unfold({ fold: { fold, goals, isLast }, onOpen }: { fold: Fold; onOpen:
 }
 
 // Read aloud on its own, the word would not say what it changes.
-const CHANGES: Partial<Record<Edit, string>> = {
-  serves: "Change the stars it serves",
-  helpers: "Change the stars that help it",
-  galaxies: "Change its galaxies",
-};
+const sayChange = (set: Edit) =>
+  set === "serves" || set === "helpers" || set === "galaxies" ? t(`tonight.change.${set}`) : undefined;
 type SayProps = { said: Told; hands: Hands; self?: GoalId; held?: Edit | null; title?: ReactNode };
 /** `self`: the star whose page it is; its title is then a value, or `title` while it is being written. */
 export const Say = ({ said, hands, self, held, title }: SayProps) =>
@@ -168,7 +166,7 @@ export const Say = ({ said, hands, self, held, title }: SayProps) =>
           key={i}
           kind="value"
           id={part.set}
-          about={CHANGES[part.set]}
+          about={sayChange(part.set)}
           isHeld={held === part.set}
           onPress={() => hands.onSet(part)}
         >
@@ -185,25 +183,25 @@ export const Say = ({ said, hands, self, held, title }: SayProps) =>
     if (part.id === self)
       return (
         <span key={i}>
-          “
+          {t("quotes.open")}
           {title ?? (
             <Word kind="value" id="title" onPress={() => hands.onSet({ set: "title", goal: part, words: part.title })}>
               {part.title}
             </Word>
           )}
-          ”
+          {t("quotes.close")}
         </span>
       );
     return (
       <Word key={i} kind="star" id={part.id} onPress={() => hands.onOpen(part.id)}>
-        “{part.title}”
+        {quote(part.title)}
       </Word>
     );
   });
 
 type WrongProps = { said: Told | null; hands: Hands; onDrop?: (() => void) | false | undefined; drop?: string };
 /** Under the whole sentence, never inside it. `onDrop` gives up what was refused, as Escape does: a phone has no such key. */
-export const Wrong = ({ said, hands, onDrop, drop = "Leave it as it was" }: WrongProps) =>
+export const Wrong = ({ said, hands, onDrop, drop = t("tonight.page.leaveIt") }: WrongProps) =>
   said && (
     <p className="tn-wrong" id="tn-wrong" role="alert">
       <Say said={said} hands={hands} />

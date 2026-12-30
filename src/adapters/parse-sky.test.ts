@@ -117,6 +117,14 @@ describe("parseSky", () => {
     expect(parseSky(raw([...damaged, ...journal]))?.journal).toEqual(journal);
   });
 
+  it("keeps the language chosen for the interface, and opens a sky without it or with an unknown one", () => {
+    const raw = (language?: unknown) => JSON.stringify({ version: 1, goals: [parent], language });
+    expect(parseSky(formatSky(parseSky(raw("fr"))!))).toEqual({ sky: [parent], galaxies: [], view: null, journal: [], language: "fr" });
+    for (const other of [undefined, null, "xx", 3]) {
+      expect(parseSky(raw(other))).toEqual({ sky: [parent], galaxies: [], view: null, journal: [] });
+    }
+  });
+
   it("rejects an infinite position", () => {
     expect(read(file([parent]).replace('"x":320', '"x":1e999'))).toBeNull();
   });

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
+import { t } from "./language";
 
 type Props = { label: string; heading: string; onClose: () => void; children: ReactNode };
 
@@ -9,7 +10,7 @@ export function Card({ label, heading, onClose, children }: Props) {
     <section className="card" aria-label={label}>
       <header>
         <h2 tabIndex={-1}>{heading}</h2>
-        <button type="button" className="close" aria-label="Close" onClick={onClose}>
+        <button type="button" className="close" aria-label={t("common.close")} onClick={onClose}>
           <Icon name="close" />
         </button>
       </header>

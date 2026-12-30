@@ -248,6 +248,28 @@ describe("sky session", () => {
     expect(session.getState().canUndoTidy).toBeUndefined();
   });
 
+  it("keeps the chosen language with the sky, whatever changes next", () => {
+    const store = createMemorySkyStore({ kind: "loaded", sky: [goal("a")], galaxies: [{ id: "g", name: "Home" }] });
+    const { session } = open(store);
+    expect(session.getState().language).toBeUndefined();
+    session.setLanguage("fr");
+    expect(store.load()).toMatchObject({ sky: [goal("a")], language: "fr" });
+    session.setView("g");
+    value(session.addGoal({ title: "T", due: null, parentId: null }));
+    expect(store.load()).toMatchObject({ language: "fr" });
+    expect(open(store).session.getState().language).toBe("fr");
+  });
+
+  it("takes the language of an imported sky only if none was chosen", () => {
+    const { session } = open(createMemorySkyStore());
+    const imported = { sky: [], galaxies: [], view: null, journal: [] };
+    session.importSky({ ...imported, language: "fr" });
+    expect(session.getState().language).toBe("fr");
+    session.importSky({ ...imported, language: "en" });
+    session.importSky(imported);
+    expect(session.getState().language).toBe("fr");
+  });
+
   it("reloads when another tab writes, so a stale tab does not overwrite it", () => {
     const { store, state } = fakeStore();
     const { session } = open(store);
@@ -293,6 +315,7 @@ describe("sky session", () => {
       session.tidy();
       session.startOver();
       session.importSky({ sky: [], galaxies: [], view: null, journal: [] });
+      session.setLanguage("fr");
       expect(state.saved).toHaveLength(0);
       expect(session.getState()).toMatchObject({ ...stored, storage: "offline" });
       expect(session.getState().canUndoTidy).toBeUndefined();

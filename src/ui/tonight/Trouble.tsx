@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SkyFormat } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
+import { t } from "../language";
 import type { Written } from "./pages";
 import { Mark, Path, Word } from "./sentence";
 import { sayLost, sayTrouble, sayUnread } from "./words";
@@ -23,7 +24,7 @@ export const Trouble = ({ state, file, lost = [] }: TroubleProps) => (
       <>
         {" "}
         <Word kind="value" onPress={() => saveCopy(state, file)}>
-          Take a copy
+          {t("tonight.trouble.copy")}
         </Word>
         .
       </>
@@ -50,22 +51,22 @@ export function Unread({ session, state, isShared }: UnreadProps) {
     >
       <p className="tn-say" role="status" tabIndex={-1} data-speech>
         {isAsked
-          ? "Start from an empty sky? It takes the place of the one that cannot be read, which will be gone for good."
+          ? t("tonight.trouble.askEmpty")
           : sayUnread(isOffline, isShared)}
       </p>
       <div className="tn-acts">
         {isAsked ? (
           <>
             <Path to="back" onPress={() => setAsking(false)}>
-              Keep it as it is
+              {t("tonight.replace.keep")}
             </Path>
             <Word kind="deed" onPress={() => session.startOver()}>
               <Mark of="cross" />
-              Start from an empty sky
+              {t("tonight.trouble.startEmpty")}
             </Word>
           </>
         ) : (
-          !isOffline && !isShared && <Path onPress={() => setAsking(true)}>Start from an empty sky</Path>
+          !isOffline && !isShared && <Path onPress={() => setAsking(true)}>{t("sky.startEmpty")}</Path>
         )}
       </div>
     </div>

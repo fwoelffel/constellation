@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { DueStatus, Goal, GoalId, IsoDate, Progress } from "@/domain/goal";
+import { t } from "./language";
 import type { Feed, Turn } from "./motion";
 import { Orbits, Satellites } from "./Satellites";
 import { dueBadge, starName } from "./wording";
@@ -72,7 +73,7 @@ export function Star({ goal, progress, isParent, due, today, left, top, titleZoo
       data-goal={goal.id}
       data-blur={blur || undefined}
       aria-expanded={isOpen}
-      aria-label={starName(goal, progress, isParent, due, today) + (isGhost ? ", outside the galaxy" : "")}
+      aria-label={starName(goal, progress, isParent, due, today) + (isGhost ? t("star.outside") : "")}
       onClick={() => onSelect(goal.id)}
       onAnimationEnd={(event) => event.animationName === "kindle" && setBorn(true)}
     >

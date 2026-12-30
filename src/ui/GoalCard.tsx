@@ -20,9 +20,10 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { GalaxyPicker, type Picker } from "./GalaxyPicker";
 import { GoalFields, readGoalFields, StoredInput } from "./GoalFields";
 import { Icon } from "./Icon";
+import { quote, t } from "./language";
 import { starElement } from "./Star";
 import { isIOS, isTouch } from "./touch";
-import { doneTodayText, errorText, longDate, progressText, removalQuestion, shortDate, TYPES } from "./wording";
+import { doneTodayText, errorText, longDate, progressText, removalQuestion, shortDate, typesText } from "./wording";
 
 type Props = {
   ref: Ref<Editor>;
@@ -102,19 +103,19 @@ export function GoalCard(props: Props) {
   function saveDoneOn(): string | null {
     const field = doneOnForm.current!.elements.namedItem("doneOn") as HTMLInputElement;
     const { value, validity } = field;
-    if (validity.badInput) return errorText.DONE_ON_INVALID!;
+    if (validity.badInput) return errorText("DONE_ON_INVALID")!;
     if (value === storedDoneOn) return null;
     // Safari on a phone writes today in an empty field as soon as its calendar opens: only looking must not check
     // the goal. The "Done" box is there for today. https://bugs.webkit.org/show_bug.cgi?id=223465
     if (isIOS() && !goal.done && !goal.failed && storedDoneOn === "" && value === session.getState().today) {
       field.value = "";
-      return doneTodayText;
+      return doneTodayText();
     }
     const outcome = session.setDoneOn(goal.id, value || null);
     if (outcome.ok) return null;
     // Its own planned day is being replaced: only a sub-goal can be in the way.
     const others = sky.map((other) => (other.id === goal.id ? { ...other, checkOn: undefined } : other));
-    return errorText[outcome.error] ?? refusalText(others, goal.id)!;
+    return errorText(outcome.error) ?? refusalText(others, goal.id)!;
   }
 
   // Safari brings what gets the focus into view a little later, and gives up when the sky moves meanwhile.
@@ -223,13 +224,13 @@ export function GoalCard(props: Props) {
   }
 
   return (
-    <Card label={`Goal “${goal.title}”`} heading="Goal" onClose={() => flush() && onClose()}>
+    <Card label={`${t("goal.goal")} ${quote(goal.title)}`} heading={t("goal.goal")} onClose={() => flush() && onClose()}>
       <form ref={form} onInput={() => setError(null)} onBlur={saveOnBlur} onKeyDown={onFieldKey} noValidate>
         <GoalFields title={goal.title} due={goal.due} autoFocus={!startWithChild && !isTouch()} error={error} />
         {/* Always takes its room, or saving a date would move what is being clicked. */}
         <button type="button" className="remove-due" hidden={!goal.due} onClick={removeDue}>
           <Icon name="noDate" />
-          Remove the due date
+          {t("goal.removeDue")}
         </button>
       </form>
       <div className="progress">
@@ -241,16 +242,16 @@ export function GoalCard(props: Props) {
               onKeyDown={() => (wanted.current = null)}
             >
               <input type="checkbox" checked={goal.done} onChange={(e) => toggleDone(e.target.checked)} />
-              Done
+              {t("goal.done")}
             </label>
-            {goal.done && goal.doneOn && <span> on {shortDate(goal.doneOn)}</span>}
+            {goal.done && goal.doneOn && <span> {t("goal.on", { day: shortDate(goal.doneOn) })}</span>}
           </div>
           <div className="failed-line">
             <label className="choice">
               <input type="checkbox" checked={goal.failed ?? false} onChange={(e) => session.setFailed(goal.id, e.target.checked)} />
-              Failed
+              {t("goal.failed")}
             </label>
-            {goal.failed && goal.doneOn && <span> on {shortDate(goal.doneOn)}</span>}
+            {goal.failed && goal.doneOn && <span> {t("goal.on", { day: shortDate(goal.doneOn) })}</span>}
           </div>
         </div>
         {refusedId === goal.id && refusal}
@@ -264,7 +265,8 @@ export function GoalCard(props: Props) {
         >
           <label>
             <span>
-              {goal.failed ? "Failure date" : "Completion date"} <small>(optional)</small>
+              {goal.failed ? t("goal.failureDate") : t("goal.completionDate")}{" "}
+              <small>{t("common.optional")}</small>
             </span>
             <StoredInput
               stored={storedDoneOn}
@@ -273,7 +275,7 @@ export function GoalCard(props: Props) {
               {...(doneOnError !== null && { "aria-invalid": true, "aria-describedby": "done-on-error" })}
             />
           </label>
-          {goal.checkOn && <p>Will be checked on {longDate(goal.checkOn)}.</p>}
+          {goal.checkOn && <p>{t("goal.checkedOn", { day: longDate(goal.checkOn) })}</p>}
           {doneOnError && (
             <p role="alert" id="done-on-error">
               {doneOnError}
@@ -282,7 +284,7 @@ export function GoalCard(props: Props) {
         </form>
         {children.length > 0 && (
           <p>
-            Progress <strong>{progressText(progressOf(sky, goal.id))}</strong>
+            {t("goal.progress")} <strong>{progressText(progressOf(sky, goal.id))}</strong>
           </p>
         )}
       </div>
@@ -295,13 +297,15 @@ export function GoalCard(props: Props) {
       >
         {constellation.size > 1 && (
           <button type="button" disabled={isShared} onClick={() => session.shareGalaxies(goal.id)}>
-            Apply to the whole constellation ({constellation.size})
+            {t("goal.wholeConstellation")} ({constellation.size})
           </button>
         )}
       </GalaxyPicker>
       {parents.length > 0 && (
         <div className="links-section">
-          <h3>Parent goals ({parents.length})</h3>
+          <h3>
+            {t("goal.parents")} ({parents.length})
+          </h3>
           <ul>
             {parents.map((parent) => (
               <LinkRow key={parent.id} goal={parent} onOpen={onOpen} onRemove={unlinkParent} />
@@ -311,7 +315,10 @@ export function GoalCard(props: Props) {
       )}
       <details className="links-section" open>
         <summary>
-          <h3>Sub-goals{children.length > 0 && ` (${children.length})`}</h3>
+          <h3>
+            {t("goal.children")}
+            {children.length > 0 && ` (${children.length})`}
+          </h3>
         </summary>
         {children.length > 0 && (
           <ul ref={childList}>
@@ -331,7 +338,7 @@ export function GoalCard(props: Props) {
         {refusedId !== goal.id && refusal}
         <form className="add-field" onSubmit={addChild} onKeyDown={onFieldKey} noValidate>
           <AddField
-            label="New sub-goal"
+            label={t("goal.newChild")}
             errorId="child-error"
             error={childError}
             ref={childField}
@@ -341,8 +348,8 @@ export function GoalCard(props: Props) {
         </form>
         {children.length > 0 && (
           <fieldset className="types">
-            <legend>Link with its sub-goals</legend>
-            {TYPES.map(({ synced, name, help }) => (
+            <legend>{t("goal.linkType")}</legend>
+            {typesText().map(({ synced, name, help }) => (
               <label key={name} className="choice">
                 <input
                   type="radio"
@@ -364,11 +371,11 @@ export function GoalCard(props: Props) {
       <div className="progress">
         <button type="button" ref={linkButton} onClick={onLink}>
           <Icon name="link" />
-          Link an existing goal
+          {t("goal.linkExisting")}
         </button>
         <button type="button" className="danger" onClick={() => setDeleting(true)}>
           <Icon name="trash" />
-          Delete
+          {t("common.delete")}
         </button>
       </div>
       {removing && (
@@ -379,13 +386,13 @@ export function GoalCard(props: Props) {
             sky.filter((other) => other.id !== goal.id && removing.parentIds.includes(other.id)),
             !isLeaf(sky, removing.id),
           )}
-          confirmLabel="Delete the goal"
+          confirmLabel={t("goal.delete")}
           onConfirm={() => session.removeGoal(removing.id)}
           alternative={{
             label: (
               <>
                 <Icon name="unlink" />
-                Remove the link
+                {t("goal.unlink")}
               </>
             ),
             onChoose: () => session.unlinkGoals(goal.id, removing.id),
@@ -395,8 +402,8 @@ export function GoalCard(props: Props) {
       )}
       {deleting && (
         <ConfirmDialog
-          message={`Delete “${goal.title}”? Its sub-goals will be kept.`}
-          confirmLabel="Delete"
+          message={t("goal.confirmDelete", { title: goal.title })}
+          confirmLabel={t("common.delete")}
           onConfirm={remove}
           onCancel={() => setDeleting(false)}
         />
@@ -411,14 +418,14 @@ function LinkRow({ goal: { id, title, failed }, onOpen, onRemove, children }: Li
   return (
     <li>
       {children}
-      <button type="button" className="name" aria-label={`Open “${title}”`} onClick={() => onOpen(id)}>
+      <button type="button" className="name" aria-label={`${t("common.open")} ${quote(title)}`} onClick={() => onOpen(id)}>
         {title}
       </button>
-      {failed && <small>Failed</small>}
+      {failed && <small>{t("goal.failed")}</small>}
       <button
         type="button"
-        aria-label={`Remove the link with “${title}”`}
-        title="Remove the link"
+        aria-label={`${t("goal.unlinkFrom")} ${quote(title)}`}
+        title={t("goal.unlink")}
         onClick={(event) => {
           // Safari does not focus a clicked button, and the question gives the focus back to it.
           event.currentTarget.focus();

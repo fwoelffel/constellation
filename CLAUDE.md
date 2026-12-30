@@ -3,7 +3,7 @@
 A starry sky where every star is a goal, which lights up once it is achieved. A personal tool first. What the product is and is not: `PRODUCT.md`. How it looks: `DESIGN.md`.
 
 ## Stack
-Vite, React, TypeScript, Vitest, Playwright. No account, no environment variable. Two modes, chosen at build time:
+Vite, React, i18next, TypeScript, Vitest, Playwright. No account, no environment variable. Two modes, chosen at build time:
 - **browser** (default): front end only, the sky stays in the browser;
 - **server** (`--mode server`, Docker image): a small Node server without dependencies keeps the sky in `sky.json`.
 
@@ -12,7 +12,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/domain/` — goals, links, rules of the graph, progress and journal. No framework.
 - `src/application/` — use cases and ports.
 - `src/adapters/` — implementations of the ports (memory, localStorage, server).
-- `src/ui/` — React components; does not know the adapters.
+- `src/ui/` — React components; does not know the adapters. `language.ts` holds the language of the interface, `locales/` its texts.
 - `src/ui/tonight/` — the next interface, shown by `?tonight`: the sky told in sentences, whose words are the controls. It replaces the current one once it can do as much.
 - `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
 - `src/main.tsx` — assembly.
@@ -40,3 +40,4 @@ Commit format, branches, code, tests and what to check before merging:
 - 2026-12-27 · Optional personal server, still without Next.js: it only keeps one file.
 - 2026-12-27 · Oxlint rather than ESLint: typescript-eslint does not support TypeScript 7.
 - 2026-12-29 · A journal beside the sky rather than event sourcing: it touches less code, and cannot make the sky wrong.
+- 2026-12-30 · i18next, with one JSON file per language, rather than both languages side by side in the code: the texts are read and corrected in one place, for some 25 kB more to download. Without react-i18next: `main.tsx` renders the whole app again when the language changes.

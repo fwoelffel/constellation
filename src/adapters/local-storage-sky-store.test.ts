@@ -37,13 +37,13 @@ describe("local storage sky store", () => {
     expect(createLocalStorageSkyStore(() => storage, events()).load()).toEqual({ kind: "loaded", sky, galaxies: [], view: null, journal: [] });
   });
 
-  it("keeps the galaxies, the one on screen and the journal", () => {
+  it("keeps the galaxies, the one on screen, the journal and the language", () => {
     const { storage } = fakeStorage();
     const galaxies = [{ id: "g", name: "Reading" }];
     const journal = [{ at: "2027-05-04T12:00:00.000Z", id: "k1", field: "galaxyIds", to: "g" }] as const;
     const store = createLocalStorageSkyStore(() => storage, events());
-    store.save([{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, "g", journal);
-    expect(store.load()).toEqual({ kind: "loaded", sky: [{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, view: "g", journal });
+    store.save([{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, "g", journal, "fr");
+    expect(store.load()).toEqual({ kind: "loaded", sky: [{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, view: "g", journal, language: "fr" });
   });
 
   it.each(["not json", "", '{"version":9,"goals":[]}'])("reports %j as unreadable and leaves it alone", (raw) => {

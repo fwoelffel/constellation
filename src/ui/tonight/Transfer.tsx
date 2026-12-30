@@ -2,6 +2,7 @@
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
+import { t } from "../language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { sayReplace, type Told } from "./words";
 
@@ -12,8 +13,9 @@ type MenuProps = {
   onPick: ((stored: StoredSky | null) => void) | false; // null: not a sky
   onExport: (() => void) | false;
   onSwitch(): void;
+  onLanguage(): void;
 };
-export function Menu({ file, leave, onPick, onExport, onSwitch }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -31,7 +33,7 @@ export function Menu({ file, leave, onPick, onExport, onSwitch }: MenuProps) {
         {onPick && (
           <>
             <button type="button" className="tn-do" onClick={() => leave() && picker.current!.click()}>
-              Import
+              {t("common.import")}
             </button>
             <input
               ref={picker}
@@ -44,11 +46,14 @@ export function Menu({ file, leave, onPick, onExport, onSwitch }: MenuProps) {
         )}
         {onExport && (
           <button type="button" className="tn-do" onClick={() => leave() && onExport()}>
-            Export
+            {t("common.export")}
           </button>
         )}
+        <button type="button" className="tn-do" lang={t("language.other")} onClick={() => leave() && onLanguage()}>
+          {t("language.otherName")}
+        </button>
         <button type="button" className="tn-do" onClick={() => leave() && onSwitch()}>
-          Classic view
+          {t("sky.classicView")}
         </button>
       </div>
     </>
@@ -72,12 +77,12 @@ export const Replace = ({ picked, state, hands, wrong, onReplace, onClose }: Rep
     <Wrong said={wrong} hands={hands} />
     <div className="tn-acts">
       <Path to="back" onPress={onClose}>
-        {picked ? "Keep it as it is" : "Back to the sky"}
+        {picked ? t("tonight.replace.keep") : t("tonight.visit.backToSky")}
       </Path>
       {picked && (
         <Word kind="deed" onPress={() => onReplace(picked)}>
           <Mark of="cross" />
-          Replace it
+          {t("tonight.replace.replace")}
         </Word>
       )}
     </div>

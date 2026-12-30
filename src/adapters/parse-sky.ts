@@ -1,7 +1,9 @@
-import type { StoredSky } from "@/application/ports";
+import type { Language, StoredSky } from "@/application/ports";
 import { galaxyNameError, type Galaxy } from "@/domain/galaxy";
 import { isDay, titleError, withDescendants, type Goal, type Sky } from "@/domain/goal";
 import { LIST_FIELDS, SINGLE_FIELDS, type Entry, type EntryField, type EntryValue, type Journal } from "@/domain/journal";
+
+export const isLanguage = (value: unknown): value is Language => value === "en" || value === "fr";
 
 // A star absurdly far away would make the search for a free place run almost forever.
 const MAX_POSITION = 100_000;
@@ -70,12 +72,13 @@ function isValidGraph(sky: Sky): boolean {
   });
 }
 
-export const formatSky = ({ sky, galaxies, view, journal }: StoredSky): string =>
+export const formatSky = ({ sky, galaxies, view, journal, language }: StoredSky): string =>
   JSON.stringify({
     version: 1,
     goals: sky,
     ...(galaxies.length > 0 && { galaxies }),
     ...(view !== null && { view }),
+    ...(language && { language }),
     ...(journal.length > 0 && { journal }),
   });
 
@@ -86,12 +89,18 @@ export function parseSky(raw: string): StoredSky | null {
   } catch {
     return null;
   }
-  const { version, goals, galaxies: rawGalaxies = [], view, journal } = (data ?? {}) as Record<string, unknown>;
+  const { version, goals, galaxies: rawGalaxies = [], view, journal, language } = (data ?? {}) as Record<string, unknown>;
   if (version !== 1 || !Array.isArray(goals)) return null;
   const sky = goals.map(parseGoal);
   const galaxies = parseGalaxies(rawGalaxies);
   if (!galaxies || !sky.every((g) => g !== null) || !isValidGraph(sky)) return null;
   const known = new Set(galaxies.map((galaxy) => galaxy.id));
   if (!sky.every((g) => (g.galaxyIds ?? []).every((id) => known.has(id)))) return null;
-  return { sky, galaxies, view: typeof view === "string" && known.has(view) ? view : null, journal: parseJournal(journal) };
+  return {
+    sky,
+    galaxies,
+    view: typeof view === "string" && known.has(view) ? view : null,
+    journal: parseJournal(journal),
+    ...(isLanguage(language) && { language }),
+  };
 }

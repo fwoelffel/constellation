@@ -2,6 +2,7 @@ import { useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNo
 import type { SessionError, SkySession } from "@/application/sky-session";
 import type { Galaxy, GalaxyId } from "@/domain/galaxy";
 import { AddField } from "./AddField";
+import { t } from "./language";
 
 /** Adds the galaxy being typed, if any, and gives what is selected. null: refused, the picker says why. */
 export type Picker = { flush: () => readonly GalaxyId[] | null };
@@ -52,7 +53,7 @@ export function GalaxyPicker({ ref, session, galaxies, selected, onChange, child
   return (
     <details className="galaxies">
       <summary>
-        Galaxies <strong>{names.join(", ") || "none"}</strong>
+        Galaxies <strong>{names.join(", ") || t("galaxy.none")}</strong>
       </summary>
       {galaxies.map(({ id, name }) => (
         <label key={id} className="choice">
@@ -66,8 +67,8 @@ export function GalaxyPicker({ ref, session, galaxies, selected, onChange, child
       ))}
       <div className="add-field">
         <AddField
-          label="New galaxy"
-          action="Add the galaxy"
+          label={t("galaxy.new")}
+          action={t("galaxy.add")}
           onAdd={flush}
           errorId="picker-error"
           error={error}

@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { Visits } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import type { IsoDate } from "@/domain/goal";
+import { language } from "../language";
 
 export const useSky = (session: SkySession) => useSyncExternalStore(session.subscribe, session.getState);
 
@@ -16,7 +17,12 @@ const canRead = ({ storage, sky, galaxies }: SkyState) =>
 export function useEvening(session: SkySession, visits: Visits) {
   const state = useSky(session);
   const [evening, setEvening] = useState<Evening>(() => ({ n: 0, day: state.today, visits, isKnown: canRead(state) }));
-  if (evening.isKnown ? state.storage === "unreadable" : canRead(state))
+  const [told, setTold] = useState(language);
+  // Told again from the start: what was said is in the other language. The nights have already gone by.
+  if (told !== language()) {
+    setTold(language());
+    setEvening({ ...evening, n: evening.n + 1, visits: { ...evening.visits, isAgain: true } });
+  } else if (evening.isKnown ? state.storage === "unreadable" : canRead(state))
     setEvening({ ...evening, n: evening.n + 1, isKnown: !evening.isKnown });
   const begin = (day: IsoDate, since: Visits) => setEvening({ ...evening, n: evening.n + 1, day, visits: since });
   return [evening, begin] as const;

@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import type { SkyFormat } from "@/application/ports";
 import type { Galaxy } from "@/domain/galaxy";
 import type { Goal, GoalId } from "@/domain/goal";
+import { t } from "../language";
 import { shortDate, stateText } from "../wording";
 import type { Plan } from "./layout";
 import { withUndo, type PageProps } from "./pages";
 import { Ink, Mark, Path, Say, Word, Wrong } from "./sentence";
 import { Trouble } from "./Trouble";
-import { low, plural, statusLine, UNDO } from "./words";
+import { stars, statusLine, tell, UNDO } from "./words";
 
 type EveryStarProps = PageProps & {
   file: SkyFormat;
@@ -31,9 +32,9 @@ export function EveryStar({ plan, file, at, isHeld, onHold, onClose, ...page }: 
     const kids = sky.filter((g) => g.parentIds.includes(goal.id) && !trail.includes(g.id));
     const also = sky.filter((g) => goal.parentIds.includes(g.id) && g.id !== parentId);
     const words = [
-      goal.done && goal.doneOn ? `lit, ${shortDate(goal.doneOn)}` : goal.done ? "lit" : stateText(goal),
-      !goal.failed && statusLine(goal, today).replace(/^[A-Z]/, (first) => first.toLowerCase()),
-      also.length > 0 && `also serves ${also.map((g) => g.title).join(", ")}`,
+      goal.done && goal.doneOn ? t("tonight.index.litOn", { day: shortDate(goal.doneOn) }) : goal.done ? t("tonight.index.lit") : stateText(goal),
+      !goal.failed && statusLine(goal, today).replace(/^\p{Lu}/u, (first) => first.toLowerCase()),
+      also.length > 0 && t("tonight.index.alsoServes", { titles: also.map((g) => g.title).join(", ") }),
     ]
       .filter(Boolean)
       .join(", ");
@@ -60,17 +61,17 @@ export function EveryStar({ plan, file, at, isHeld, onHold, onClose, ...page }: 
     <section className="tn-index" role="dialog" aria-modal="true" aria-labelledby="tn-index-title">
       <div className="tn-index-top">
         <h2 id="tn-index-title" className="tn-say">
-          Every star, {done} of {sky.length} lit
+          {t("tonight.index.title", { count: done, total: sky.length })}
         </h2>
         <Path to="back" onPress={onClose}>
-          Back to the sky
+          {t("tonight.visit.backToSky")}
         </Path>
       </div>
       <Trouble state={state} file={file} />
       <ul className="tn-index-list">{plan.stops.map(({ root }) => row(root, null, []))}</ul>
       <Galaxies {...page} />
       <button type="button" className="tn-do" onClick={() => onHold(!isHeld)}>
-        {isHeld ? "Let the lake move" : "Hold the lake still"}
+        {isHeld ? t("tonight.index.letMove") : t("tonight.index.holdStill")}
       </button>
     </section>
   );
@@ -93,7 +94,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
     const outcome = change(
       null,
       () => session.renameGalaxy(named.id, name),
-      () => [`“${named.name}” is now “${name.trim()}”. `, UNDO, "."],
+      () => tell("tonight.index.renamed", { from: named.name, to: name.trim(), undo: UNDO }),
     );
     if (outcome.ok) return true;
     focusOn(".tn-ink");
@@ -121,14 +122,14 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
     <div className="tn-galaxies" ref={box}>
       {galaxies.map((g) => {
         const count = sky.filter((goal) => goal.galaxyIds?.includes(g.id)).length;
-        const stars = `${low(count)} ${plural(count, "star")}`;
+        const words = { count, stars: stars(count) };
         return (
           <p className="tn-more" key={g.id}>
             {named?.id === g.id ? (
               <>
-                “
+                {t("quotes.open")}
                 <Ink
-                  name="Name of the galaxy"
+                  name={t("galaxy.name")}
                   value={g.name}
                   isWrong={wrong !== null}
                   onChange={(written) => {
@@ -139,7 +140,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
                     if (keep()) stop();
                   }}
                 />
-                ”
+                {t("quotes.close")}
               </>
             ) : (
               <Word
@@ -155,7 +156,7 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
                 {g.name}
               </Word>
             )}
-            {` is a galaxy of ${stars}. `}
+            {` ${t("tonight.index.galaxyOf", words)} `}
             <Word
               kind="deed"
               about={g.name}
@@ -167,18 +168,14 @@ function Galaxies({ session, state: { sky, galaxies }, hands, change, draftRef, 
                   change(
                     null,
                     () => session.removeGalaxy(g.id),
-                    () => [
-                      `“${gone}” is gone. ${count === 0 ? "" : count === 1 ? "Its star stays. " : `Its ${stars} stay. `}`,
-                      UNDO,
-                      ".",
-                    ],
+                    () => tell("tonight.index.gone", { ...words, name: gone, undo: UNDO }),
                   ).ok
                 )
                   focusOn("[data-answer]");
               }}
             >
               <Mark of="cross" />
-              Let it go
+              {t("tonight.index.letGo")}
             </Word>
             .
           </p>

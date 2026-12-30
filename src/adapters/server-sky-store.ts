@@ -112,9 +112,9 @@ export async function createServerSkyStore({ request, storage, isVisible, events
       if (isOffline) return { kind: "offline", stored: confirmed?.stored ?? undefined };
       return confirmed?.stored ? { kind: "loaded", ...confirmed.stored, opened } : { kind: "unreadable" };
     },
-    save(sky, galaxies, view, journal) {
+    save(sky, galaxies, view, journal, language) {
       keepView(view);
-      waiting = { sky, galaxies, view, journal };
+      waiting = { sky, galaxies, view, journal, language };
       void run({ reads: false });
       return true; // dropped later if the server does not confirm it
     },

@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 import { isDay } from "@/domain/goal";
+import { t } from "../language";
 
 /** A day is only kept once it is whole: while its year is typed, it is one of the first century. */
 export const isWholeDay = (field: HTMLInputElement | null, day: string) =>
@@ -48,7 +49,7 @@ export function DayLine({ field, value, name, max, none, isWrong, onChange, onKe
         onChange={(e) => onChange(e.target.value)}
       />
       <button type="submit" className="tn-do">
-        Keep this day
+        {t("tonight.page.keepDay")}
       </button>
       <button type="button" className="tn-do" onClick={onNone}>
         {none}
