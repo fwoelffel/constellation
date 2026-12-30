@@ -323,7 +323,7 @@ body {
 }
 .tonight .tn-link[data-state="done"] {
   stroke: #f3e4b8;
-  opacity: 0.72;
+  opacity: 0.55;
 }
 .tonight .tn-link[data-state="failed"] {
   stroke: var(--tn-dots);
@@ -549,9 +549,21 @@ body {
 .tonight .tn-turn.tn-beyond {
   position: absolute;
   font-size: 17px;
+  isolation: isolate;
   text-shadow:
-    0 0 3px var(--tn-panel),
-    0 0 8px var(--tn-panel);
+    0 0 3px var(--tn-deep),
+    0 0 8px var(--tn-deep);
+}
+/* A shade under the words and their arrow, dark enough for them to be read on the ice. */
+.tonight .tn-beyond::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px -30px;
+  background: var(--tn-deep);
+  opacity: 0.55;
+  border-radius: 50%;
+  filter: blur(12px);
 }
 .tonight .tn-beyond[data-side="left"] {
   left: 34px;
