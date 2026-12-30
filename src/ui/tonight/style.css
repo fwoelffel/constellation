@@ -759,6 +759,16 @@ body {
   opacity: 0;
   animation: tn-spark 4.4s calc(var(--tn-turn) * -0.73s) ease-out infinite;
 }
+/* The string turns around the hand that holds it, and the kite around the end of the string. */
+.tonight .tn-kite {
+  animation: tn-kite 17s ease-in-out infinite alternate;
+}
+.tonight .tn-dip {
+  animation: tn-dip 5.3s ease-in-out infinite alternate;
+}
+.tonight .tn-tail {
+  animation: tn-tail 2.9s ease-in-out infinite alternate;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2247,6 +2257,30 @@ body {
   to {
     opacity: 0;
     transform: translate(var(--tn-far), -20px);
+  }
+}
+@keyframes tn-kite {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes tn-dip {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+@keyframes tn-tail {
+  from {
+    transform: skewX(-16deg);
+  }
+  to {
+    transform: skewX(16deg);
   }
 }
 @keyframes tn-snow {
