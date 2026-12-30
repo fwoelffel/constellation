@@ -1054,18 +1054,19 @@ for (const [day, name, there, isFrozen] of [
     expect(box.x).toBeGreaterThan(0);
     expect(box.x + box.width).toBeLessThan(view.width);
 
-    await page.clock.setFixedTime(new Date(`${day < "2027-10" ? "2027-10" : "2027-07"}-18T20:00:00+02:00`));
+    await page.clock.setFixedTime(new Date(`${day < "2027-10" ? "2027-10-18" : "2027-07-19"}T20:00:00+02:00`));
     await page.reload();
     await button(page, "Look around on my own").click();
     await expect(inValley(page, there)).toHaveCount(0);
     await expect(inValley(page, "[data-frozen]")).toHaveCount(0);
   });
 
-for (const [name, day, there, moves, gone] of [
+// `gone`: evenings without them, by the draw, then by the season alone.
+for (const [name, day, there, moves, ...gone] of [
   ["swallows", "2027-04-02", ".tn-wild .tn-deep", "tn-deep", "2027-04-01"],
-  ["geese", "2027-10-02", ".tn-flock", "tn-flock", "2027-10-01"],
+  ["geese", "2027-10-02", ".tn-flock", "tn-flock", "2027-10-01", "2027-07-04"],
   ["fireflies", "2027-07-03", ".tn-firefly", "tn-firefly", "2027-10-01"],
-  ["mist", "2027-10-01", ".tn-wild ellipse.tn-across", "tn-across", "2027-10-03"],
+  ["mist", "2027-10-01", ".tn-wild ellipse.tn-across", "tn-across", "2027-10-03", "2027-07-01"],
   ["the heron of lit reeds", "2027-10-11", ".tn-flies", "tn-flies", "2027-10-01"],
 ] as const)
   test(`${name} on some evenings, which hold still when asked and leave with “Reduce motion” nothing moving`, async ({ page }) => {
@@ -1080,11 +1081,13 @@ for (const [name, day, there, moves, gone] of [
     await expect.poll(() => life(page, "paused", [moves])).toEqual([]);
     await expect(inValley(page, there)).not.toHaveCount(0);
 
-    await page.clock.setFixedTime(new Date(`${gone}T20:00:00+02:00`));
-    await page.reload();
-    await button(page, "Look around on my own").click();
-    await expect(inValley(page, ".tn-people")).not.toHaveCount(0);
-    await expect(inValley(page, there)).toHaveCount(0);
+    for (const evening of gone) {
+      await page.clock.setFixedTime(new Date(`${evening}T20:00:00+02:00`));
+      await page.reload();
+      await button(page, "Look around on my own").click();
+      await expect(inValley(page, ".tn-people")).not.toHaveCount(0);
+      await expect(inValley(page, there)).toHaveCount(0);
+    }
   });
 
 for (const [name, day, bird, end] of [["geese", "2027-10-02", "tn-flock", 0.999], ["the heron", "2027-10-11", "tn-flies", 0.719]] as const)
@@ -1102,6 +1105,23 @@ for (const [name, day, bird, end] of [["geese", "2027-10-02", "tn-flock", 0.999]
     }, [bird, end] as const);
     expect(Math.max(...seen)).toBeLessThan(0.1);
   });
+
+test("the lake is frozen from 11 December to 18 February", async ({ page }) => {
+  await seeValley(page, "2027-12-10");
+  for (const [day, count] of [["2027-12-10", 0], ["2027-12-11", 1], ["2027-02-18", 1], ["2027-02-19", 0]] as const) {
+    await page.clock.setFixedTime(new Date(`${day}T20:00:00+01:00`));
+    await page.reload();
+    await button(page, "Look around on my own").click();
+    await expect(inValley(page, ".tn-people")).toHaveCount(1);
+    await expect(inValley(page, "[data-frozen]"), day).toHaveCount(count);
+  }
+});
+
+test("the heron does not fly while its reeds are in the dark", async ({ page }) => {
+  await seeValley(page, "2027-10-11", goal("m25", "Watch birds", 500, 450, { parentIds: ["m1"] }));
+  await expect(inValley(page, ".tn-find")).toHaveCount(3);
+  await expect(inValley(page, ".tn-flies")).toHaveCount(0);
+});
 
 test("a cat sits on the bench once in a while", async ({ page }) => {
   await seeValley(page, "2027-10-01");
