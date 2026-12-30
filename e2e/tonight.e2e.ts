@@ -1084,6 +1084,17 @@ for (const [name, day, there, moves, gone] of [
     await expect(inValley(page, there)).toHaveCount(0);
   });
 
+test("a cat sits on the bench once in a while", async ({ page }) => {
+  await seeValley(page, "2027-10-01");
+  await expect(page.locator(".tn-hills .tn-look")).toHaveCount(1);
+  await expect.poll(() => life(page, "running", ["tn-look"])).toEqual(["tn-look"]);
+  await page.clock.setFixedTime(new Date("2027-10-03T20:00:00+02:00"));
+  await page.reload();
+  await button(page, "Look around on my own").click();
+  await expect(page.locator(".tn-hills")).toHaveCount(1);
+  await expect(page.locator(".tn-look")).toHaveCount(0);
+});
+
 test("a snowman is made once, then stays with those who made it", async ({ page }) => {
   await seeValley(page, "2027-01-21");
   await expect.poll(() => life(page, "running", ["tn-roll", "tn-put"])).toEqual(["tn-put", "tn-roll"]);

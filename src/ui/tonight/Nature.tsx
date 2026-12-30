@@ -111,3 +111,15 @@ export const FlyingHeron = ({ tone, to }: { tone: Tone; to: Flight }) => {
     </>
   );
 };
+
+/** A cat who looks at the lake with you, seen from behind, and turns its head once in a while. */
+export const Cat = ({ ink, rim }: { ink: string; rim: string }) => (
+  <>
+    <g transform="translate(-5 -1)">
+      <path className="tn-wag" d="M0 0C-8 3-4 13-9 18" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+    </g>
+    <path d="M-7 0C-9-10-3-14 1-17L6-13C6-7 5-3 6 0z" fill={ink} />
+    <path d="M-7.3-2C-9-10-3-14-1.6-17" fill="none" stroke={rim} strokeWidth=".8" strokeLinecap="round" />
+    <path className="tn-look" d="M-2-18a5 4.3 0 1 0 10 0a5 4.3 0 1 0-10 0M-1.6-19L-1.4-25.5 2.6-22zM7.6-19L7.4-25.5 3.4-22z" fill={ink} />
+  </>
+);
