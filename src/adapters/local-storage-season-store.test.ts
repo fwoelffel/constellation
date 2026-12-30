@@ -13,16 +13,16 @@ function fakeStorage() {
 describe("local storage season store", () => {
   it("remembers the season chosen, until it follows the date again", () => {
     const storage = fakeStorage();
-    const store = createLocalStorageSeasonStore(() => storage);
+    const store = createLocalStorageSeasonStore("constellation:season", () => storage);
     expect(store.load()).toBe(null);
     store.save("winter");
-    expect(createLocalStorageSeasonStore(() => storage).load()).toBe("winter");
+    expect(createLocalStorageSeasonStore("constellation:season", () => storage).load()).toBe("winter");
     store.save(null);
-    expect(createLocalStorageSeasonStore(() => storage).load()).toBe(null);
+    expect(createLocalStorageSeasonStore("constellation:season", () => storage).load()).toBe(null);
   });
 
   it("survives a blocked storage", () => {
-    const store = createLocalStorageSeasonStore(() => {
+    const store = createLocalStorageSeasonStore("constellation:season", () => {
       throw new DOMException("blocked", "SecurityError");
     });
     expect(() => store.save("winter")).not.toThrow();

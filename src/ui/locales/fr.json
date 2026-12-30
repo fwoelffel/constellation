@@ -619,6 +619,14 @@
       "summer": "Été",
       "autumn": "Automne"
     },
+    "accent": {
+      "name": "Couleur",
+      "automatic": "Comme la saison",
+      "winter": "Givre",
+      "spring": "Prairie",
+      "summer": "Forêt",
+      "autumn": "Sable"
+    },
     "found": {
       "house": "une maison à la fenêtre éclairée",
       "mill": "un moulin à la porte éclairée",

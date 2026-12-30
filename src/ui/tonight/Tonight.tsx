@@ -16,6 +16,7 @@ type Props = {
   visitStore: VisitStore;
   pauseStore: FlagStore;
   seasonStore: SeasonStore;
+  accentStore: SeasonStore;
   listStore: FlagStore; // every star, beside the sky
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
@@ -24,13 +25,19 @@ type Props = {
   onLanguage(): void; // the other one
 };
 
-export function Tonight({ session, visits, visitStore, seasonStore, listStore, ...given }: Props) {
-  const { sky, notice, today } = useSky(session);
-  const [chosen, setChosen] = useState(() => SEASONS.find((season) => season === seasonStore.load()) ?? null);
+function useSeason(store: SeasonStore) {
+  const [chosen, setChosen] = useState(() => SEASONS.find((season) => season === store.load()) ?? null);
   const choose = (season: Season | null) => {
     setChosen(season);
-    seasonStore.save(season);
+    store.save(season);
   };
+  return [chosen, choose] as const;
+}
+
+export function Tonight({ session, visits, visitStore, seasonStore, accentStore, listStore, ...given }: Props) {
+  const { sky, notice, today } = useSky(session);
+  const [chosen, choose] = useSeason(seasonStore);
+  const [accent, chooseAccent] = useSeason(accentStore);
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.
@@ -85,6 +92,8 @@ export function Tonight({ session, visits, visitStore, seasonStore, listStore, .
           evening={evening}
           chosen={chosen}
           onSeason={choose}
+          accent={accent}
+          onAccent={chooseAccent}
           plans={plans}
           sheet={sheet}
           onList={

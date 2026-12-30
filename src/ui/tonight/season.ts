@@ -82,3 +82,18 @@ export const paint = (time: Time, part: Part, color: string) => {
   const [goes, comes, far] = between(time);
   return mix(paintIn(goes, part, color), paintIn(comes, part, color), far);
 };
+
+/** The greens of the interface, as they are in summer: what is not the light of a star follows the season, like the valley. */
+const GREENS = {
+  "--tn-deep": "#031a1c",
+  "--tn-panel": "#06292a",
+  "--tn-well": "#0b3532", // fields, and stars to light
+  "--tn-line": "#7ba491",
+  "--tn-dots": "#a5c3b3",
+  "--tn-rim": "#c3d8c8",
+  "--tn-quiet": "#a9bfae",
+  "--tn-soft": "#c3d2be",
+  "--tn-act": "#dbe4d0",
+};
+export const greensIn = (time: Time) =>
+  Object.fromEntries(Object.entries(GREENS).map(([name, green]) => [name, paint(time, "things", green)])) as typeof GREENS;

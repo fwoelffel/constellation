@@ -12,7 +12,7 @@ import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
-import { between, nameOf, paint, timeIn, wholeOf, type Season } from "./season";
+import { between, greensIn, nameOf, paint, SEASONS, timeIn, wholeOf, type Season } from "./season";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
@@ -58,6 +58,9 @@ type VisitProps = WritingProps & {
   /** The season chosen; null: the one of the day that is shown. */
   chosen: Season | null;
   onSeason(season: Season | null): void;
+  /** The season whose colours the interface takes; null: the one of the valley. */
+  accent: Season | null;
+  onAccent(accent: Season | null): void;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
   onList: ((isOpen: boolean) => void) | false; // false: no room beside the sky, the page covers it
@@ -75,6 +78,8 @@ export function Visit({
   evening,
   chosen,
   onSeason,
+  accent,
+  onAccent,
   plans: { near, whole },
   sheet,
   onList,
@@ -775,6 +780,7 @@ export function Visit({
       data-page={page ?? undefined}
       style={
         {
+          ...greensIn(accent ? SEASONS.indexOf(accent) : time),
           "--tn-horizon": `${near.horizon}px`,
           "--tn-sheet": `${sheet}px`,
           "--tn-voice": `${voiceTop(size, isLow)}px`,
@@ -1131,6 +1137,8 @@ export function Visit({
             <Menu
               chosen={chosen}
               onSeason={onSeason}
+              accent={accent}
+              onAccent={onAccent}
               file={file}
               leave={leave}
               onPick={!isShared && state.storage !== "offline" && pick}

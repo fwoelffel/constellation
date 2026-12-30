@@ -619,6 +619,14 @@
       "summer": "Summer",
       "autumn": "Autumn"
     },
+    "accent": {
+      "name": "Colour",
+      "automatic": "Like the season",
+      "winter": "Frost",
+      "spring": "Meadow",
+      "summer": "Forest",
+      "autumn": "Sand"
+    },
     "found": {
       "house": "a house with a lamp at its window",
       "mill": "a windmill with a lamp at its door",

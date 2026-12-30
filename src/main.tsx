@@ -45,7 +45,8 @@ const visitStore: VisitStore = address
 const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
 const listStore = createLocalStorageFlagStore("constellation:list", () => window.localStorage);
 const languageStore = createLocalStorageLanguageStore(() => window.localStorage, navigator.languages);
-const seasonStore = createLocalStorageSeasonStore(() => window.localStorage);
+const seasonStore = createLocalStorageSeasonStore("constellation:season", () => window.localStorage);
+const accentStore = createLocalStorageSeasonStore("constellation:accent", () => window.localStorage);
 const file = { format: formatSky, parse: parseSky };
 
 const loadNext = () => import("@/ui/tonight/Tonight");
@@ -81,6 +82,7 @@ async function show(isNext: boolean, isSwitched: boolean) {
             visits={visits}
             visitStore={visitStore}
             seasonStore={seasonStore}
+            accentStore={accentStore}
             listStore={listStore}
           />
         ) : (

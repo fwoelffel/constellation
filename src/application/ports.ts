@@ -34,7 +34,7 @@ export interface LanguageStore {
   save(language: Language): void;
 }
 
-/** The season chosen for the valley; null: the one of the date. */
+/** The season chosen for the valley, or for the colours of the interface; null: the one of the date. */
 export interface SeasonStore {
   load(): string | null; // as it was kept, which may be anything
   save(season: string | null): void;
