@@ -301,7 +301,7 @@ One idea: the light climbs. A checked star flares up and sends a pulse along its
 - **Trip of a pulse:** 620ms (`--travel`), `cubic-bezier(0.4, 0, 0.6, 1)` (`--run`).
 
 ### Named Rules
-**The Rest Rule.** What moves without being asked to only animates `transform` and `opacity`, in loops of at least 17s for the turn of a satellite and one minute for the dots. The pause button stops it, `prefers-reduced-motion` removes it.
+**The Rest Rule.** What moves without being asked to only animates `transform` and `opacity`, in loops of at least 17s for the turn of a satellite and one minute for the dots. It only moves in view: hidden, an animation costs as much. The pause button stops it, `prefers-reduced-motion` removes it.
 
 ## Do's and Don'ts
 

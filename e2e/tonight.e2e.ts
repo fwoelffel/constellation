@@ -934,3 +934,26 @@ test("a line that is refused stays written, and Escape gives it up", async ({ pa
   await expect(ink(page, "New star")).toHaveValue("");
   await expect(index(page)).toBeVisible();
 });
+
+test("only the reflections in view ripple, and none while the sky turns", async ({ page }) => {
+  const lit = { done: true, doneOn: "2026-12-20", markedOn: "2026-12-20" };
+  const lights = ["Piano", "Garden", "Marathon", "Japan"].map((title, i) => goal(`l${i}`, title, 200 + i * 400, 300, lit));
+  // A constellation of its own for each, or lone stars would share their view.
+  const helpers = lights.map(({ id }, i) => goal(`h${i}`, `Help ${i}`, 250 + i * 400, 400, { ...lit, parentIds: [id] }));
+  /** The ripples that run, and how many of them nobody sees. */
+  const ripples = () => {
+    const running = document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "tn-ripple" && a.playState === "running");
+    const unseen = running.filter((a) => {
+      const { left, right } = (a.effect as KeyframeEffect).target!.getBoundingClientRect();
+      return right < -50 || left > innerWidth + 50;
+    });
+    return { some: running.length > 0, unseen: unseen.length };
+  };
+  await openTonight(page, [...lights, ...helpers], "2027-01-09");
+  await button(page, "Look around on my own").click();
+  await expect.poll(() => page.evaluate(ripples)).toEqual({ some: true, unseen: 0 });
+
+  await page.keyboard.press("ArrowRight");
+  expect((await page.evaluate(ripples)).some).toBe(false);
+  await expect.poll(() => page.evaluate(ripples)).toEqual({ some: true, unseen: 0 });
+});

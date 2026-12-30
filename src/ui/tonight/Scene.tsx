@@ -212,6 +212,26 @@ function useTurn(
 /** Where the land is centred: taken on its way, it goes on from there. */
 const landAt = (cam: number, grip: Grip | null) => (grip ? grip.land + cam - grip.from : cam);
 
+const REFLECTION = 50; // px from its star, at most
+/** Only the reflections in view ripple, once the sky rests: hundreds of them at once make a slow device stutter, even out of sight. */
+function useRipples(scene: RefObject<HTMLDivElement | null>, plan: Plan, land: number, isShown: boolean, isHeld: boolean, time: Time) {
+  useLayoutEffect(() => {
+    const mirrors = [...(scene.current?.querySelectorAll<SVGGElement>(".tn-mirror") ?? [])];
+    const isSeen = (mirror: SVGGElement) =>
+      isShown && Math.abs(Number(mirror.dataset["x"]) - land) < plan.size.w / 2 + REFLECTION;
+    // Those that leave keep their shape until they are gone, and those that come already have theirs.
+    for (const mirror of mirrors) if (mirror.dataset["ripple"] !== undefined || isSeen(mirror)) mirror.dataset["ripple"] = "paused";
+    if (isHeld) return;
+    const rest = setTimeout(() => {
+      for (const mirror of mirrors) {
+        if (isSeen(mirror)) mirror.dataset["ripple"] = "running";
+        else delete mirror.dataset["ripple"];
+      }
+    }, TURN.duration);
+    return () => clearTimeout(rest);
+  }, [scene, plan, land, isShown, isHeld, time]); // a new time draws them again
+}
+
 /** The four branches of a lit star, the ones on the sides a little shorter. */
 const raysOf = (long: number, thin: number) =>
   `M0 ${-long}Q${thin} ${-thin} ${long * 0.8} 0Q${thin} ${thin} 0 ${long}Q${-thin} ${thin} ${-long * 0.8} 0Q${-thin} ${-thin} 0 ${-long}z`;
@@ -557,6 +577,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
     }
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
   }, [isDrawn, isShown, half, cam, given, grip, shown.time]); // the layers of a new time have no place yet
+  useRipples(scene, plan, landAt(cam, grip), isShown && isDrawn, grip !== null, shown.time);
   const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
 
