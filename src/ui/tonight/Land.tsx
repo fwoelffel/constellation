@@ -7,7 +7,7 @@ import { t } from "../language";
 import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
-import { Bathers, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
+import { Bathers, Jumper, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { isStill, Turning } from "./Scene";
 import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -305,6 +305,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     const home = lit.find(({ kind }) => hasWindow(kind))?.key;
     let scene: ReactNode = null;
     let walk = null as Walk | null;
+    let jetty: Thing | undefined;
     const who = companyOf(today, root.id, (one) => {
       if (one === "passer") return home !== undefined;
       if (one === "picnic") {
@@ -314,6 +315,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         const isWarm = shareOf(time, "summer") > 0.5;
         const rink = isWarm && (one === "bathers" ? rinkOf(byJetty, 110) : rinkOf(among(lit, ["boat", "jetty"]), 210));
         if (rink) scene = one === "bathers" ? <Bathers rink={rink} /> : <Rower rink={rink} glow={`url(#${id}-lamp)`} />;
+      } else if (one === "jumper") {
+        jetty = shareOf(time, "summer") > 0.5 ? among(lit, ["jetty"]).find((thing) => isSeen(thing.x - 65 * thing.k, stop)) : undefined;
+        if (jetty) scene = <Jumper jetty={jetty} />;
       } else if (one === "walkers") {
         walk = shareOf(time, "autumn") > 0.5 ? walkOf(among(lit, ["oak", "bridge", "gate"])) : null;
         if (walk) scene = <Walkers walk={walk} glow={`url(#${id}-lamp)`} />;
@@ -325,11 +329,12 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       }
       return scene !== null;
     });
-    return { key: root.id, scene, walk, home: who === "passer" ? home : undefined };
+    return { key: root.id, scene, walk, jetty, home: who === "passer" ? home : undefined };
   });
-  /** Those who walk go in front of what is further than them. The others only come where nothing is behind them. */
-  const isPassed = ({ x, y, stop }: Thing) => {
-    const walk = company[stop]!.walk;
+  /** Those who walk go in front of what is further than them, and who jumps in front of the jetty. The others only come where nothing is behind them. */
+  const isPassed = ({ key, x, y, stop }: Thing) => {
+    const { walk, jetty } = company[stop]!;
+    if (jetty) return jetty.key === key;
     return !!walk && y < walk.y + (x - walk.x) * Math.tan((walk.tilt * Math.PI) / 180);
   };
   const shareLit = (count: number) => count / Math.max(1, sky.length);
