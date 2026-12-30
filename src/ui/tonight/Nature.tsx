@@ -63,3 +63,11 @@ export const Fireflies = ({ at, glow }: { at: readonly { x: number; y: number; k
       </g>
     );
   });
+
+/** Banks of mist that drift over the water. */
+export const Mist = ({ at, k, fill }: { at: readonly { x: number; y: number }[]; k: number; fill: string }) =>
+  at.map(({ x, y }, i) => (
+    <g key={i} transform={`translate(${n(x)} ${n(y)})`} style={vary({ "--tn-lasts": `${Math.round(110 + 90 * chance(i + 2))}s`, "--tn-since": `${-i * 23}s` })}>
+      <ellipse className="tn-across" rx={n((190 + 90 * chance(i)) * k)} ry={n((15 + 8 * chance(i + 6)) * k)} fill={fill} style={vary({ "--tn-far": `${n((50 + 70 * chance(i + 8)) * k)}px` })} />
+    </g>
+  ));

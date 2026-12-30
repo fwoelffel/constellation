@@ -1062,6 +1062,7 @@ for (const [name, day, there, moves, gone] of [
   ["swallows", "2027-04-02", ".tn-wild .tn-deep", "tn-deep", "2027-04-01"],
   ["geese", "2027-10-02", ".tn-flock", "tn-flock", "2027-10-01"],
   ["fireflies", "2027-07-03", ".tn-firefly", "tn-firefly", "2027-10-01"],
+  ["mist", "2027-10-01", ".tn-wild ellipse.tn-across", "tn-across", "2027-10-03"],
 ] as const)
   test(`${name} on some evenings, which hold still when asked and leave with “Reduce motion” nothing moving`, async ({ page }) => {
     await seeValley(page, day);
