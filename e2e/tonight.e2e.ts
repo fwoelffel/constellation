@@ -1041,8 +1041,9 @@ for (const [day, name, there, isFrozen] of [
   test(`one scene an evening: ${name} in its season, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const lit = { done: true, doneOn: "2026-12-20", parentIds: ["m1"] };
-    const tree = name === "walkers" ? "m27" : "m29"; // an oak, an orchard
-    await seeValley(page, day, goal(tree, "Plant trees", 700, 450, lit), goal("m10", "Learn to swim", 500, 450, lit)); // and a jetty
+    // An oak on the way of the walkers, an orchard and a jetty for the others.
+    const more = name === "walkers" ? [goal("m27", "Plant trees", 700, 450, lit)] : [goal("m29", "Plant trees", 700, 450, lit), goal("m10", "Learn to swim", 500, 450, lit)];
+    await seeValley(page, day, ...more);
     await expect(inValley(page, there)).not.toHaveCount(0);
     for (const other of SCENES.filter((one) => one !== there)) await expect(inValley(page, other)).toHaveCount(0);
     await expect(inValley(page, "[data-frozen]")).toHaveCount(isFrozen ? 1 : 0);
@@ -1114,6 +1115,29 @@ test("a snowman is made once, then stays with those who made it", async ({ page 
   await button(page, "Look around").click();
   await expect(inValley(page, ".tn-roll")).toHaveCount(1);
   await isMade();
+});
+
+test("only what is in view moves in the valley, and the ice keeps no reflection moving", async ({ page }) => {
+  const lit = { done: true, doneOn: "2026-12-20" };
+  // Three more homes, each under a constellation of its own.
+  const homes = [1, 2, 3].flatMap((i) => [goal(`m1${i}`, `Home ${i}`, 900 + i * 600, 300, lit), goal(`h${i}`, `Help ${i}`, 950 + i * 600, 450, { ...lit, parentIds: [`m1${i}`] })]);
+  /** What runs in the valley, and what of it nobody sees. */
+  const moving = () => {
+    const running = document.getAnimations().filter((one) => one.playState === "running" && (one as CSSAnimation).animationName !== "tn-back");
+    const places = running.map((one) => (one.effect as KeyframeEffect).target!.closest<SVGGElement>("[data-x]")).filter((one) => one !== null);
+    return {
+      some: places.length > 0,
+      unseen: places.filter((one) => one.dataset["moves"] === undefined).length,
+      ripples: running.some((one) => (one as CSSAnimation).animationName === "tn-ripple"),
+    };
+  };
+  for (const [day, ripples] of [["2027-01-18", false], ["2027-10-02", true]] as const) {
+    await seeValley(page, day, ...homes);
+    await expect(inValley(page, "[data-x]:not([data-moves])")).not.toHaveCount(0);
+    await expect.poll(() => page.evaluate(moving)).toEqual({ some: true, unseen: 0, ripples });
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => page.evaluate(moving)).toEqual({ some: true, unseen: 0, ripples });
+  }
 });
 
 test("what comes to the valley while you are there is in its place at once", async ({ page }) => {

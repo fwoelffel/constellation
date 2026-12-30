@@ -212,24 +212,24 @@ function useTurn(
 /** Where the land is centred: taken on its way, it goes on from there. */
 const landAt = (cam: number, grip: Grip | null) => (grip ? grip.land + cam - grip.from : cam);
 
-const REFLECTION = 50; // px from its star, at most
-/** Only the reflections in view ripple, once the sky rests: hundreds of them at once make a slow device stutter, even out of sight. */
-function useRipples(scene: RefObject<HTMLDivElement | null>, plan: Plan, land: number, isShown: boolean, isHeld: boolean, time: Time) {
+/** Only what is in view moves: hundreds of animations at once make a slow device stutter, even out of sight. The reflections also wait for the sky to rest. */
+function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, time }: Pick<SceneProps, "plan" | "sky" | "today" | "time">, land: number, isShown: boolean, isHeld: boolean) {
   useLayoutEffect(() => {
-    const mirrors = [...(scene.current?.querySelectorAll<SVGGElement>(".tn-mirror") ?? [])];
-    const isSeen = (mirror: SVGGElement) =>
-      isShown && Math.abs(Number(mirror.dataset["x"]) - land) < plan.size.w / 2 + REFLECTION;
+    const all = [...(scene.current?.querySelectorAll<SVGGElement>("[data-x]") ?? [])];
+    /** `data-reach`: how far it goes from its middle, in px. */
+    const isSeen = ({ dataset }: SVGGElement) =>
+      isShown && Math.abs(Number(dataset["x"]) - land) < plan.size.w / 2 + Number(dataset["reach"]);
     // Those that leave keep their shape until they are gone, and those that come already have theirs.
-    for (const mirror of mirrors) if (mirror.dataset["ripple"] !== undefined || isSeen(mirror)) mirror.dataset["ripple"] = "paused";
+    for (const one of all) if (one.dataset["moves"] !== undefined || isSeen(one)) one.dataset["moves"] = "turning";
     if (isHeld) return;
     const rest = setTimeout(() => {
-      for (const mirror of mirrors) {
-        if (isSeen(mirror)) mirror.dataset["ripple"] = "running";
-        else delete mirror.dataset["ripple"];
+      for (const one of all) {
+        if (isSeen(one)) one.dataset["moves"] = "resting";
+        else delete one.dataset["moves"];
       }
     }, TURN.duration);
     return () => clearTimeout(rest);
-  }, [scene, plan, land, isShown, isHeld, time]); // a new time draws them again
+  }, [scene, plan, land, isShown, isHeld, sky, today, time]); // each of them can draw some again
 }
 
 /** The four branches of a lit star, the ones on the sides a little shorter. */
@@ -578,7 +578,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
     }
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
   }, [isDrawn, isShown, half, cam, given, grip, shown.time, shown.sky, shown.today]); // the layers they bring have no place yet
-  useRipples(scene, plan, landAt(cam, grip), isShown && isDrawn, grip !== null, shown.time);
+  useMoves(scene, shown, landAt(cam, grip), isShown && isDrawn, grip !== null);
   const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
 

@@ -595,7 +595,7 @@ body {
   transform-origin: center;
   transition: opacity 0.8s;
 }
-.tonight .tn-mirror[data-ripple]:where([data-lit]) ellipse {
+.tonight .tn-mirror[data-moves]:where([data-lit]) ellipse {
   animation: tn-ripple 5.6s calc(var(--tn-turn) * -0.7s) ease-in-out infinite alternate;
 }
 .tonight [data-frozen] .tn-mirror ellipse {
@@ -606,8 +606,8 @@ body {
   opacity: calc(0.96 - var(--tn-turn) * 0.09);
   transition: opacity 0.9s calc(var(--tn-delay) + var(--tn-turn) * 130ms);
 }
-.tonight [data-held] .tn-mirror[data-ripple] ellipse,
-.tonight .tn-mirror[data-ripple="paused"] ellipse {
+.tonight [data-held] .tn-mirror[data-moves] ellipse,
+.tonight .tn-mirror[data-moves="turning"] ellipse {
   animation-play-state: paused;
 }
 
@@ -816,11 +816,11 @@ body {
   animation-duration: 20s, 18s;
 }
 .tonight .tn-alive:not([data-lit]) *,
-.tonight [data-off] :is(.tn-alive, .tn-wild) * {
+.tonight :is(.tn-alive, .tn-wild > g):not([data-moves]) * {
   animation: none;
 }
 /* Paused rather than stopped, or the snowman would be made again; and those who come still do. */
-.tonight [data-off] .tn-come * {
+.tonight .tn-come:not([data-moves]) * {
   animation-play-state: paused;
 }
 .tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-come *, .tn-wild *, .tn-stands, .tn-flies, .tn-flies *) {

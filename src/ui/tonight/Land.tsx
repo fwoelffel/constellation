@@ -8,7 +8,7 @@ import { companyOf, type Company } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
-import { Cat, Fireflies, Geese, Mist, Swallows } from "./Nature";
+import { Cat, Firefly, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
 import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -342,6 +342,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     }
     return null;
   };
+  /** What is drawn around here only moves in view. */
+  const moves = (x: number, reach: number) => ({ "data-x": n(x / VALLEY), "data-reach": n(reach) });
   type Scene = { box?: Box; host: string; drawing?: ReactNode; walk?: Walk };
   const glow = `url(#${id}-lamp)`;
   /** Who could be there with these stars. A place is only looked for when its turn comes. */
@@ -632,6 +634,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
               key={goal.id}
               className="tn-mirror"
               data-x={plan.xs.get(goal.id)}
+              data-reach={50}
               {...flags(goal)}
               style={{ ...delay(goal, isMain ? 500 : 0), transform: `translateX(${n(plan.xs.get(goal.id)!)}px)` }}
             >
@@ -816,15 +819,18 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             <stop stopColor={dye("#d5e2bd")} stopOpacity=".62" />
             <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
           </radialGradient>
-          {comesOn(today, "mist", 0.5) && (
-            <Mist
-              at={scatter(wide.valley / (170 * k), wide.valley).map((x, i) => ({ x, y: horizon + lake * (0.35 + 0.5 * chance(i * 5 + 1)) }))}
-              k={k}
-              fill={`url(#${id}-haze)`}
-            />
-          )}
+          {comesOn(today, "mist", 0.5) &&
+            scatter(wide.valley / (170 * k), wide.valley).map((x, i) => (
+              <g key={i} {...moves(x, 340 * k)}>
+                <Mist i={i} x={x} y={horizon + lake * (0.35 + 0.5 * chance(i * 5 + 1))} k={k} fill={`url(#${id}-haze)`} />
+              </g>
+            ))}
           {comesOn(today, "geese", 0.25) &&
-            views.map((x) => <Geese key={x} x={x * VALLEY} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={dye("#04201d")} />)}
+            views.map((x) => (
+              <g key={x} {...moves(x * VALLEY, W)}>
+                <Geese x={x * VALLEY} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={dye("#04201d")} />
+              </g>
+            ))}
         </svg>
       )}
       {things.some(isBehind) && (
@@ -835,9 +841,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       {/* People are apart from what is painted once, behind what stands nearer to you. */}
       <svg className="tn-layer tn-people" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
         {[...company.values()].map(
-          ({ key, drawing }) =>
-            drawing && (
-              <g key={key} className="tn-come">
+          ({ key, box, drawing }) =>
+            box && (
+              <g key={key} className="tn-come" {...moves((box.left + box.right) / 2, (box.right - box.left) / 2 + 100 * k)}>
                 {drawing}
               </g>
             ),
@@ -873,6 +879,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
               key={key}
               className="tn-alive"
               {...flags(goal)}
+              {...moves(x, flight ? Math.abs(flight.x) * s : 180 * s)}
               style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
             >
               <Life
@@ -892,7 +899,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       {shareOf(time, "spring") > 0.5 && comesOn(today, "swallows", 0.5) && (
         <svg className="tn-layer tn-wild" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
           {views.map((x) => (
-            <Swallows key={x} x={x * VALLEY - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={dye("#04201d")} />
+            <g key={x} {...moves(x * VALLEY, W * 0.4)}>
+              <Swallows x={x * VALLEY - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={dye("#04201d")} />
+            </g>
           ))}
         </svg>
       )}
@@ -902,13 +911,15 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             <stop stopColor="#cdf082" stopOpacity=".6" />
             <stop offset="1" stopColor="#cdf082" stopOpacity="0" />
           </radialGradient>
-          <Fireflies
-            at={scatter(Math.min(160, wide.valley / (17 * k)), wide.valley).map((x, i) => {
-              const y = fold(0.05 + 0.6 * chance(i * 5 + 3) ** 2, x);
-              return { x, y: y - 6 * sizeAt(y), k: sizeAt(y) };
-            })}
-            glow={`url(#${id}-firefly)`}
-          />
+          {scatter(Math.min(160, wide.valley / (17 * k)), wide.valley).map((x, i) => {
+            const y = fold(0.05 + 0.6 * chance(i * 5 + 3) ** 2, x);
+            const s = sizeAt(y);
+            return (
+              <g key={i} {...moves(x, 30 * s)}>
+                <Firefly i={i} x={x} y={y - 6 * s} k={s} glow={`url(#${id}-firefly)`} />
+              </g>
+            );
+          })}
         </svg>
       )}
     </>
