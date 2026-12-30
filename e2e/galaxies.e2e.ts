@@ -118,6 +118,24 @@ test("travels between galaxies, then leaves nothing behind", async ({ page }) =>
   await expect(star(page, "Report")).toBeInViewport();
 });
 
+test("arrives in a few seconds even when each frame takes half a second", async ({ page }) => {
+  const seconds = await picker(page).evaluate((select: HTMLSelectElement) => new Promise<number>((done) => {
+    const real = window.requestAnimationFrame.bind(window);
+    let clock = 0;
+    window.requestAnimationFrame = (callback) => real(() => callback(clock));
+    select.value = "g";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    const look = () => {
+      if (!document.querySelector(".voyage canvas")) return done(clock / 1000);
+      clock += 500;
+      requestAnimationFrame(look);
+    };
+    look();
+  }));
+  expect(seconds).toBeGreaterThan(1);
+  expect(seconds).toBeLessThan(8);
+});
+
 test("changes course from where the stars are", async ({ page }) => {
   await picker(page).selectOption("House");
   await page.waitForTimeout(700);

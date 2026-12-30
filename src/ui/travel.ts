@@ -279,11 +279,12 @@ export function travel(stage: HTMLElement, from: Chart, to: Chart): () => void {
     }
   }
 
-  // A slow frame slows the trip down instead of skipping a part of it.
+  // A slow frame slows the trip down instead of skipping a part of it, but never more than four times: some machines have only slow ones.
   let time = 0;
   let last: number | null = null;
   function frame(now: number) {
-    time += Math.min(now - (last ?? now), 50) * PACE;
+    const elapsed = now - (last ?? now);
+    time += Math.max(Math.min(elapsed, 50), elapsed / 4) * PACE;
     last = now;
     if (time >= TRIP_MS) {
       drawn.clear();
