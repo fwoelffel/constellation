@@ -359,6 +359,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, time, hasTu
             <g
               key={goal.id}
               className="tn-mirror"
+              data-x={plan.xs.get(goal.id)}
               {...flags(goal)}
               style={{ ...delay(goal, isMain ? 500 : 0), transform: `translateX(${n(plan.xs.get(goal.id)!)}px)` }}
             >

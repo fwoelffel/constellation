@@ -601,18 +601,17 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   transition: opacity 0.8s;
-  animation: tn-ripple 5.6s calc(var(--tn-turn) * -0.7s) ease-in-out infinite alternate;
 }
-.tonight .tn-mirror:not([data-lit]) ellipse {
-  animation: none;
+.tonight .tn-mirror[data-ripple]:where([data-lit]) ellipse {
+  animation: tn-ripple 5.6s calc(var(--tn-turn) * -0.7s) ease-in-out infinite alternate;
 }
 /* The reflection runs across the lake, towards you. */
 .tonight .tn-mirror[data-lit] ellipse {
   opacity: calc(0.96 - var(--tn-turn) * 0.09);
   transition: opacity 0.9s calc(var(--tn-delay) + var(--tn-turn) * 130ms);
 }
-.tonight [data-held] .tn-mirror ellipse,
-.tonight [data-off] .tn-mirror ellipse {
+.tonight [data-held] .tn-mirror[data-ripple] ellipse,
+.tonight .tn-mirror[data-ripple="paused"] ellipse {
   animation-play-state: paused;
 }
 
