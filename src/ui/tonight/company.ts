@@ -3,7 +3,7 @@ import type { IsoDate } from "@/domain/goal";
 import { chance, seedOf } from "../chance";
 
 /** How often each scene is drawn, next to the others. */
-const SCENES = { skaters: 3, sledge: 2, passer: 2 };
+const SCENES = { skaters: 3, sledge: 2, snowman: 2, picnic: 3, passer: 2 };
 export type Company = keyof typeof SCENES;
 
 /** Their order is drawn for the evening, whether they can come or not: a star that lights up elsewhere changes nobody. */

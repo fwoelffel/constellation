@@ -7,7 +7,7 @@ import { t } from "../language";
 import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
-import { Skaters, Sledge, type Rink, type Run } from "./People";
+import { Picnic, Skaters, Sledge, Snowman, type Patch, type Rink, type Run } from "./People";
 import { isStill, Turning } from "./Scene";
 import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -34,6 +34,8 @@ const FLECKS: readonly { season: Season; colors: readonly string[] }[] = [
   { season: "autumn", colors: FALLING.autumn },
 ];
 
+/** What people like to have a picnic by, the best first. */
+const PICNIC: readonly Kind[] = ["orchard", "flowers", "oak"];
 /** Where the bench and the telescope are, on a hill as wide as 1. */
 const SPOT = 0.655;
 /** How long the light of a star takes to spread on the ground, in ms. */
@@ -163,6 +165,39 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       };
     });
   });
+  // One path, from house to house and over the bridges.
+  const halts = things
+    .filter(({ kind }) => LAMPS[kind] || kind === "bridge")
+    .toSorted((a, b) => a.x - b.x)
+    .map(({ x, y, k: s, kind }) => ({ x: x + (kind === "bridge" ? 0 : -6 * s), y: y + (kind === "bridge" ? -2 : 7) * s }));
+  const road: Spot[] =
+    halts.length === 0
+      ? []
+      : [
+          { x: -80, y: fold(0.3, 0) },
+          ...halts.flatMap((halt, i) => {
+            const next = halts[i + 1];
+            if (!next) return [halt];
+            const x = (halt.x + next.x) / 2;
+            return [
+              halt,
+              {
+                x,
+                y: Math.max(
+                  shore(x) + 9 * k,
+                  (halt.y + next.y) / 2 + (i % 2 ? -1 : 1) * Math.min(26 * k, Math.abs(next.x - halt.x) * 0.08),
+                ),
+              },
+            ];
+          }),
+          { x: wide.valley + 80, y: fold(0.36, wide.valley) },
+        ];
+  const path = road.length > 0 ? ribbon(road, (y) => 7.5 * sizeAt(y)) : "";
+  const isOnRoad = ({ x, y }: Spot) => {
+    const i = road.findIndex((one) => one.x > x);
+    const [a, b] = [road[i - 1], road[i]];
+    return !!a && !!b && Math.abs(a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) - y) < 11 * sizeAt(y);
+  };
   // In full winter, the lake is frozen.
   const isFrozen = shareOf(time, "winter") === 1;
   /** Where this part of the valley is on the screen, once you face its constellation. */
@@ -186,10 +221,39 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       }
     return null;
   };
+  const nextTo = (hosts: readonly Thing[]) =>
+    things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 450 * k));
+  /** Whether somebody can be seen there: on the ground, above the hill, with nothing in the way nor in front. */
+  const isClear = (at: Spot, stop: number, around: readonly Thing[]) => {
+    const low = floor(at.x - homeOf(stop) * (VALLEY - 1), stop) - (isBehindBench(seenAt(at.x, stop)) ? 85 : 4);
+    return (
+      isSeen(at.x, stop) &&
+      at.y > shore(at.x) + 6 * k &&
+      at.y < low &&
+      around.every(
+        (one) =>
+          Math.abs(one.x - at.x) > 70 * one.k ||
+          (one.kind !== "bridge" && (at.y < one.y - 72 * one.k || at.y > one.y + 28 * one.k)), // a stream goes on under a bridge
+      )
+    );
+  };
+  /** Room for a few people near one of these, who need this much on the left and on the right. */
+  const patchOf = (hosts: readonly Thing[], left: number, right: number): Patch | null => {
+    const around = nextTo(hosts);
+    for (const host of hosts)
+      for (const down of [8, 20, 34, -6, -22, -38])
+        for (const off of [-90, 90, -120, 120, -155, 155, -40, 40, 0]) {
+          const [x, y] = [host.x + off * host.k, host.y + down * host.k];
+          const s = near(host, y);
+          const all = [-left, -left / 2, 0, right].map((dx) => ({ x: x + dx * s, y }));
+          if (all.every((at) => isClear(at, host.stop, around) && !isOnRoad(at))) return { x, y, k: s };
+        }
+    return null;
+  };
   /** A slope near a lit home or lit firs, the longest where nothing stands in the way nor in front. */
   const runOf = (lit: readonly Thing[]): Run | null => {
     const hosts = lit.filter(({ kind }) => LAMPS[kind] || kind === "firs");
-    const around = things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 450 * k));
+    const around = nextTo(hosts);
     for (const long of [150, 120, 90])
       for (const thing of hosts)
         for (const up of [0.3, 0.2, 0.4, 0.1])
@@ -199,18 +263,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
               const y = shore(x) + 14 * k + (thing.y - shore(x)) * up;
               const s = near(thing, y);
               const [from, to] = [{ x, y }, { x: x + side * long * s, y: y + 0.31 * long * s }];
-              const isClear = Array.from({ length: 13 }, (_, i) => i / 12).every((t) => {
-                const at = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-                const seen = seenAt(at.x, thing.stop);
-                const low = floor(at.x - homeOf(thing.stop) * (VALLEY - 1), thing.stop) - (isBehindBench(seen) ? 85 : 4);
-                return (
-                  isSeen(at.x, thing.stop) &&
-                  at.y > shore(at.x) + 6 * k &&
-                  at.y < low &&
-                  around.every((one) => Math.abs(one.x - at.x) > 70 * one.k || at.y < one.y - 72 * one.k || at.y > one.y + 28 * one.k)
-                );
-              });
-              if (isClear) return { from, to, k: s };
+              const way = Array.from({ length: 13 }, (_, i) => i / 12);
+              if (way.every((t) => isClear({ x: x + (to.x - x) * t, y: y + (to.y - y) * t }, thing.stop, around))) return { from, to, k: s };
             }
     return null;
   };
@@ -221,8 +275,15 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     let scene: ReactNode = null;
     const who = companyOf(today, root.id, (one) => {
       if (one === "passer") return home !== undefined;
-      const [rink, run] = [isFrozen && one === "skaters" && rinkOf(lit), isFrozen && one === "sledge" && runOf(lit)];
-      scene = rink ? <Skaters rink={rink} /> : run ? <Sledge run={run} /> : null;
+      if (one === "picnic") {
+        const patch = shareOf(time, "spring") > 0.5 && patchOf(PICNIC.flatMap((kind) => lit.filter((thing) => thing.kind === kind)), 18, 18);
+        if (patch) scene = <Picnic patch={patch} glow={`url(#${id}-lamp)`} />;
+      } else if (isFrozen) {
+        const rink = one === "skaters" && rinkOf(lit);
+        const run = one === "sledge" && runOf(lit);
+        const patch = one === "snowman" && patchOf(lit.filter(({ kind }) => LAMPS[kind]), 46, 14);
+        scene = rink ? <Skaters rink={rink} /> : run ? <Sledge run={run} /> : patch ? <Snowman patch={patch} /> : null;
+      }
       return scene !== null;
     });
     return { key: root.id, scene, home: who === "passer" ? home : undefined };
@@ -239,36 +300,6 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     "data-tonight": (tonight !== played && tonight?.has(goal.id) && goal.done) || undefined,
   });
 
-  // One path, from house to house and over the bridges.
-  const halts = things
-    .filter(({ kind }) => LAMPS[kind] || kind === "bridge")
-    .toSorted((a, b) => a.x - b.x)
-    .map(({ x, y, k: s, kind }) => ({ x: x + (kind === "bridge" ? 0 : -6 * s), y: y + (kind === "bridge" ? -2 : 7) * s }));
-  const path =
-    halts.length === 0
-      ? ""
-      : ribbon(
-          [
-            { x: -80, y: fold(0.3, 0) },
-            ...halts.flatMap((halt, i) => {
-              const next = halts[i + 1];
-              if (!next) return [halt];
-              const x = (halt.x + next.x) / 2;
-              return [
-                halt,
-                {
-                  x,
-                  y: Math.max(
-                    shore(x) + 9 * k,
-                    (halt.y + next.y) / 2 + (i % 2 ? -1 : 1) * Math.min(26 * k, Math.abs(next.x - halt.x) * 0.08),
-                  ),
-                },
-              ];
-            }),
-            { x: wide.valley + 80, y: fold(0.36, wide.valley) },
-          ],
-          (y) => 7.5 * sizeAt(y),
-        );
   const streams = things
     .filter(({ kind }) => kind === "bridge")
     .map(({ x, y, k: s }) =>
