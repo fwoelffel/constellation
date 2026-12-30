@@ -809,7 +809,7 @@ export function Visit({
           </radialGradient>
         </defs>
       </svg>
-      <Turning time={time}>
+      <Turning of={time}>
         {(of) => {
           const [goes, comes, far] = between(of);
           return (
@@ -1071,7 +1071,7 @@ export function Visit({
             onReach={turnTo}
           />
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillAt() - (grip?.hill ?? 0)}px` } as CSSProperties}>
-            <Turning time={time}>
+            <Turning of={time}>
               {(of) =>
                 Array.from({ length: (near.stops.at(-1)?.hill ?? 0) + 1 }, (_, i) => (
                   <Hill key={i} size={size} index={i} period={period} time={of} />
