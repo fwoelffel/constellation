@@ -513,19 +513,19 @@ function Beyond({ side, count, top, onTurn }: { side: Side; count: number; top: 
 
 /** How long a change of the valley takes to fade in, in ms. */
 const FADE = 1400;
-/** What a time of the year paints: the one that goes stays in front of the new one until it has faded. */
-export function Turning({ time, children }: { time: Time; children(time: Time, hasTurned: boolean): ReactNode }) {
-  const [turns, setTurns] = useState([{ time, key: 0 }]);
+/** Something slow to paint, such as the valley, painted once for each value of `of`: the one that goes stays in front of the new one until it has faded. */
+export function Turning<T>({ of, fade = FADE, children }: { of: T; fade?: number; children(of: T, turn: number): ReactNode }) {
+  const [turns, setTurns] = useState([{ of, key: 0 }]);
   const now = turns.at(-1)!;
-  if (now.time !== time) setTurns([...(isStill() ? [] : turns.slice(-2)), { time, key: now.key + 1 }]);
+  if (now.of !== of) setTurns([...(isStill() ? [] : turns.slice(-2)), { of, key: now.key + 1 }]);
   useEffect(() => {
     if (turns.length < 2) return;
-    const faded = setTimeout(() => setTurns((all) => all.slice(-1)), FADE);
+    const faded = setTimeout(() => setTurns((all) => all.slice(-1)), fade);
     return () => clearTimeout(faded);
-  }, [turns]);
+  }, [turns, fade]);
   return turns.toReversed().map((turn, i) => (
-    <div key={turn.key} className="tn-season" data-gone={i > 0 || undefined}>
-      {children(turn.time, turn.key > 0)}
+    <div key={turn.key} className="tn-season" data-gone={i > 0 || undefined} style={{ animationDuration: `${fade}ms` }}>
+      {children(turn.of, turn.key)}
     </div>
   ));
 }
@@ -573,7 +573,8 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
     const easing = grip ? "" : easingAt(paceOf(moments.current, "land", land, TURN.duration, performance.now()));
     for (const layer of scene.current.querySelectorAll<HTMLElement>("[data-ratio]")) {
       layer.style.transitionTimingFunction = easing;
-      layer.style.transform = `translate3d(${half - land * Number(layer.dataset["ratio"])}px, 0, 0)`;
+      // On a whole pixel, or the strips of the ground would show a seam.
+      layer.style.transform = `translate3d(${Math.round(half - land * Number(layer.dataset["ratio"]))}px, 0, 0)`;
     }
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
   }, [isDrawn, isShown, half, cam, given, grip, shown.time]); // the layers of a new time have no place yet
@@ -798,9 +799,9 @@ const View = memo(
     return (
       <div className="tn-scene" ref={scene} data-whole={whole || undefined} data-off={!isShown || undefined} inert={!isShown}>
         <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} />
-        <Turning time={time}>
-          {(of, hasTurned) => (
-            <Land plan={plan} sky={sky} delays={delays} tonight={tonight} time={of} hasTurned={hasTurned} />
+        <Turning of={time}>
+          {(of, turn) => (
+            <Land plan={plan} sky={sky} delays={delays} tonight={tonight} time={of} hasTurned={turn > 0} />
           )}
         </Turning>
         <div

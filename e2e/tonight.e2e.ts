@@ -957,3 +957,25 @@ test("only the reflections in view ripple, and none while the sky turns", async 
   expect((await page.evaluate(ripples)).some).toBe(false);
   await expect.poll(() => page.evaluate(ripples)).toEqual({ some: true, unseen: 0 });
 });
+
+test("the light of a star spreads on the ground by fading one drawing into another", async ({ page }) => {
+  const ground = page.locator(".tn-scene:not([data-off]) .tn-ground > .tn-season");
+  const pools = ground.and(page.locator(":not([data-gone])")).locator("mask ellipse");
+  await openTonight(page, [goal("p", "Piano", 200, 300), goal("j", "Japan", 600, 300)]);
+  await begin(page).click();
+  await expect(ground).toHaveCount(2); // the far shore and the near one
+  await expect(pools).toHaveCount(0);
+
+  await button(page, "light it").click();
+  await expect(page.getByText("“Piano” is lit.")).toBeVisible();
+  // Safari paints a whole drawing again for whatever moves in it: a few frames a second on a phone.
+  const inside = await page.evaluate(() =>
+    document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest("mask, .tn-ground svg")).length);
+  expect(inside).toBe(0);
+  await expect(pools).not.toHaveCount(0);
+  await expect(ground).toHaveCount(2);
+
+  // Taken back, the light goes.
+  await undo(page).click();
+  await expect(pools).toHaveCount(0);
+});
