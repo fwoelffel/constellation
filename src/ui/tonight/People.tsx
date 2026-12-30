@@ -474,3 +474,39 @@ export const Jumper = ({ jetty: { x, y, k } }: { jetty: Patch }) => (
     </g>
   </g>
 );
+
+const SEATED = { seat: 3.1, legs: [[1.85, 1.55], [1.75, 1.5]] } as const;
+const Log = () => <path d="M-3-1.3H2.4" stroke="#3a281b" strokeWidth="2.6" strokeLinecap="round" />;
+/** Three people around a fire, one of whom toasts something at the end of a stick. */
+export const Campfire = ({ patch: { x, y, k }, glow }: { patch: Patch; glow: string }) => (
+  <g transform={`translate(${n(x)} ${n(y)}) scale(${n(k)})`}>
+    <ellipse className="tn-flicker" cy="-3" rx="62" ry="27" fill={glow} />
+    <g transform="translate(-15 .6)">
+      <Log />
+      <Figure {...SEATED} coat="#2c4f49" lean={0.12} arms={[[1.15, 0.1], [0.7, 0.9]]} />
+      <path d="M5.8-9L11.6-6.6" stroke="#5a4130" strokeWidth=".45" strokeLinecap="round" />
+      <circle cx="11.8" cy="-6.5" r=".8" fill="#fff2dc" />
+    </g>
+    <g transform="translate(15 0) scale(-1 1)">
+      <Log />
+      <Figure {...SEATED} coat="#8c4a3a" lean={0.04} arms={[[0.8, 1.1], [0.5, 1.3]]} gesture="tn-talk" />
+    </g>
+    <g transform="translate(24 2) scale(-.68 .68)">
+      <Log />
+      <Figure {...SEATED} coat="#d9b45e" lean={-0.05} arms={[[1, 0.6], [0.5, 1]]} />
+    </g>
+    <path d="M-4.6.9L4-1.1M4.6.9L-4-1.1" stroke="#2b1c12" strokeWidth="1.5" strokeLinecap="round" />
+    {(
+      [
+        ["M-3.2-.4Q-3-4.6.6-8.6 3-4.4 3.2-.4z", "#ee8a3c", 1.3],
+        ["M-2.1-.4Q-1.9-3.4-.2-6 1.9-3 2.1-.4z", "#ffc060", 0.9],
+        ["M-1.2-.4Q-1-2.2.2-3.7 1.1-1.8 1.2-.4z", "#fff0bf", 0.7],
+      ] as const
+    ).map(([d, color, step], i) => (
+      <path key={d} className="tn-flame" d={d} fill={color} style={vary({ "--tn-step": `${step}s`, "--tn-turn": i })} />
+    ))}
+    {Array.from({ length: 6 }, (_, i) => (
+      <circle key={i} className="tn-spark" cy="-7" r=".4" fill="#ffbe64" style={vary({ "--tn-turn": i, "--tn-far": `${((i * 5) % 7) - 3}px` })} />
+    ))}
+  </g>
+);
