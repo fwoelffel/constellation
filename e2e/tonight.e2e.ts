@@ -42,6 +42,7 @@ test("a visit where nothing is changed leaves the saved sky as it was, to the by
   await named(page, "Finish the book").click();
   await button(page, "Back to the sky").click();
   await button(page, "Next: Send the tax return").click();
+  await expect(page.locator("[data-speech]")).toBeFocused(); // or it would take the focus back before the key
   await button(page, "another day").press("Enter"); // a click would open the calendar of the browser, which takes Escape
   await page.keyboard.press("Escape");
   await button(page, "Back to the sky").click();
