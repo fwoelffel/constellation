@@ -570,6 +570,24 @@ test("an import replaces a sky only once it is asked twice, and can be undone", 
   expect(JSON.parse((await kept(page))!)).toEqual(JSON.parse(before!));
 });
 
+test("Escape closes the question of an import from the moment it is asked", async ({ page }) => {
+  await openTonight(page, sky);
+  await expect(inSky(page, "Piano")).toBeVisible();
+  // From the page itself: a key sent by the test arrives too late to show it.
+  await page.evaluate(() => {
+    document.addEventListener("focusin", ({ target }) => {
+      const { dataset } = document.documentElement;
+      if ("asked" in dataset || !(target as Element).matches("[data-speech]")) return;
+      dataset["asked"] = "";
+      target!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+  });
+  await importFile(page, music);
+  await expect(page.locator("html[data-asked]")).toBeAttached();
+  await expect(begin(page)).toBeVisible();
+  await expect(button(page, "Replace it")).toHaveCount(0);
+});
+
 test("a wrong file changes nothing", async ({ page }) => {
   await openTonight(page, sky);
   await expect(inSky(page, "Piano")).toBeVisible();

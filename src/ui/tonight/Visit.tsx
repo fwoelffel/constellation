@@ -1,5 +1,5 @@
 // A visit under the sky: what the nights did, one constellation after the other, then the whole sky.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { daysUntil, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
@@ -496,7 +496,8 @@ export function Visit({
     else speak();
   };
 
-  useEffect(() => {
+  // Before the paint: a key pressed as soon as a page is shown would still act on the one before.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
