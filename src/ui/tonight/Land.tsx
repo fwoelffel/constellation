@@ -914,10 +914,14 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           {scatter(Math.min(160, wide.valley / (17 * k)), wide.valley).map((x, i) => {
             const y = fold(0.05 + 0.6 * chance(i * 5 + 3) ** 2, x);
             const s = sizeAt(y);
+            // One that is further than a house or a tree would shine on it.
+            const isHidden = things.some((one) => one.y > y && one.y - 90 * one.k < y && Math.abs(one.x - x) < 60 * one.k);
             return (
-              <g key={i} {...moves(x, 30 * s)}>
-                <Firefly i={i} x={x} y={y - 6 * s} k={s} glow={`url(#${id}-firefly)`} />
-              </g>
+              !isHidden && (
+                <g key={i} {...moves(x, 30 * s)}>
+                  <Firefly i={i} x={x} y={y - 6 * s} k={s} glow={`url(#${id}-firefly)`} />
+                </g>
+              )
             );
           })}
         </svg>
