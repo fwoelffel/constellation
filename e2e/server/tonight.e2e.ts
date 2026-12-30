@@ -4,7 +4,7 @@ import { API, comeBack, cut, onDisk, repair, startEmpty, visit, write } from "./
 
 startEmpty();
 const outdated = "Your sky has changed on another device. What you just changed was not saved: do it again.";
-const offline = "The server is out of reach: your sky cannot be changed for now.";
+const offline = "The server does not answer: your sky cannot be changed for now.";
 const isLit = (page: Page) => page.getByText("“Piano” is lit.");
 
 /** Another device writes a star; what the file holds then. */
@@ -72,7 +72,7 @@ test("a cut keeps the sky and the title being written, which is saved once the s
   await expect(page.getByText(offline)).toBeVisible();
   await expect(inSky(page, "Piano, to do")).toBeVisible();
   await ink(page, "Title").press("Enter");
-  await expect(alert(page, "The server is out of reach, so nothing has changed.")).toBeVisible();
+  await expect(alert(page, "The server does not answer: nothing has changed.")).toBeVisible();
   await expect(ink(page, "Title")).toHaveText("Piano for four hands");
   expect(onDisk()).toBe(before);
 
@@ -85,7 +85,7 @@ test("a cut keeps the sky and the title being written, which is saved once the s
 });
 
 const titles = () => JSON.parse(onDisk() ?? '{"goals":[]}').goals.map((g: { title: string }) => g.title);
-const joined = (page: Page, title: string) => expect(page.getByText(`“${title}” has joined the sky.`)).toBeVisible();
+const joined = (page: Page, title: string) => expect(page.getByText(`“${title}” is in the sky.`)).toBeVisible();
 /** Requests wait until they are all refused. */
 async function hold(page: Page) {
   let refuse = () => {};
@@ -112,7 +112,7 @@ test("stars the server did not keep come back one after the other, around the on
   }
   await ink(page, "New star").fill("Third idea");
   refuse();
-  await expect(page.getByText("Still to be written again, in New star: “First idea” and “Second idea”.")).toBeVisible();
+  await expect(page.getByText("To write again in New star: “First idea” and “Second idea”.")).toBeVisible();
   await expect(ink(page, "New star")).toHaveText("Third idea");
 
   await repair(page);
@@ -154,7 +154,7 @@ test("a star written on the page of another one also comes back, still helping i
   await page.route(API, (route) => route.fulfill({ status: 500, headers: { "Sky-Version": "x" } }), { times: 1 });
   await ink(page, "A star that helps it").fill("Find a teacher");
   await ink(page, "A star that helps it").press("Enter");
-  await expect(page.getByText("Still to be written again, in New star: “Find a teacher”.")).toBeVisible();
+  await expect(page.getByText("To write again in New star: “Find a teacher”.")).toBeVisible();
   await button(page, "New star").click();
   await ink(page, "New star").press("Enter");
   await joined(page, "Find a teacher");

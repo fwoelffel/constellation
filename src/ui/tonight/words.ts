@@ -282,9 +282,6 @@ function stepsOf(sky: Sky, root: Goal, today: IsoDate, asked = NOBODY): readonly
 const lightIt = (goal: Goal): Deed => ({ do: "light", goal, words: t("tonight.deed.light") });
 const LightIt = (goal: Goal): Deed => ({ do: "light", goal, words: upper(t("tonight.deed.light")) });
 const lightsItself = (star: Goal, day: IsoDate, today: IsoDate) => tell("tonight.itself", { star, day: sayDay(day, today) });
-// The same question at each stop would be a form. The first one also says that a day can move.
-const PAST = ["first", "second", "third"] as const;
-const NEAR = ["first", "second"] as const;
 
 /** The question about one or two stars: the ones that matter most tonight. `met`: how many times it was just asked. */
 function sayAsk(sky: Sky, root: Goal, steps: readonly Goal[], today: IsoDate, met: number, isAfter = false): Told {
@@ -301,11 +298,11 @@ function sayAsk(sky: Sky, root: Goal, steps: readonly Goal[], today: IsoDate, me
       }
       if (i > 0) return tell("tonight.ask.andDated", { star, away: sayAway(daysUntil(star.due!, today)), ...light });
       const ask = isLate(star, today)
-        ? tell(`tonight.ask.past.${PAST[met % PAST.length]!}`, {
+        ? tell(met === 0 ? "tonight.ask.past.first" : "tonight.ask.past.second", {
             ...light,
             day: { set: "due", goal: star, words: t("tonight.blank.anotherDay") },
           })
-        : tell(`tonight.ask.near.${NEAR[met % NEAR.length]!}`, light);
+        : tell("tonight.ask.near", light);
       return isIt ? ask : [star, ` ${sayTime(star.due!, today)}. `, ...ask];
     }),
   );
@@ -332,11 +329,9 @@ function sayAround(sky: Sky, star: Goal, isNamed = false): Told {
   return tell(failed > 0 ? "tonight.around.someLost" : "tonight.around.some", { count: done, ...said });
 }
 
-// Undated stars met one after the other on a quiet evening.
-const HIGH = ["first", "second", "third"] as const;
 const hangsAlone = (sky: Sky, goal: Goal) => isOpen(goal) && !goal.due && !goal.checkOn && progressOf(sky, goal.id).total === 0;
 
-/** What a stop asks about: two in a row of the same kind are not told in the same words. */
+/** What a stop asks about: only the first of several of the same kind in a row says that a day can move. */
 export function kindOfStop(sky: Sky, root: Goal, today: IsoDate): "high" | "late" | "soon" | "other" {
   if (hangsAlone(sky, root)) return "high";
   const next = stepsOf(sky, root, today)[0];
@@ -355,7 +350,7 @@ export function sayStop(
 ): Told {
   const star = root;
   if (hangsAlone(sky, root))
-    return tell(sky.length === 1 ? "tonight.stop.alone" : `tonight.stop.high.${HIGH[Math.min(met, HIGH.length - 1)]!}`, {
+    return tell(sky.length === 1 ? "tonight.stop.alone" : met === 0 ? "tonight.stop.high.first" : "tonight.stop.high.second", {
       star,
       light: lightIt(root),
     });
@@ -368,7 +363,6 @@ export function sayStop(
   const isNextLate = steps[0] !== undefined && isLate(steps[0], today);
   // One day that has passed is enough for a stop: the one of the star asked about.
   const isSunk = isLate(root, today) && isNextLate && steps[0] !== root;
-  const isEven = met % 2 === 0;
 
   const lead = ((): Told => {
     if (root.done) {
@@ -383,12 +377,12 @@ export function sayStop(
     if (root.failed) return join([tell("tonight.rest.failed", { count: 1, stars: star }), around]);
     if (root.checkOn) return join([lightsItself(root, root.checkOn, today), around]);
     if (isOneAway(sky, root)) {
-      if (isSunk) return tell(isEven ? "tonight.stop.oneAwayRests" : "tonight.stop.oneAwayDown", { star });
+      if (isSunk) return tell("tonight.stop.oneAwayRests", { star });
       return isLate(root, today)
         ? tell("tonight.stop.oneAwayPast", { star, time: sayTime(root.due!, today) })
         : tell("tonight.stop.oneAway", { star });
     }
-    if (isSunk) return join([tell(isEven ? "tonight.stop.rests" : "tonight.stop.down", { star }), around]);
+    if (isSunk) return join([tell("tonight.stop.rests", { star }), around]);
     if (root.due) return isTitled ? around : join<Told[number]>([[root, ` ${sayTime(root.due, today)}.`], around]);
     return around.length === 0 ? tell("tonight.rest.high", { count: 1, stars: star }) : sayAround(sky, root, true);
   })();
@@ -775,13 +769,13 @@ export function sayEnd(first: Sky, sky: Sky, since: ReadonlySet<GoalId>, found: 
     const shown = lit.slice(0, 2).map(found);
     const changes = [
       mains.length > 0
-        ? say(mains.length === 1 ? "tonight.end.main" : "tonight.end.mains", mains, { found: found(mains[0]!) })
+        ? say(mains.length === 1 ? "tonight.end.lit" : "tonight.end.mains", mains, { found: found(mains[0]!) })
         : lit.length > 2
           ? say("tonight.end.litMore", lit, { found: shown.join(", ") })
           : say("tonight.end.lit", lit, { found: shown.join(and()) }),
       around.length === 0
         ? []
-        : tell(mains.length === 1 ? "tonight.end.withIt" : "tonight.end.withThem", {
+        : tell("tonight.end.litToo", {
             count: around.length,
             stars: around.length === 1 ? around[0]! : count(around, others),
           }),
@@ -791,7 +785,7 @@ export function sayEnd(first: Sky, sky: Sky, since: ReadonlySet<GoalId>, found: 
       left,
     ];
     return join<Told[number]>([
-      [t(mains.length > 0 ? "tonight.end.great" : "tonight.end.done")],
+      [t("tonight.end.done")],
       ...changes,
       changes.every((said) => said.length === 0) && sayShining() ? [sayShining()] : [],
     ]);

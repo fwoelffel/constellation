@@ -68,7 +68,7 @@ test.describe("in a French browser", () => {
     await isIn(page, "fr");
     await expect(page.getByText("Ton ciel est encore vide. Pose ta première étoile.")).toBeVisible();
     await page.goto("/?tonight");
-    await expect(page.getByText(/Voici ton ciel, encore sombre\./)).toBeVisible();
+    await expect(page.getByText(/Ton ciel est vide\./)).toBeVisible();
   });
 
   test("the words at the top fit on the narrowest phones, even with one more", async ({ page }) => {

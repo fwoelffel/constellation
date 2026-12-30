@@ -60,7 +60,7 @@ In French: goal, *objectif*; sub-goal, *sous-objectif*; star, *étoile*; galaxy,
 ## Brand Commitments
 
 - **Name:** "Constellation", a working name.
-- **Voice:** speaks to "you" (*tu* in French), in short sentences. A refusal says what is wrong and a deletion says what is kept.
+- **Voice:** speaks to "you" (*tu* in French), in short sentences. A refusal says what is wrong and a deletion says what is kept. A sentence gives a fact or offers an action: the landscape holds the poetry. Stars have no feelings, and the app never congratulates. French is written on its own, not translated from English.
 
 ## Evidence on Hand
 

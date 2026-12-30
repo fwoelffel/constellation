@@ -137,7 +137,7 @@ describe("the return", () => {
 
   it("speaks of no absence to someone it has never seen", () => {
     expect(text(sayReturn(many(2, before), TODAY, null, NONE))).toBe(
-      "[Two stars] rest on the horizon, with their dates behind them.",
+      "[Two stars] rest on the horizon: their dates have passed.",
     );
     expect(text(sayReturn(many(2), TODAY, null, NONE))).toBe("None of the stars to light has a date yet.");
   });
@@ -199,10 +199,10 @@ describe("a stop", () => {
     ],
     ["planned", [{ ...main, checkOn: "2027-06-10" }], "“Main” will light itself on 10 June."],
     ["planned and near", kids({ checkOn: "2027-05-20", due: "2027-05-20" }, {}), "“K1” will light itself on 20 May."],
-    ["lit", [{ ...main, ...lit }], "“Main” shines on its own."],
-    ["failed", [{ ...main, ...failed }], "“Main” has failed, and keeps its place."],
+    ["lit", [{ ...main, ...lit }], "“Main” is lit."],
+    ["failed", [{ ...main, ...failed }], "“Main” has failed."],
     ["years away", [star("Main", { due: "2031-05-15" })], "“Main” is about four years away."],
-    ["undated, with stars", [star("Main"), under("Main", "K1"), under("Main", "K2")], "“Main” hangs high, without a date. Is “K"],
+    ["undated, with stars", [star("Main"), under("Main", "K1"), under("Main", "K2")], "“Main” has no date. Is “K"],
   ])("%s", (_, sky, said) => {
     expect(text(sayStop(sky, sky[0]!, TODAY, NONE))).toContain(said);
   });
@@ -214,10 +214,10 @@ describe("a stop", () => {
     );
   });
 
-  it("does not ask twice in the same words, nor again about a star that is shared", () => {
+  it("offers another day only once, and does not ask again about a star that is shared", () => {
     const sky = kids({ due: "2027-05-10" }, {});
     expect(text(sayStop(sky, main, TODAY, NONE, 1))).toBe(
-      "“Main” is about five months away. “K1” was for 10 May. If it is done by now, (light it).",
+      "“Main” is about five months away. “K1” was for 10 May. Is it done? (Light it).",
     );
     expect(text(sayStop(sky, main, TODAY, NONE, 0, new Set(["K1"])))).toBe(
       "“Main” is about five months away. Is “K2” done? (Light it).",
@@ -260,7 +260,7 @@ describe("the visit", () => {
           TODAY,
         ),
       ),
-    ).toBe("“S5” and “S6” have dates drawing near. “Far” is about five months away. [Three others] hang high, without a date.");
+    ).toBe("“S5” and “S6” have dates coming up. “Far” is about five months away. [Three others] have no date.");
   });
 
   it("names the star that has the date, not the main star above it", () => {
@@ -273,7 +273,7 @@ describe("the visit", () => {
     const [tonight, tomorrow] = [TODAY, "2027-05-16"].map((day) => tourOf(sky, sky, day, LAST, NONE).map((g) => g.id));
     expect(tonight).toHaveLength(3);
     expect(tomorrow!.filter((id) => tonight!.includes(id))).toEqual([]);
-    expect(text(sayRest(sky, sky.slice(6), TODAY))).toBe("[Nine others] hang high, without a date.");
+    expect(text(sayRest(sky, sky.slice(6), TODAY))).toBe("[Nine others] have no date.");
   });
 });
 
@@ -282,21 +282,21 @@ describe("the ending", () => {
   const change = (id: string, patch: Partial<Goal>) => before.map((g) => (g.id === id ? { ...g, ...patch } : g));
   it.each<[string, Sky, string]>([
     ["nothing changed", before.map((g) => ({ ...g, x: 9 })), "One star shines, just as you left it."],
-    ["lit", change("A", lit), "“A” is lit, and in the valley stands a house."],
+    ["lit", change("A", lit), "“A” is lit. In the valley, you can now see a house."],
     ["added", [...before, star("D"), star("E")], "“D” and “E” are new in the sky."],
-    ["given up", change("A", failed), "“A” has failed, and keeps its place."],
+    ["given up", change("A", failed), "“A” has failed."],
     ["put out", change("B", { done: false }), "“B” is to do again."],
-    ["deleted", before.slice(1), "“A” has left the sky."],
+    ["deleted", before.slice(1), "“A” is no longer in the sky."],
     [
       "a main star and what went with it",
       [{ ...before[0]!, ...lit }, before[1]!, before[2]!, under("A", "K1", lit), under("A", "K2", lit)],
-      "“A” is lit, and in the valley stands a house. [Two others] shine with it.",
+      "“A” is lit. In the valley, you can now see a house. [Two others] are lit too.",
     ],
     ["only renamed", change("A", { title: "Z" }), "That is all for tonight. One star shines."],
     [
       "the last one",
       before.slice(1).map((g) => ({ ...g, ...lit })),
-      "That was the last one. “A” has left the sky. Every star is lit",
+      "That was the last one. “A” is no longer in the sky. Every star is lit",
     ],
   ])("%s", (_, after, said) => {
     const end = text(sayEnd(before, after, NONE, () => "a house"));
@@ -321,7 +321,7 @@ describe("a sky in trouble", () => {
   it.each<[string, Parameters<typeof sayTrouble>[0], RegExp]>([
     ["nothing", { storage: "ok" }, /^$/],
     ["not kept", { storage: "unsaved" }, /will be lost when you close this page/],
-    ["out of reach", { storage: "offline" }, /^The server is out of reach: .* Trying again…$/],
+    ["out of reach", { storage: "offline" }, /^The server does not answer: .* Trying again…$/],
     [
       "out of reach, with a change",
       { storage: "offline", notice: "failed" },
@@ -335,14 +335,14 @@ describe("a sky in trouble", () => {
 
   it("refuses a change with its reason", () => {
     expect(text(sayRefusal("SKY_OFFLINE", [star("A")], TODAY, star("A")))).toBe(
-      "The server is out of reach, so nothing has changed.",
+      "The server does not answer: nothing has changed.",
     );
   });
 
   it("says why there is none to show", () => {
-    expect(sayUnread(true, false)).toContain("the server does not answer");
+    expect(sayUnread(true, false)).toContain("The server does not answer");
     expect(sayUnread(false, true)).toContain("Check the address of the file");
-    expect(sayUnread(false, false)).toContain("Your sky is still there");
+    expect(sayUnread(false, false)).toContain("Your sky cannot be read");
   });
 });
 
@@ -360,7 +360,7 @@ describe("the page of a star", () => {
       { due: "2027-05-16" },
       "“Main” is for [16 May], tomorrow. Done already? (Light it), or (mark it as failed).",
     ],
-    ["dark, no date", {}, "“Main” has [no date], so it never sets. Is it done? (Light it), or (mark it as failed)."],
+    ["dark, no date", {}, "“Main” has [no date]. Is it done? (Light it), or (mark it as failed)."],
     [
       "planned",
       { checkOn: "2027-06-20" },
@@ -378,8 +378,8 @@ describe("the page of a star", () => {
     const sky = [goal, under("Main", "A", { galaxyIds: ["t"] }), star("Lone"), star("Gone", failed), under("Main", "B", lit)];
     const [main, a, lone, gone, b] = sky as [Goal, Goal, Goal, Goal, Goal];
     const say = (it: Goal) => text(sayLinks(sky, it, travel, TODAY));
-    expect(say(a)).toBe("It [serves] “Main” and belongs to [Travel]. [Add a star that helps it].");
-    expect(say(b)).toBe("It [serves] “Main”.");
+    expect(say(a)).toBe("It [helps] “Main” and belongs to [Travel]. [Add a star that helps it].");
+    expect(say(b)).toBe("It [helps] “Main”.");
     expect(say(main)).toBe("[Two stars] help it. “B” is lit. “A” is still dark: (Light it).");
     expect(say(lone)).toBe(
       "It stands alone. You can [link it to another star], [add one that helps it], or [put it in a galaxy].",
@@ -442,7 +442,7 @@ describe("an answer", () => {
   it("tells what is left once a star is taken out, and what comes back", () => {
     const after = done(removeGoal(trip, "Tickets", TODAY));
     expect(text(sayTaken(trip, after, trip[1]!))).toBe(
-      "“Tickets” has left the sky. (Undo). “Trip” is still here. “Trip” lights up in turn.",
+      "“Tickets” is no longer in the sky. (Undo). “Trip” is still here. “Trip” lights up in turn.",
     );
     expect(text(sayUndone(after, trip, "Tickets"))).toBe("“Tickets” is back in the sky.");
     expect(text(sayUndone(trip, after, "Tickets"))).toBe("“Tickets” is no longer in the sky.");
@@ -452,7 +452,7 @@ describe("an answer", () => {
 
   it("offers a day and a helper to a new star", () => {
     expect(text(sayAdded([], [star("A")], star("A")))).toBe(
-      "“A” has joined the sky. (Undo). Give it [a day], or [a star that helps it].",
+      "“A” is in the sky. (Undo). Give it [a day], or [a star that helps it].",
     );
   });
 
@@ -492,7 +492,7 @@ it("does not say of a star written tonight that it was there before", () => {
 
 it("says what a file would replace", () => {
   const ask = "Put the sky of this file in place of yours?";
-  expect(sayReplace([star("A")], [])).toBe(`${ask} It has one star. Yours has no stars, and would be gone.`);
-  expect(sayReplace([], null)).toBe(`${ask} It has no stars. Yours, which cannot be read, would be gone for good.`);
-  expect(sayReplace(null, [])).toBe("This file is not a sky exported from Constellation, so nothing has changed.");
+  expect(sayReplace([star("A")], [])).toBe(`${ask} It has one star. Yours, which has no stars, will be deleted.`);
+  expect(sayReplace([], null)).toBe(`${ask} It has no stars. Yours, which cannot be read, will be permanently deleted.`);
+  expect(sayReplace(null, [])).toBe("This file is not a sky exported from Constellation: nothing has changed.");
 });

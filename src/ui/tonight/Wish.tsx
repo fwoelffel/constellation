@@ -160,7 +160,7 @@ export function Wish({
         {answer && <Say said={withUndo(answer)} hands={mine} />}
       </p>
       <p className="tn-say">
-        {sky.length === 0 && `${t("tonight.wish.dark")} `}
+        {sky.length === 0 && `${t("tonight.visit.empty")} `}
         {t(sky.length === 0 ? "tonight.wish.first" : answer?.canUndo ? "tonight.wish.then" : "tonight.wish.new")}{" "}
         {t("quotes.open")}
         <Ink
@@ -186,7 +186,7 @@ export function Wish({
         </Word>
         {sky.length > 0 && (
           <>
-            {t(serves ? "tonight.wish.serving" : "tonight.wish.servingNone")}
+            {t("tonight.wish.serving")}
             <Pick
               value={serves?.id ?? ""}
               words={serves ? quote(serves.title) : t("tonight.blank.noOtherStar")}
