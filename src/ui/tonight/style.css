@@ -682,13 +682,13 @@ body {
 .tonight .tn-grow {
   animation: tn-grow 14s 5s cubic-bezier(0.3, 0, 0.6, 1) backwards;
 }
-.tonight .tn-trail {
+.tonight .tn-track {
   transform-origin: -38px 0;
-  animation: tn-trail 14s 5s cubic-bezier(0.3, 0, 0.6, 1) backwards;
+  animation: tn-track 14s 5s cubic-bezier(0.3, 0, 0.6, 1) backwards;
 }
-.tonight .tn-gone {
+.tonight .tn-walker {
   opacity: 0;
-  animation: tn-gone 0.4s 19s backwards;
+  animation: tn-walker 0.4s 19s backwards;
 }
 .tonight .tn-there {
   animation: tn-back 0.4s 19s backwards;
@@ -1960,12 +1960,12 @@ body {
     transform: scale(0.25);
   }
 }
-@keyframes tn-trail {
+@keyframes tn-track {
   from {
     transform: scaleX(0);
   }
 }
-@keyframes tn-gone {
+@keyframes tn-walker {
   from {
     opacity: 1;
   }
