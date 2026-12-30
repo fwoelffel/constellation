@@ -11,7 +11,7 @@ import { foundOf, Hill } from "./Land";
 import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
-import { Heights, Scene, Turning, type Wave } from "./Scene";
+import { Scene, Turning, type Wave } from "./Scene";
 import { between, nameOf, paint, timeIn, wholeOf, type Season } from "./season";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
@@ -1060,9 +1060,6 @@ export function Visit({
             grip={grip}
             onReach={turnTo}
           />
-          {!phone && !isWhole && facing && (
-            <Heights plan={near} at={facing.centre + W / 2 - 20} isAway={Math.abs(centre - facing.centre) > 40} />
-          )}
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillAt() - (grip?.hill ?? 0)}px` } as CSSProperties}>
             <Turning time={time}>
               {(of) =>

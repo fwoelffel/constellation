@@ -18,12 +18,10 @@ import { starName } from "../wording";
 import { Land } from "./Land";
 import {
   hasRoom,
-  heightIn,
   heightOf,
   isPhone,
   outOfView,
   placeNames,
-  ridge,
   type Label,
   type Named,
   type Plan,
@@ -822,29 +820,3 @@ const View = memo(
     !hasRoom(b.plan.size) ||
     (Object.keys(b) as (keyof ViewProps)[]).every((key) => a[key] === b[key]),
 );
-
-/** What a height means, in words, at the edge of the sky. */
-export function Heights({ plan, at, isAway }: { plan: Plan; at: number; isAway: boolean }) {
-  const ground = plan.horizon - ridge(at, plan.scale) - 8;
-  const isUnder = plan.stops.some(({ x0, w }) => w > plan.size.w && at > x0 && at < x0 + w); // a wide constellation passes there
-  // The most useful first: where the scale is short, the others give way.
-  const marks: [string, number][] = [
-    [t("tonight.today"), ground],
-    [t("tonight.blank.undated"), plan.dated.top - (plan.dated.top - 60) / 2],
-    [t("tonight.scene.month"), heightIn(plan, 30)],
-    [t("tonight.scene.year"), heightIn(plan, 365)],
-    [t("tonight.scene.week"), heightIn(plan, 7, ground)],
-    [t("tonight.scene.sixMonths"), heightIn(plan, 182)],
-    [t("tonight.scene.twoWeeks"), heightIn(plan, 14, ground)],
-  ];
-  const kept = marks.filter(([, y], i) => !marks.slice(0, i).some(([, other]) => Math.abs(other - y) < 20));
-  return (
-    <div className="tn-heights" data-away={isAway || isUnder || undefined} aria-hidden="true">
-      {kept.map(([word, y]) => (
-        <span key={word} style={{ top: y }}>
-          {word}
-        </span>
-      ))}
-    </div>
-  );
-}

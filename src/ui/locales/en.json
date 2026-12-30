@@ -570,12 +570,7 @@
       "more_other": "{{number}} more stars",
       "shared": "shared star",
       "sharedWith": ", shared with {{star}}",
-      "for": ", for {{day}}",
-      "week": "a week",
-      "twoWeeks": "two weeks",
-      "month": "a month",
-      "sixMonths": "six months",
-      "year": "a year"
+      "for": ", for {{day}}"
     },
     "visit": {
       "empty": "Your sky is empty. Each star is something you want to do.",
