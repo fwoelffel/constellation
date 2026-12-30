@@ -4,7 +4,7 @@ import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { daysUntil, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { t } from "../language";
-import { River } from "./Air";
+import { Dust } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf, Hill } from "./Land";
@@ -17,6 +17,7 @@ import { Story } from "./Story";
 import { Menu, Replace } from "./Transfer";
 import { saveCopy, Trouble, Unread } from "./Trouble";
 import { Wish } from "./Wish";
+import { settle } from "./turn";
 import {
   dayAfter,
   isLongAway,
@@ -479,7 +480,7 @@ export function Visit({
     );
   const pan = (by: number) => {
     if (!leave()) return;
-    const next = clamp(centre + by);
+    const next = settle(near, clamp(centre + by), by);
     if (mode === "visit") setMode("around");
     aim(nearest(next));
     setTurned(next);
@@ -559,7 +560,7 @@ export function Visit({
     drag.current = null;
     if (!hold?.moved) return;
     setDragging(false);
-    if (event.pointerType === "mouse" || !facing) return;
+    if (event.pointerType === "mouse" || !facing) return setTurned(settle(near, centre));
     // A finger turns the head: to the next constellation, or back to this one.
     const edge = hold.from + hold.x - event.clientX;
     const [start, high] = [facing.x0 + W / 2, facing.x0 + facing.w - W / 2];
@@ -880,7 +881,7 @@ export function Visit({
           onClick={onSky}
         >
           <div className="tn-low" aria-hidden="true" />
-          <River />
+          <Dust />
           <Scene
             plan={whole}
             day={isWhole ? day : 0}
@@ -899,6 +900,7 @@ export function Visit({
             tonight={null}
             {...scene}
             cam={centre}
+            isHeld={isDragging}
             onReach={turnTo}
           />
           {!phone && !isWhole && facing && (

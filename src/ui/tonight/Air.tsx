@@ -18,15 +18,22 @@ function paintDust(count: number, thin: number) {
   return `url(${tile.toDataURL()})`;
 }
 
-/** The river of stars, which comes out as yours light up. */
-export function River() {
-  const [dust] = useState(() => paintDust(9000, 0));
-  return <div className="tn-river" style={{ backgroundImage: dust }} aria-hidden="true" />;
+/** The dust and the river of stars, which comes out as yours light up. Their trails take over while the sky turns. */
+export function Dust() {
+  const [[dust, river]] = useState(() => [paintDust(2300, 0.28), paintDust(9000, 0)]);
+  return (
+    <>
+      <div className="tn-still" aria-hidden="true">
+        <div className="tn-dust" style={{ backgroundImage: dust }} />
+        <div className="tn-river" style={{ backgroundImage: river }} />
+      </div>
+      <canvas className="tn-trails" aria-hidden="true" hidden />
+    </>
+  );
 }
 
 export function Air() {
   const glow = useRef<HTMLCanvasElement>(null);
-  const [dust] = useState(() => paintDust(2300, 0.28));
   useEffect(() => {
     const paper = glow.current!.getContext("2d")!;
     const image = paper.createImageData(240, 120);
@@ -43,9 +50,6 @@ export function Air() {
     paper.putImageData(image, 0, 0);
   }, []);
   return (
-    <>
-      <canvas ref={glow} className="tn-glow" width={240} height={120} aria-hidden="true" />
-      <div className="tn-dust" style={{ backgroundImage: dust }} aria-hidden="true" />
-    </>
+    <canvas ref={glow} className="tn-glow" width={240} height={120} aria-hidden="true" />
   );
 }

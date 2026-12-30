@@ -203,6 +203,17 @@ body {
   transition: opacity 3s;
   pointer-events: none;
 }
+.tonight .tn-trails {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--tn-horizon);
+  pointer-events: none;
+}
+.tonight .tn-trails[hidden] {
+  display: none;
+}
 .tonight .tn-river {
   background-size: 1800px 900px;
   background-position: 50% 0;
@@ -355,6 +366,10 @@ body {
   transition:
     opacity 0.4s,
     visibility 0s 0.4s;
+}
+.tonight .tn-star[data-turned] {
+  opacity: 0;
+  transition: opacity 0.15s;
 }
 .tonight .tn-lead {
   position: absolute;

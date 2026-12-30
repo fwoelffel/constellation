@@ -26,9 +26,9 @@ import {
   type Label,
   type Named,
   type Plan,
-  type Spot,
 } from "./layout";
 import { quote, t } from "../language";
+import { drawTrails, held, recounted, seenAt, towards, turnOf, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
 
 /** What a check sets off: when each star lights up, and the light that runs along the links, in ms from the check. */
@@ -42,26 +42,60 @@ export const RUN = 900;
 export const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** By goal, or by the key of its double. */
-type Spots = ReadonlyMap<string, Spot>;
-const spotsOf = (plan: Plan, sky: Sky, day: number, today: IsoDate): Spots =>
-  new Map([
-    ...sky.map((goal) => [goal.id, { x: plan.xs.get(goal.id)!, y: heightOf(plan, goal, day, today) }] as const),
-    ...plan.guests.map(({ key, goal, x }) => [key, { x, y: heightOf(plan, goal, day, today) + (goal.due ? 0 : 26) }] as const),
+type Spots = ReadonlyMap<string, Perch>;
+const spotsOf = (plan: Plan, sky: Sky, day: number, today: IsoDate): Spots => {
+  const hillOf = (stop: number) => (plan.whole ? 0 : plan.stops[stop]!.hill);
+  return new Map([
+    ...sky.map(
+      (goal) =>
+        [
+          goal.id,
+          { x: plan.xs.get(goal.id)!, y: heightOf(plan, goal, day, today), hill: hillOf(plan.stopOf.get(goal.id)!) },
+        ] as const,
+    ),
+    ...plan.guests.map(
+      ({ key, goal, x, stop }) =>
+        [key, { x, y: heightOf(plan, goal, day, today) + (goal.due ? 0 : 26), hill: hillOf(stop) }] as const,
+    ),
   ]);
+};
+/** On the way from where stars were to where they go. */
+const between = (from: Spots, to: Spots, n: number): Spots =>
+  new Map(
+    [...to].map(([key, goal]) => {
+      const a = from.get(key) ?? goal;
+      return [key, n === 1 ? goal : { ...goal, x: a.x + (goal.x - a.x) * n, y: a.y + (goal.y - a.y) * n }];
+    }),
+  );
 
+const AWAY = { x: -9999, y: 0 };
 const placed = new WeakMap<Element, string>();
 /** Notes where an element goes, and says if it was elsewhere: Firefox paints again all that is written, even the same. */
 const isMoved = (el: Element, where: string) => placed.get(el) !== where && Boolean(placed.set(el, where));
 
 /** Puts stars, names and links in their place. By hand: drawing the scene again for each frame would make the passing nights stutter. */
-function place(scene: HTMLElement, spots: Spots) {
+function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel) {
   for (const el of scene.querySelectorAll<HTMLElement>("[data-at]")) {
-    const { x, y } = spots.get(el.dataset["at"]!)!;
+    const spot = spots.get(el.dataset["at"]!)!;
+    const turn = turnOf(wheel, spot.hill);
+    const { x, y } = seenAt(plan, wheel, spot, spot.hill) ?? AWAY;
     const where = `translate(${x}px, ${y}px)`;
-    if (isMoved(el, where)) el.style.transform = where;
+    // Names are not light: they are gone as the sky begins to turn, and back once it rests.
+    const isTurned = Math.abs(turn) >= 0.04;
+    if (!isMoved(el, `${where} ${isTurned}`)) continue;
+    el.style.transform = where;
+    el.toggleAttribute("data-turned", isTurned);
   }
   for (const el of scene.querySelectorAll<SVGGElement>("[data-from]")) {
-    const [a, b] = [spots.get(el.dataset["from"]!)!, spots.get(el.dataset["to"]!)!];
+    const [from, to] = [spots.get(el.dataset["from"]!)!, spots.get(el.dataset["to"]!)!];
+    // A shared star and its double are on two sides: the line goes with the one in front, and is out when they change over.
+    const [{ hill }] = [from, to].toSorted((a, b) => Math.abs(turnOf(wheel, a.hill)) - Math.abs(turnOf(wheel, b.hill))) as [Perch];
+    const turn = turnOf(wheel, hill);
+    const [start, end] = [seenAt(plan, wheel, from, hill), seenAt(plan, wheel, to, hill)];
+    const light = !start || !end ? 0 : from.hill === to.hill ? 1 : Math.max(0, 1 - 2 * Math.abs(turn));
+    if (isMoved(el, `${light}`)) el.style.opacity = light === 1 ? "" : `${light}`;
+    if (!start || !end) continue;
+    const [a, b] = [start, end];
     const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
     const [ra, rb] = [Number(el.dataset["gap"]), Number(el.dataset["end"])];
@@ -72,34 +106,91 @@ function place(scene: HTMLElement, spots: Spots) {
   }
 }
 
+/** Where the stars are drawn now. The turn of the sky and the glide of its stars both move them, without drawing the scene again. */
+function createSight() {
+  let shown: Spots = new Map();
+  let wheel: Wheel = { at: 0, pole: null, sides: new Map() };
+  return {
+    spotsNow: () => shown,
+    wheelNow: () => wheel,
+    move(scene: HTMLElement, plan: Plan, spots: Spots) {
+      shown = spots;
+      place(scene, plan, shown, wheel);
+    },
+    /** Without a scene, it was never drawn. */
+    turn(scene: HTMLElement | null, plan: Plan, next: Wheel) {
+      const moved = next.at - wheel.at;
+      wheel = next;
+      if (!scene) return;
+      place(scene, plan, shown, wheel);
+      if (!plan.whole) drawTrails(scene.parentElement!, plan, wheel, shown.values(), moved);
+    },
+  };
+}
+type Sight = ReturnType<typeof createSight>;
+
 /** Lets stars travel to a new place instead of jumping there. */
-function useGlide(scene: RefObject<HTMLDivElement | null>, target: Spots, isLive: boolean) {
-  const shown = useRef(target);
+function useGlide(
+  scene: RefObject<HTMLDivElement | null>,
+  { spotsNow, move }: Sight,
+  plan: Plan,
+  target: Spots,
+  isLive: boolean,
+) {
   useLayoutEffect(() => {
-    if (isLive || isStill()) shown.current = target;
     // After each drawing: a star or a link that has just come has no place yet.
-    place(scene.current!, new Map([...target, ...[...shown.current].filter(([key]) => target.has(key))]));
+    move(scene.current!, plan, between(spotsNow(), target, isLive || isStill() ? 1 : 0));
   });
   useEffect(() => {
-    const from = shown.current;
+    const from = spotsNow();
     if (isLive || isStill() || [...target].every(([key, { x, y }]) => from.get(key)?.x === x && from.get(key)?.y === y)) return;
     const start = performance.now();
     let frame = 0;
     const step = (now: number) => {
       const t = Math.min(1, Math.max(0, now - start) / 1100);
       const ease = 1 - (1 - t) ** 4;
-      shown.current = new Map(
-        [...target].map(([key, to]) => {
-          const a = from.get(key) ?? to;
-          return [key, t === 1 ? to : { x: a.x + (to.x - a.x) * ease, y: a.y + (to.y - a.y) * ease }];
-        }),
-      );
-      place(scene.current!, shown.current);
+      move(scene.current!, plan, between(from, target, ease));
       if (t < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [scene, target, isLive]);
+  }, [scene, spotsNow, move, plan, target, isLive]);
+}
+
+/** As long as the land takes to go by, in style.css. */
+const TURN = { duration: 1700, easing: "cubic-bezier(0.45, 0.02, 0.15, 1)", fill: "both" } as const;
+/** Turns the sky towards another constellation, or with the hand that holds it. */
+function useTurn(
+  scene: RefObject<HTMLDivElement | null>,
+  { wheelNow, turn }: Sight,
+  plan: Plan,
+  cam: number,
+  isShown: boolean,
+  isHeld: boolean,
+) {
+  const last = useRef({ plan, isShown: false });
+  useLayoutEffect(() => {
+    const { plan: was, isShown: wasShown } = last.current;
+    last.current = { plan, isShown };
+    const wheel = was === plan ? wheelNow() : recounted(wheelNow(), was, plan);
+    const el = scene.current;
+    // Hidden on the way, it goes on while it fades; shown again, it is already there.
+    if (isHeld || !el || (isShown && !wasShown) || isStill()) return turn(el, plan, held(wheel, plan, cam));
+    const way = towards(wheel, plan, cam, Math.random());
+    const clock = new Animation(new KeyframeEffect(null, null, TURN));
+    clock.play();
+    let frame = 0;
+    const step = () => {
+      const progress = clock.effect!.getComputedTiming().progress ?? 0;
+      turn(el, plan, way(progress));
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    step();
+    return () => {
+      cancelAnimationFrame(frame);
+      clock.cancel();
+    };
+  }, [scene, wheelNow, turn, plan, cam, isShown, isHeld]);
 }
 
 /** The four branches of a lit star, the ones on the sides a little shorter. */
@@ -205,7 +296,7 @@ const Stars = memo(function Stars({ plan, sky, links, open, wave, delays }: Star
   const first = wave && sky.find((g) => g.parentIds.length === 0 && wave.delays.has(g.id) && g.done);
   const landing = (id: GoalId) => Math.max(0, ...(wave?.runs.filter((run) => run.to === id).map((run) => run.delay + RUN) ?? []));
   return (
-    <svg className="tn-layer" data-ratio={1} width={plan.width} height={size.h} aria-hidden="true">
+    <svg className="tn-layer" width={size.w} height={size.h} aria-hidden="true">
       {/* A main star lights up: for a moment, the whole sky does. */}
       {first && (
         <g key={wave.key} data-at={first.id}>
@@ -397,12 +488,13 @@ type SceneProps = {
   spoken: ReadonlySet<GoalId>;
   /** Where the view is centred in the land; without it, in the middle. */
   cam?: number;
+  isHeld?: boolean; // a hand turns the sky
   onOpen(id: GoalId): void;
   onReach?(id: GoalId): void;
 };
 
 /** Drawn the first time it is shown, then left as it is while the other view is in front. */
-export function Scene({ cam: given, onOpen, onReach, ...shown }: SceneProps) {
+export function Scene({ cam: given, isHeld = false, onOpen, onReach, ...shown }: SceneProps) {
   const { plan, isShown, wave } = shown;
   const canDraw = isShown && hasRoom(plan.size);
   const [isDrawn, setDrawn] = useState(canDraw);
@@ -411,14 +503,16 @@ export function Scene({ cam: given, onOpen, onReach, ...shown }: SceneProps) {
   const [old, setOld] = useState(wave);
   if (!isShown && wave !== old) setOld(wave);
 
-  // Turning the view only moves the layers, the near ones faster. By hand: a CSS variable would style every star and tree again.
+  // Turning the view moves the layers of the land, the near ones faster. By hand: a CSS variable would style every star and tree again.
   const half = plan.size.w / 2;
   const cam = given ?? half;
   const scene = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    for (const layer of scene.current?.querySelectorAll<HTMLElement>(".tn-layer") ?? [])
+    for (const layer of scene.current?.querySelectorAll<HTMLElement>("[data-ratio]") ?? [])
       layer.style.transform = `translate3d(${half - cam * Number(layer.dataset["ratio"])}px, 0, 0)`;
   }, [isDrawn, half, cam]);
+  const [sight] = useState(createSight);
+  useTurn(scene, sight, plan, cam, isShown && isDrawn, isHeld);
 
   // What the view calls stays the same from one frame to the next, or a drag would draw it again.
   const [left, right] = outOfView(plan, cam);
@@ -442,6 +536,7 @@ export function Scene({ cam: given, onOpen, onReach, ...shown }: SceneProps) {
         {...shown}
         {...handlers}
         scene={scene}
+        sight={sight}
         wave={wave === old ? null : wave}
         left={pack(left.map(({ key }) => key))}
         right={pack(right.map(({ key }) => key))}
@@ -454,8 +549,9 @@ export function Scene({ cam: given, onOpen, onReach, ...shown }: SceneProps) {
 const pack = (keys: readonly string[]) => JSON.stringify(keys);
 const unpack = (keys: string) => JSON.parse(keys) as string[];
 
-type ViewProps = Omit<SceneProps, "cam" | "onReach"> & {
+type ViewProps = Omit<SceneProps, "cam" | "isHeld" | "onReach"> & {
   scene: RefObject<HTMLDivElement | null>;
+  sight: Sight;
   /** The stars out of view on each side, in one string. */
   left: string;
   right: string;
@@ -465,6 +561,7 @@ type ViewProps = Omit<SceneProps, "cam" | "onReach"> & {
 const View = memo(
   function View({
     scene,
+    sight,
     plan,
     sky,
     today,
@@ -485,7 +582,7 @@ const View = memo(
     const { size, whole } = plan;
     const phone = isPhone(size);
     const target = useMemo(() => spotsOf(plan, sky, day, today), [plan, sky, day, today]);
-    useGlide(scene, target, isLive);
+    useGlide(scene, sight, plan, target, isLive);
     const delays = useMemo(() => wave?.delays ?? new Map<GoalId, number>(), [wave]);
 
     // While the days go by, names keep the side they had: they are placed again once the stars rest.
@@ -641,8 +738,7 @@ const View = memo(
           onKeyDown={onKeyDown}
           onFocus={onFocus}
           onClick={onClick}
-          data-ratio={1}
-          style={{ width: plan.width }}
+          style={{ width: size.w }}
         >
           {stars.map(({ key, goal, stop: where, name, hit }) => (
             <Star

@@ -452,6 +452,39 @@ test("looking around with the arrow keys gives the focus to each new sentence", 
   await expect(words).toBeFocused();
 });
 
+test("the sky turns under the hand, and rests on one constellation only", async ({ page }) => {
+  await openTonight(page, [goal("a", "Alpha", 200, 300), goal("a1", "One", 200, 500, { parentIds: ["a"] }),
+    goal("b", "Beta", 900, 300), goal("b1", "Two", 900, 500, { parentIds: ["b"] })]);
+  await button(page, "Look around alone").click();
+  const [alpha, beta, trails] = [inSky(page, "Alpha"), inSky(page, "Beta"), page.locator(".tn-trails")];
+  await expect(alpha).toBeInViewport();
+  await expect(beta).not.toBeInViewport();
+  await expect(trails).toBeHidden();
+
+  await page.mouse.move(1100, 120);
+  await page.mouse.down();
+  await page.mouse.move(300, 120, { steps: 8 });
+  await expect(trails).toBeVisible();
+  await page.mouse.up();
+  await expect(trails).toBeHidden();
+  await expect(beta).toBeInViewport();
+  await expect(alpha).not.toBeInViewport();
+
+  // The whole sky, asked for on the way, does not keep the trails.
+  await page.keyboard.press("ArrowLeft");
+  await expect(trails).toBeVisible();
+  await button(page, "The whole sky").click();
+  await expect(trails).toBeHidden();
+  await button(page, "Look around").click();
+  await expect(alpha).toBeInViewport();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("ArrowRight");
+  await expect(beta).toBeInViewport();
+  await expect(trails).toBeHidden();
+  await expect(alpha).not.toBeInViewport();
+});
+
 test("a day far ahead is in the name of its star, and a long word stays on the page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openTonight(page, [goal("a", "https://www.example.org/courses/italian-for-beginners", 200, 300, { due: "2027-10-17" }),
