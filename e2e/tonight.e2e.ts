@@ -799,6 +799,28 @@ test("a finger that swipes the sky, or the words, goes to the next constellation
   await expect(begin(page)).toBeVisible();
 });
 
+test("the sky stays under the finger that turns it, and comes back when it is let go too soon", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium can be given a finger that slides");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTonight(page, trip, EIGHT_WEEKS_AGO);
+  await begin(page).click();
+  const japan = inSky(page, "Japan");
+  const middle = () => japan.evaluate((star) => new DOMMatrix(getComputedStyle(star).transform).e);
+  await expect.poll(middle).toBeGreaterThan(0);
+  await expect(page.locator(".tn-trails")).toBeHidden();
+  const rest = await middle();
+  const finger = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    finger.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: 200 }] });
+  await touch("touchStart", rest);
+  for (let by = 10; by <= 50; by += 10) await touch("touchMove", rest - by);
+  // The first pixels only tell a slide from a press.
+  await expect.poll(async () => Math.abs((await middle()) - (rest - 43))).toBeLessThan(2);
+  await touch("touchEnd");
+  await expect.poll(middle).toBeCloseTo(rest);
+  await expect(page.getByRole("heading")).toContainText("Japan");
+});
+
 test("on a phone, every star is written on one page over the sky, and a title leads back to its constellation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openTonight(page, trip, EIGHT_WEEKS_AGO);

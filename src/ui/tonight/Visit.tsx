@@ -20,7 +20,7 @@ import { Dots, Screen } from "./Tour";
 import { Menu, Replace } from "./Transfer";
 import { saveCopy, Trouble, Unread } from "./Trouble";
 import { Wish } from "./Wish";
-import { settle } from "./turn";
+import { settle, type Grip } from "./turn";
 import {
   dayAfter,
   isLongAway,
@@ -121,9 +121,10 @@ export function Visit({
   const away = visits.last ? daysUntil(today, visits.last) : 0;
   const [day, setDay] = useNights(!visits.isAgain && isLongAway(away) && sky.length > 0 ? -away : 0);
   const [isHeld, setHeld] = useState(() => pauseStore.load());
-  const [isDragging, setDragging] = useState(false);
+  const [grip, setGrip] = useState<(Grip & { hill: number }) | null>(null); // `hill`: what the hill still had to go
   const drag = useRef<{ x: number; y: number; from: number; moved: boolean } | null>(null);
   const voice = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
   const draft = useRef<Draft | null>(null);
   /** Beside the sky, the page of every star has its own: the name of a galaxy, and its last line. */
   const [naming, writing] = [useRef<Draft | null>(null), useRef<Draft | null>(null)];
@@ -154,7 +155,7 @@ export function Visit({
   const stopAt = (id: GoalId | null | undefined) => near.stops.findIndex(({ root: main }) => main.id === id);
   const stop = stopAt(faced.id) >= 0 ? stopAt(faced.id) : Math.max(0, Math.min(faced.at, end));
   const facing: Stop | undefined = near.stops[stop];
-  const centre = clamp(turned ?? facing?.centre ?? 0);
+  const centre = grip && turned !== null ? turned : clamp(turned ?? facing?.centre ?? 0); // a finger pulls the sky past its ends
   const aloneAt = phone ? near.stops.findIndex(({ root: main }) => isLone(sky, main)) : -1; // they share the last screen
   const isAlone = aloneAt >= 0 && stop >= aloneAt;
   const hasRows = phone && mode === "visit"; // the answer is under them, and what is said over them stays
@@ -602,15 +603,24 @@ export function Visit({
   const onMove = (event: PointerEvent) => {
     const hold = drag.current;
     if (!hold) return;
-    const by = hold.x - event.clientX;
     if (!hold.moved) {
-      if (Math.abs(by) < 7) return;
+      const way = Math.sign(hold.x - event.clientX);
+      if (Math.abs(hold.x - event.clientX) < 7) return;
       hold.moved = true;
+      hold.x -= way * 7; // the sky starts from where it is, without a jump
       event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
+      const box = view.current!;
+      const shiftOf = (layer: string) => new DOMMatrix(getComputedStyle(box.querySelector(layer)!).transform).e;
+      setGrip({
+        from: centre,
+        land: isWhole ? centre : W / 2 - shiftOf('.tn-scene:not([inert]) [data-ratio="1"]'),
+        x: hold.x - box.getBoundingClientRect().left - W / 2,
+        hill: -shiftOf(".tn-hills") - hillAt(),
+      });
     }
     if (isWhole) return;
-    const next = clamp(hold.from + by);
+    const pulled = hold.from + hold.x - event.clientX;
+    const next = event.pointerType === "mouse" ? clamp(pulled) : pulled;
     if (event.pointerType === "mouse") {
       if (mode === "visit" && !phone) setMode("around");
       if (nearest(next) !== stop) {
@@ -624,7 +634,7 @@ export function Visit({
     const hold = drag.current;
     drag.current = null;
     if (!hold?.moved) return;
-    setDragging(false);
+    setGrip(null);
     if (isWhole) {
       const by = hold.x - event.clientX;
       if (Math.abs(by) > W * 0.14 && facing) turnPage(by > 0 ? 1 : -1);
@@ -760,7 +770,7 @@ export function Visit({
       data-mode={mode}
       data-season={nameOf(time)}
       data-low={isLow || undefined}
-      data-drag={isDragging || undefined}
+      data-drag={grip !== null || undefined}
       data-held={isHeld || undefined}
       data-page={page ?? undefined}
       style={
@@ -1020,6 +1030,7 @@ export function Visit({
 
         <div
           className="tn-view"
+          ref={view}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -1046,13 +1057,13 @@ export function Visit({
             tonight={null}
             {...scene}
             cam={centre}
-            isHeld={isDragging}
+            grip={grip}
             onReach={turnTo}
           />
           {!phone && !isWhole && facing && (
             <Heights plan={near} at={facing.centre + W / 2 - 20} isAway={Math.abs(centre - facing.centre) > 40} />
           )}
-          <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillAt()}px` } as CSSProperties}>
+          <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillAt() - (grip?.hill ?? 0)}px` } as CSSProperties}>
             <Turning time={time}>
               {(of) =>
                 Array.from({ length: (near.stops.at(-1)?.hill ?? 0) + 1 }, (_, i) => (

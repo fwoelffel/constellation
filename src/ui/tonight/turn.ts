@@ -35,20 +35,50 @@ export function settle(plan: Plan, cam: number, way = 0) {
 /** Clearly another pole than the last one, for the surprise: a near one bends the way of the stars. On the left, where the land goes. */
 export const poleAfter = (last: number | null, luck: number) => (last !== null && last < 1.6 ? 1.8 + 0.6 * luck : 1.05 + 0.4 * luck);
 
-/** Under a hand, the sky follows: sideways. */
-export function held(wheel: Wheel, plan: Plan, cam: number): Wheel {
-  const { hill, cam: near, past } = aimOf(plan, cam);
-  const next = wheel.sides.get(hill + 1);
-  const place = wheel.sides.get(hill)?.place ?? (next ? next.place - 1 : Math.round(wheel.at));
-  const sides = new Map([[hill, { place, cam: near }]]);
-  if (past > 0) sides.set(hill + 1, { place: place + 1, cam: reachOf(plan, hill + 1).low });
-  return { at: place + past, pole: null, sides };
+/** What was left behind is forgotten. */
+const seenIn = ({ at, sides }: Wheel) => [...sides].filter(([, { place }]) => Math.abs(place - at) < 1);
+
+/** At rest in front of a view. */
+export function facing(wheel: Wheel, plan: Plan, cam: number): Wheel {
+  const { hill, cam: near } = aimOf(plan, cam);
+  const place = wheel.sides.get(hill)?.place ?? Math.round(wheel.at);
+  return { at: place, pole: null, sides: new Map([[hill, { place, cam: near }]]) };
+}
+
+/** A hand on the sky. In px: where the view was centred when it took it, where the land was then, still on its way, and how far from the middle of the view it was. */
+export type Grip = Readonly<{ from: number; land: number; x: number }>;
+/** Under a hand, the sky follows, sideways: what is under it stays under it. `start`: the wheel as the hand took it, even on its way. */
+export function held(start: Wheel, plan: Plan, { from, x }: Grip, cam: number): Wheel {
+  if (plan.stops.length === 0) return start;
+  const { hill } = aimOf(plan, from);
+  const { low, high } = reachOf(plan, hill);
+  const near = Math.min(Math.max(cam, low), high); // a wide constellation is crossed before the sky turns
+  const angleAt = (view: number) => Math.atan((x + from - view) / depthOf(plan));
+  const side = start.sides.get(hill) ?? { place: Math.round(start.at), cam: from };
+  const sides = new Map([...seenIn(start), [hill, { place: side.place, cam: side.cam + near - from }]]);
+  const next = hill + Math.sign(cam - near);
+  const place = side.place + next - hill;
+  if (![...sides.values()].some((other) => other.place === place) && plan.stops.some((stop) => stop.hill === next)) {
+    const { low: first, high: last } = reachOf(plan, next);
+    sides.set(next, { place, cam: next > hill ? first : last });
+  }
+  return { at: start.at + (angleAt(near) - angleAt(cam)) / STEP, pole: start.at === side.place ? null : start.pole, sides };
+}
+
+/** Where the hand has the land and the sky, and when, in ms. */
+export type Moment = Readonly<{ time: number; land: number; at: number }>;
+/** How fast the hand was going as it let go: 1 would end the way to `goal` in `duration`. 0 when it had stopped, or goes elsewhere. */
+export function paceOf(moments: readonly Moment[], what: "land" | "at", goal: number, duration: number, now: number) {
+  const [first, last] = [moments[0], moments.at(-1)];
+  if (!first || !last || last.time === first.time || last[what] === goal || now - last.time > 80) return 0;
+  const speed = (last[what] - first[what]) / (last.time - first.time);
+  return Math.max(0, (speed * duration) / (goal - last[what]));
 }
 
 /** The way to another view: one step, however far it is. What is still in the sky from another trip goes on with it, the same way. */
 export function towards({ at, pole, sides }: Wheel, plan: Plan, cam: number, luck = 0): (progress: number) => Wheel {
   const { hill } = aimOf(plan, cam);
-  const seen = [...sides].filter(([, { place }]) => Math.abs(place - at) < 1).toSorted(([, a], [, b]) => a.place - b.place);
+  const seen = seenIn({ at, pole, sides }).toSorted(([, a], [, b]) => a.place - b.place);
   const known = seen.find(([key]) => key === hill)?.[1];
   const [first, last] = [seen[0], seen.at(-1)];
   const place = known?.place ?? (!first || !last ? at + 1 : hill > last[0] ? last[1].place + 1 : first[1].place - 1);
@@ -122,6 +152,7 @@ const DUST = Array.from({ length: 2600 }, (_, i) => {
   return { ray: [flat * Math.cos(angle), up, flat * Math.sin(angle)] as const, light: 0.2 + 0.6 * chance(i * 3.1 + 7) ** 3 };
 });
 const TRAIL = 2; // frames of light that stay on the retina
+const OUT = 60; // px out of the view from where a trail can still reach it
 
 /** While the sky turns, its dust leaves trails; the painted one comes back as it stops. `moved`: how far since the last frame. */
 export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Iterable<Perch>, moved: number) {
@@ -135,7 +166,7 @@ export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Itera
   const late = Math.sign(moved) * Math.min(Math.abs(moved) * TRAIL, 0.05);
   const streak = (thickness: number, light: number, seen: (late: number) => Spot | null) => {
     const head = seen(0);
-    if (!head || head.y > horizon) return;
+    if (!head || head.y > horizon || head.y < -OUT || head.x < -OUT || head.x > size.w + OUT) return;
     const [middle, tail] = [seen(late / 2), seen(late)];
     if (!middle || !tail) return;
     pen.globalAlpha = light * presence * Math.min(1, (horizon - head.y) / (horizon * 0.3));

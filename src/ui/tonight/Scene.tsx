@@ -30,7 +30,7 @@ import {
 } from "./layout";
 import { quote, t } from "../language";
 import type { Time } from "./season";
-import { drawTrails, held, recounted, seenAt, towards, turnOf, type Perch, type Wheel } from "./turn";
+import { drawTrails, facing, held, paceOf, recounted, seenAt, towards, turnOf, type Grip, type Moment, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
 
 /** What a check sets off: when each star lights up, and the light that runs along the links, in ms from the check. */
@@ -161,6 +161,12 @@ function useGlide(
 
 /** As long as the land takes to go by, in style.css. */
 const TURN = { duration: 1700, easing: "cubic-bezier(0.45, 0.02, 0.15, 1)", fill: "both" } as const;
+/** What a hand lets go of keeps its speed, then slows down. `pace`: that speed, 1 being the one that ends the way in time. */
+const easingAt = (pace: number) => {
+  if (!(pace > 0.05)) return TURN.easing;
+  const x = Math.min(0.45, 1 / pace);
+  return `cubic-bezier(${x}, ${x * pace}, 0.15, 1)`;
+};
 /** Turns the sky towards another constellation, or with the hand that holds it. */
 function useTurn(
   scene: RefObject<HTMLDivElement | null>,
@@ -168,18 +174,29 @@ function useTurn(
   plan: Plan,
   cam: number,
   isShown: boolean,
-  isHeld: boolean,
+  grip: Grip | null,
+  momentsRef: RefObject<Moment[]>,
 ) {
-  const last = useRef({ plan, isShown: false });
+  const last = useRef({ plan, isShown: false, grip, start: wheelNow() });
   useLayoutEffect(() => {
-    const { plan: was, isShown: wasShown } = last.current;
-    last.current = { plan, isShown };
-    const wheel = was === plan ? wheelNow() : recounted(wheelNow(), was, plan);
+    const { plan: was, isShown: wasShown, grip: before, start: taken } = last.current;
+    const recount = (wheel: Wheel) => (was === plan ? wheel : recounted(wheel, was, plan));
+    const wheel = recount(wheelNow());
+    const start = grip && grip === before ? recount(taken) : wheel;
+    last.current = { plan, isShown, grip, start };
     const el = scene.current;
+    if (grip) {
+      const next = held(start, plan, grip, cam);
+      momentsRef.current = [...(grip === before ? momentsRef.current.slice(-5) : []), { time: performance.now(), land: landAt(cam, grip), at: next.at }];
+      return turn(el, plan, next);
+    }
+    const thrown = momentsRef.current;
+    momentsRef.current = [];
     // Hidden on the way, it goes on while it fades; shown again, it is already there.
-    if (isHeld || !el || (isShown && !wasShown) || isStill()) return turn(el, plan, held(wheel, plan, cam));
+    if (!el || (isShown && !wasShown) || isStill()) return turn(el, plan, facing(wheel, plan, cam));
     const way = towards(wheel, plan, cam, Math.random());
-    const clock = new Animation(new KeyframeEffect(null, null, TURN));
+    const easing = easingAt(paceOf(thrown, "at", way(1).at, TURN.duration, performance.now()));
+    const clock = new Animation(new KeyframeEffect(null, null, { ...TURN, easing }));
     clock.play();
     let frame = 0;
     const step = () => {
@@ -192,8 +209,10 @@ function useTurn(
       cancelAnimationFrame(frame);
       clock.cancel();
     };
-  }, [scene, wheelNow, turn, plan, cam, isShown, isHeld]);
+  }, [scene, wheelNow, turn, plan, cam, isShown, grip, momentsRef]);
 }
+/** Where the land is centred: taken on its way, it goes on from there. */
+const landAt = (cam: number, grip: Grip | null) => (grip ? grip.land + cam - grip.from : cam);
 
 /** The four branches of a lit star, the ones on the sides a little shorter. */
 const raysOf = (long: number, thin: number) =>
@@ -510,13 +529,13 @@ type SceneProps = {
   spoken: ReadonlySet<GoalId>;
   /** Where the view is centred in the land; without it, in the middle. */
   cam?: number;
-  isHeld?: boolean; // a hand turns the sky
+  grip?: Grip | null; // the hand that turns the sky
   onOpen(id: GoalId): void;
   onReach?(id: GoalId): void;
 };
 
 /** Drawn the first time it is shown, then left as it is while the other view is in front. */
-export function Scene({ cam: given, isHeld = false, onOpen, onReach, ...shown }: SceneProps) {
+export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: SceneProps) {
   const { plan, isShown, wave } = shown;
   const canDraw = isShown && hasRoom(plan.size);
   const [isDrawn, setDrawn] = useState(canDraw);
@@ -529,12 +548,19 @@ export function Scene({ cam: given, isHeld = false, onOpen, onReach, ...shown }:
   const half = plan.size.w / 2;
   const cam = given ?? half;
   const scene = useRef<HTMLDivElement>(null);
+  const moments = useRef<Moment[]>([]);
   useLayoutEffect(() => {
-    for (const layer of scene.current?.querySelectorAll<HTMLElement>("[data-ratio]") ?? [])
-      layer.style.transform = `translate3d(${half - cam * Number(layer.dataset["ratio"])}px, 0, 0)`;
-  }, [isDrawn, isShown, half, cam, shown.time]); // the layers of a new time have no place yet
+    if (!scene.current) return;
+    const land = landAt(cam, grip);
+    const easing = grip ? "" : easingAt(paceOf(moments.current, "land", land, TURN.duration, performance.now()));
+    for (const layer of scene.current.querySelectorAll<HTMLElement>("[data-ratio]")) {
+      layer.style.transitionTimingFunction = easing;
+      layer.style.transform = `translate3d(${half - land * Number(layer.dataset["ratio"])}px, 0, 0)`;
+    }
+    if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
+  }, [isDrawn, isShown, half, cam, given, grip, shown.time]); // the layers of a new time have no place yet
   const [sight] = useState(createSight);
-  useTurn(scene, sight, plan, cam, isShown && isDrawn, isHeld);
+  useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
 
   // What the view calls stays the same from one frame to the next, or a drag would draw it again.
   const [left, right] = outOfView(plan, cam);
@@ -571,7 +597,7 @@ export function Scene({ cam: given, isHeld = false, onOpen, onReach, ...shown }:
 const pack = (keys: readonly string[]) => JSON.stringify(keys);
 const unpack = (keys: string) => JSON.parse(keys) as string[];
 
-type ViewProps = Omit<SceneProps, "cam" | "isHeld" | "onReach"> & {
+type ViewProps = Omit<SceneProps, "cam" | "grip" | "onReach"> & {
   scene: RefObject<HTMLDivElement | null>;
   sight: Sight;
   /** The stars out of view on each side, in one string. */
