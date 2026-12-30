@@ -8,7 +8,7 @@ import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
-import { Fireflies, Geese, Swallows } from "./Nature";
+import { Fireflies, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
 import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -749,6 +749,17 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       </svg>
       {shareOf(time, "autumn") > 0.5 && (
         <svg className="tn-layer tn-wild" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+          <radialGradient id={`${id}-haze`}>
+            <stop stopColor={dye("#d5e2bd")} stopOpacity=".62" />
+            <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
+          </radialGradient>
+          {comesOn(today, "mist", 0.5) && (
+            <Mist
+              at={scatter(wide.valley / (170 * k), wide.valley).map((x, i) => ({ x, y: horizon + lake * (0.35 + 0.5 * chance(i * 5 + 1)) }))}
+              k={k}
+              fill={`url(#${id}-haze)`}
+            />
+          )}
           {comesOn(today, "geese", 0.25) &&
             views.map((x) => <Geese key={x} x={x * VALLEY} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={dye("#04201d")} />)}
         </svg>
