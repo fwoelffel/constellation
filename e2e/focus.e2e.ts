@@ -100,6 +100,8 @@ test.describe("in a galaxy", () => {
   test("brings the stars back into focus along a trip, without a jump", async ({ page }) => {
     await select(page, "Run");
     await expect(star(page, "Yoga")).toHaveCSS("filter", "blur(2px) brightness(0.75)");
+    // WebKit can tell the last value before it has drawn the first one: the trip would start from less.
+    await star(page, "Yoga").evaluate((it) => Promise.all(it.getAnimations().map(({ finished }) => finished)));
     const first = await page.evaluate(() => {
       const select = document.querySelector<HTMLSelectElement>('[aria-label="Galaxy shown"]')!;
       select.value = "";
