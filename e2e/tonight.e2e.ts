@@ -1101,7 +1101,29 @@ test("a snowman is made once, then stays with those who made it", async ({ page 
   await page.evaluate(() => {
     for (const one of document.getAnimations()) if (["tn-roll", "tn-put", "tn-walker", "tn-back"].includes((one as CSSAnimation).animationName)) one.finish();
   });
-  await expect(inValley(page, ".tn-walker")).toHaveCSS("opacity", "0");
-  await expect(inValley(page, ".tn-there")).toHaveCSS("opacity", "1");
-  for (const part of await inValley(page, ".tn-put").all()) await expect(part).toHaveCSS("opacity", "1");
+  const isMade = async () => {
+    await expect(inValley(page, ".tn-walker")).toHaveCSS("opacity", "0");
+    await expect(inValley(page, ".tn-there")).toHaveCSS("opacity", "1");
+    for (const part of await inValley(page, ".tn-put").all()) await expect(part).toHaveCSS("opacity", "1");
+  };
+  await isMade();
+  await button(page, "The whole sky").click();
+  await expect(page.locator(".tn-scene[data-off] .tn-roll")).toHaveCount(1);
+  await button(page, "Look around").click();
+  await expect(inValley(page, ".tn-roll")).toHaveCount(1);
+  await isMade();
+});
+
+test("people hold still when asked, and are there when the valley was already held", async ({ page }) => {
+  await seeValley(page, "2027-01-18");
+  const moves = ["tn-across", "tn-limb"];
+  await expect.poll(() => life(page, "running", moves)).toEqual(moves);
+  await button(page, "Every star").click();
+  await button(page, "Hold the valley still").click();
+  await expect.poll(() => life(page, "running", moves)).toEqual([]);
+
+  await page.reload();
+  await button(page, "Look around on my own").click();
+  await expect(inValley(page, ".tn-come")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+  expect(await life(page, "running", moves)).toEqual([]);
 });
