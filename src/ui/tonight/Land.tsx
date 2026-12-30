@@ -8,7 +8,7 @@ import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
-import { Geese, Swallows } from "./Nature";
+import { Fireflies, Geese, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
 import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -817,6 +817,21 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           {views.map((x) => (
             <Swallows key={x} x={x * VALLEY - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={dye("#04201d")} />
           ))}
+        </svg>
+      )}
+      {shareOf(time, "summer") > 0.5 && (
+        <svg className="tn-layer tn-wild" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+          <radialGradient id={`${id}-firefly`}>
+            <stop stopColor="#cdf082" stopOpacity=".6" />
+            <stop offset="1" stopColor="#cdf082" stopOpacity="0" />
+          </radialGradient>
+          <Fireflies
+            at={scatter(Math.min(160, wide.valley / (17 * k)), wide.valley).map((x, i) => {
+              const y = fold(0.05 + 0.6 * chance(i * 5 + 3) ** 2, x);
+              return { x, y: y - 6 * sizeAt(y), k: sizeAt(y) };
+            })}
+            glow={`url(#${id}-firefly)`}
+          />
         </svg>
       )}
     </>

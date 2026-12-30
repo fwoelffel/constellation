@@ -776,6 +776,10 @@ body {
   transform: translate(calc(var(--tn-from) * 0.2), -12px);
   animation: tn-flock 64s -2s linear infinite;
 }
+.tonight .tn-firefly {
+  opacity: 0.6;
+  animation: tn-firefly var(--tn-lasts) var(--tn-since) ease-in-out infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2301,6 +2305,22 @@ body {
   }
   to {
     transform: translate(var(--tn-to), -48px);
+  }
+}
+@keyframes tn-firefly {
+  from,
+  12% {
+    opacity: 0;
+    transform: none;
+  }
+  30%,
+  50% {
+    opacity: 1;
+  }
+  72%,
+  to {
+    opacity: 0;
+    transform: translate(var(--tn-far), var(--tn-down));
   }
 }
 @keyframes tn-snow {

@@ -41,3 +41,25 @@ export const Geese = ({ x, y, half, k, color }: { x: number; y: number; half: nu
     </g>
   </g>
 );
+
+/** Green lights in the grass, which come and go: too low and too soft to be stars. */
+export const Fireflies = ({ at, glow }: { at: readonly { x: number; y: number; k: number }[]; glow: string }) =>
+  at.map(({ x, y, k }, i) => {
+    const lasts = 7 + 6 * chance(i + 4);
+    return (
+      <g key={i} transform={`translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})`}>
+        <g
+          className="tn-firefly"
+          style={vary({
+            "--tn-far": `${n((chance(i * 3) - 0.5) * 36)}px`,
+            "--tn-down": `${n((chance(i * 5) - 0.7) * 14)}px`,
+            "--tn-lasts": `${n(lasts)}s`,
+            "--tn-since": `${n(-lasts * chance(i * 7 + 1))}s`,
+          })}
+        >
+          <circle r="7" fill={glow} />
+          <circle r=".8" fill="#eeffbe" />
+        </g>
+      </g>
+    );
+  });
