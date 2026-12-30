@@ -108,7 +108,7 @@ describe("a stop", () => {
     [kids({}), "« Main » n’attend plus qu’une étoile pour s’allumer. « K1 », c’est fait ? Allume-la."],
     [
       kids({ due: "2027-05-10" }, {}),
-      "« Main » arrive dans environ cinq mois. « K1 » était pour le 10 mai. Est-ce fait ? Allume-la, ou donne-lui un autre jour.",
+      "« Main » arrive dans environ cinq mois. « K1 » était pour le 10 mai. C’est fait ? Allume-la, ou donne-lui un autre jour.",
     ],
     [
       kids(failed, {}),
@@ -124,13 +124,13 @@ describe("a stop", () => {
     ],
     [
       [star("Main", { due: "2027-05-01" }), under("Main", "K1", { due: "2027-04-01" }), under("Main", "K2", lit)],
-      "« Main » repose sur l’horizon, et n’attend plus qu’une étoile pour s’allumer. « K1 » était pour le 1er avril. Est-ce fait ? Allume-la, ou donne-lui un autre jour.",
+      "« Main » repose sur l’horizon, et n’attend plus qu’une étoile pour s’allumer. « K1 » était pour le 1er avril. C’est fait ? Allume-la, ou donne-lui un autre jour.",
     ],
     [
       [star("Main"), under("Main", "K1", lit), under("Main", "K2", lit), under("Main", "K3"), under("Main", "K4", failed)],
       "Deux des quatre étoiles autour de « Main » brillent, et une a échoué. « K3 », c’est fait ? Allume-la.",
     ],
-    [[star("Main")], "« Main » est suspendue toute seule là-haut, sans date. Si c’est fait, allume-la."],
+    [[star("Main")], "« Main » est ta seule étoile, et n’a pas de date. Si c’est fait, allume-la."],
   ])("%#", (sky, said) => {
     expect(text(sayStop(sky, sky[0]!, TODAY, NONE))).toBe(said);
   });
@@ -138,7 +138,7 @@ describe("a stop", () => {
   it("gathers the others", () => {
     const sky = [star("A", { due: "2027-10-15" }), ...many(3), star("B", failed)];
     expect(text(sayRest(sky, sky, TODAY))).toBe(
-      "« A » arrive dans environ cinq mois. « B » a échoué, et garde sa place. Trois autres sont suspendues là-haut, sans date.",
+      "« A » arrive dans environ cinq mois. « B » a échoué. Trois autres n’ont pas de date.",
     );
   });
 });
@@ -146,9 +146,9 @@ describe("a stop", () => {
 describe("the page of a star", () => {
   const found = () => "un vieux chêne";
   it.each<[Partial<Goal>, string]>([
-    [{ due: "2027-05-10" }, "« Main » était pour le 10 mai. Est-ce fait ? Allume-la, ou marque-la comme échouée."],
+    [{ due: "2027-05-10" }, "« Main » était pour le 10 mai. C’est fait ? Allume-la, ou marque-la comme échouée."],
     [{ due: "2027-05-16" }, "« Main » est pour le 16 mai, demain. Déjà fait ? Allume-la, ou marque-la comme échouée."],
-    [{}, "« Main » n’a pas de date, alors elle ne se couche jamais. Est-ce fait ? Allume-la, ou marque-la comme échouée."],
+    [{}, "« Main » n’a pas de date. C’est fait ? Allume-la, ou marque-la comme échouée."],
     [
       { ...lit, doneOn: "2027-03-14" },
       "« Main » est allumée, depuis le 14 mars. Au sol, elle montre un vieux chêne. Éteins-la.",
@@ -164,7 +164,7 @@ describe("the page of a star", () => {
     const sky = [star("Main"), under("Main", "A", { galaxyIds: ["t"] }), star("Seule"), under("Main", "B", lit)];
     const say = (i: number) => text(sayLinks(sky, sky[i]!, travel, TODAY));
     expect(say(0)).toBe("Deux étoiles l’aident. « B » est allumée. « A » est encore éteinte : allume-la.");
-    expect(say(1)).toBe("Elle sert « Main » et appartient à Voyages. Ajoute une étoile qui l’aide.");
+    expect(say(1)).toBe("Elle aide « Main » et appartient à Voyages. Ajoute une étoile qui l’aide.");
     expect(say(2)).toBe(
       "Elle est seule. Tu peux la relier à une autre étoile, en ajouter une qui l’aide, ou la mettre dans une galaxie.",
     );
@@ -200,12 +200,12 @@ describe("an answer", () => {
     expect(text(sayAgain(gone, trip, trip[1]!))).toContain("« Billets » est de nouveau à allumer.");
     const taken = done(removeGoal(trip, "Billets", TODAY));
     expect(text(sayTaken(trip, taken, trip[1]!))).toBe(
-      "« Billets » a quitté le ciel. Annuler. « Trip » est encore là. « Trip » s’allume à son tour.",
+      "« Billets » n’est plus dans le ciel. Annuler. « Trip » est encore là. « Trip » s’allume à son tour.",
     );
     expect(text(sayUndone(taken, trip, "Billets"))).toBe("« Billets » est de retour dans le ciel.");
     expect(text(sayUndone(trip, trip, "Sac"))).toBe("Annulé : « Sac » est comme avant.");
     expect(text(sayAdded([], [star("A")], star("A")))).toBe(
-      "« A » a rejoint le ciel. Annuler. Donne-lui un jour, ou une étoile qui l’aide.",
+      "« A » est dans le ciel. Annuler. Donne-lui un jour, ou une étoile qui l’aide.",
     );
   });
 
@@ -226,7 +226,7 @@ it("ends the evening", () => {
   const end = (after: Sky, isBack = true) => text(sayEnd(before, after, NONE, () => "un moulin", isBack));
   expect(end(before)).toBe("C’est tout pour ce soir. Une étoile brille, comme tu l’avais laissée.");
   expect(end(before.map((g) => (g.id === "A" ? { ...g, ...lit } : g)))).toBe(
-    "C’est tout pour ce soir, et c’était une belle soirée. « A » est allumée, et dans la vallée se dresse un moulin.",
+    "C’est tout pour ce soir. « A » est allumée. Dans la vallée, tu vois maintenant un moulin.",
   );
   expect(end([...before, star("D"), star("E")])).toContain("« D » et « E » sont nouvelles dans le ciel.");
   expect(text(sayEnd(many(2), many(2), NONE, () => ""))).toBe(
@@ -239,6 +239,6 @@ it("tells a later day, and what a file would replace", () => {
     "Le 1er juin, si rien ne change, aucune étoile ne touche l’horizon. La prochaine est « A », ce jour-là.",
   );
   expect(plain(sayReplace([star("A")], []))).toBe(
-    "Mettre le ciel de ce fichier à la place du tien ? Il a une étoile. Le tien n’a aucune étoile, et disparaîtrait.",
+    "Mettre le ciel de ce fichier à la place du tien ? Il a une étoile. Le tien, qui n’a aucune étoile, sera supprimé.",
   );
 });
