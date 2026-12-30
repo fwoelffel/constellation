@@ -348,6 +348,12 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const views = plan.stops
     .map((_, stop) => homeOf(stop))
     .reduce<number[]>((kept, x) => (kept.some((one) => Math.abs(one - x) < W) ? kept : [...kept, x]), []);
+  /** Over the lake, to the side of the view that is further. */
+  const flightOf = ({ goal, kind, x, y, k: s, stop }: Thing) => {
+    if (kind !== "reeds" || !goal.done || shareOf(time, "winter") > 0.5 || !comesOn(today, `heron${goal.id}`, 0.2)) return null;
+    const seen = seenAt(x, stop);
+    return { x: ((seen < W / 2 ? W - seen : -seen) + (seen < W / 2 ? 40 : -40)) / s, y: (horizon - 45 * k - y) / s };
+  };
   const shareLit = (count: number) => count / Math.max(1, sky.length);
   const share = shareLit(sky.filter((g) => g.done).length);
   const isBack = !tonight || tonight === back || isStill();
@@ -496,7 +502,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const stand = (some: readonly Thing[]) =>
     some
       .toSorted((a, b) => a.y - b.y)
-      .map(({ key, goal, x, y, kind, k: s, depth: far }) => {
+      .map((thing) => {
+        const { key, goal, x, y, kind, k: s, depth: far } = thing;
+        const isAway = flightOf(thing) !== null; // drawn with what lives there
         const lamps = LAMPS[kind];
         const season = ownSeason(time, seedOf(goal.id));
         return (
@@ -507,9 +515,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
-            <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, season)} season={season} />
+            <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, season)} season={season} isHeronAway={isAway} />
             <g className="tn-shown">
-              <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far, time, season, kind)} season={season} />
+              <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far, time, season, kind)} season={season} isHeronAway={isAway} />
             </g>
             {lamps && (
               <g className="tn-lamp">
@@ -801,7 +809,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           <stop stopColor={dye("#d5e2bd")} stopOpacity=".5" />
           <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
         </radialGradient>
-        {things.map(({ key, goal, x, y, kind, k: s }, i) => {
+        {things.map((thing, i) => {
+          const { key, goal, x, y, kind, k: s } = thing;
+          const flight = flightOf(thing);
           const season = ownSeason(time, seedOf(goal.id));
           return (
             <g
@@ -818,6 +828,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                 isFar={whole}
                 isHome={company.some(({ home }) => home === key)}
                 smoke={`url(#${id}-smoke)`}
+                heron={flight ? { tone: litTone(thing.depth, time, season, kind), to: flight } : undefined}
               />
             </g>
           );

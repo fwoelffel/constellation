@@ -780,6 +780,13 @@ body {
   opacity: 0.6;
   animation: tn-firefly var(--tn-lasts) var(--tn-since) ease-in-out infinite;
 }
+.tonight .tn-stands {
+  animation: tn-stands 46s linear infinite;
+}
+.tonight .tn-flies {
+  opacity: 0;
+  animation: tn-flies 46s linear infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -806,7 +813,7 @@ body {
 .tonight [data-off] :is(.tn-alive, .tn-people, .tn-wild) * {
   animation: none;
 }
-.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-people *, .tn-wild *) {
+.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div, .tn-people *, .tn-wild *, .tn-stands, .tn-flies, .tn-flies *) {
   animation-play-state: paused;
 }
 
@@ -2321,6 +2328,43 @@ body {
   to {
     opacity: 0;
     transform: translate(var(--tn-far), var(--tn-down));
+  }
+}
+@keyframes tn-stands {
+  from,
+  40% {
+    opacity: 1;
+  }
+  40.4%,
+  92% {
+    opacity: 0;
+  }
+  98%,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tn-flies {
+  from,
+  40% {
+    opacity: 0;
+    transform: translateY(-5px);
+    animation-timing-function: ease-in;
+  }
+  40.4% {
+    opacity: 1;
+  }
+  52% {
+    transform: translate(calc(var(--tn-x) * 0.3), calc(var(--tn-y) * 0.7));
+  }
+  72% {
+    opacity: 1;
+    transform: translate(var(--tn-x), var(--tn-y));
+  }
+  72.1%,
+  to {
+    opacity: 0;
+    transform: translate(var(--tn-x), var(--tn-y));
   }
 }
 @keyframes tn-snow {
