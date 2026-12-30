@@ -645,9 +645,13 @@ export function Visit({
       if (Math.abs(by) > W * 0.14 && facing) turnPage(by > 0 ? 1 : -1);
       return;
     }
-    if (event.pointerType === "mouse" || !facing) return setTurned(settle(near, centre));
+    const edge = hold.from + hold.x - event.clientX; // the last moves may not be drawn yet: neither `centre` nor `stop` knows them
+    if (event.pointerType === "mouse" || !facing) {
+      const next = settle(near, clamp(edge));
+      aim(nearest(next));
+      return setTurned(next);
+    }
     // A finger turns the head: to the next constellation, or back to this one.
-    const edge = hold.from + hold.x - event.clientX;
     const [start, high] = [facing.x0 + W / 2, facing.x0 + facing.w - W / 2];
     const isPast = edge > high + W * 0.14;
     // During the visit, the next stop; otherwise the next constellation.
