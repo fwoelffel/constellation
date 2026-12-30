@@ -1503,6 +1503,10 @@ body {
   .tonight .tn-more {
     line-height: 1.62;
   }
+  /* iOS does not scroll what lets the finger through: `pressNearest` passes the press on to the sky. */
+  .tonight .tn-voice[data-tour] {
+    pointer-events: auto;
+  }
 }
 
 @keyframes tn-rise {

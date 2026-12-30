@@ -305,6 +305,11 @@ export function pressNearest(event: MouseEvent) {
     !matchMedia("(pointer: coarse)").matches
   )
     return;
+  if (target.matches("[data-tour]")) {
+    // Above the words of a constellation, what is seen is the sky.
+    const under = document.elementsFromPoint(event.clientX, event.clientY);
+    return under.map((element) => element.closest("button")).find(Boolean)?.click();
+  }
   const near = [...page.querySelectorAll<HTMLElement>(".tn-word, .tn-pick select")]
     .flatMap((word) =>
       [...word.getClientRects()].map((box) => {

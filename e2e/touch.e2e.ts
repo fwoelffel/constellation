@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alert, button, card, create, doneBox, doneOnField, goal, open, seedRaw, star, titleField } from "./helpers";
+import { alert, button, card, create, doneBox, doneOnField, goal, inSky, open, openTonight, seedRaw, star, titleField } from "./helpers";
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Playwright gives Firefox no coarse pointer");
@@ -198,4 +198,28 @@ test("does not check a goal because Safari wrote today in its empty date", async
   await page.reload();
   await star(page, "Seedlings").tap();
   await expect(doneOnField(page)).toHaveValue("2027-01-09");
+});
+
+test("in ?tonight, a long constellation scrolls under the finger, and the sky above it is still touched", async ({ page, browserName }) => {
+  const steps = Array.from({ length: 20 }, (_, i) => goal(`s${i}`, `Step ${i + 1}.`, 100 + i * 60, 500, { parentIds: ["j"] }));
+  await openTonight(page, [goal("j", "Japan", 640, 300), ...steps]);
+  await button(page, "Begin the visit").click();
+  await expect(page.getByRole("heading")).toContainText("Japan");
+  // iOS scrolls nothing that lets the finger through, which no engine of Playwright shows.
+  await expect(page.locator(".tn-voice")).toHaveCSS("pointer-events", "auto");
+
+  if (browserName === "chromium") {
+    const last = page.getByRole("checkbox", { name: "Step 20." });
+    await expect(last).not.toBeInViewport();
+    await swipe(page, { x: 200, y: 640 }, { x: 200, y: 400 }, { x: 200, y: 100 });
+    await swipe(page, { x: 200, y: 640 }, { x: 200, y: 400 }, { x: 200, y: 100 });
+    await swipe(page, { x: 200, y: 640 }, { x: 200, y: 400 }, { x: 200, y: 100 });
+    await last.click({ trial: true }); // nothing covers it
+    await page.locator(".tn-voice").evaluate((voice) => voice.scrollTo(0, 0));
+  }
+
+  await expect(page.locator(".tn-trails")).toBeHidden(); // the sky has turned
+  const { x, y, width, height } = (await inSky(page, "Japan").boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await expect(button(page, "Back to the sky")).toBeVisible();
 });
