@@ -749,6 +749,16 @@ body {
   opacity: 0;
   animation: tn-swims 19s linear infinite;
 }
+.tonight .tn-flame {
+  animation: tn-flame var(--tn-step) ease-in-out infinite alternate;
+}
+.tonight .tn-flicker {
+  animation: tn-flicker 1.9s ease-in-out infinite alternate;
+}
+.tonight .tn-spark {
+  opacity: 0;
+  animation: tn-spark 4.4s calc(var(--tn-turn) * -0.73s) ease-out infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2218,6 +2228,25 @@ body {
   to {
     opacity: 0;
     transform: translate(-54px, -31px);
+  }
+}
+@keyframes tn-flame {
+  to {
+    transform: scale(0.92, 1.14) skewX(5deg);
+  }
+}
+@keyframes tn-flicker {
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes tn-spark {
+  12% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--tn-far), -20px);
   }
 }
 @keyframes tn-snow {

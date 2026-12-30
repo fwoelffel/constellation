@@ -1023,15 +1023,16 @@ test("what lives in the valley comes with the light, holds still when asked, and
   await expect(inValley(page, ".tn-passer")).toBeAttached();
 });
 
-const SCENES = [".tn-deep", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-stroke", ".tn-oar", "[transform*=skewY]:has(.tn-across)", ".tn-ready", ".tn-passer"];
+const SCENES = [".tn-deep", ".tn-slope", ".tn-roll", ".tn-sip", ".tn-stroke", ".tn-oar", "[transform*=skewY]:has(.tn-across)", ".tn-ready", ".tn-flame", ".tn-passer"];
 for (const [day, name, there, isFrozen] of [
   ["2027-01-18", "skaters", ".tn-deep", true],
   ["2027-01-20", "a sledge", ".tn-slope", true],
   ["2027-01-21", "a snowman", ".tn-roll", true],
   ["2027-04-01", "a picnic", ".tn-sip", false],
   ["2027-07-03", "bathers", ".tn-stroke", false],
-  ["2027-07-02", "a rowing boat", ".tn-oar", false],
+  ["2027-07-09", "a rowing boat", ".tn-oar", false],
   ["2027-07-01", "a jump from the jetty", ".tn-ready", false],
+  ["2027-07-02", "a campfire", ".tn-flame", false],
   ["2027-10-01", "walkers", "[transform*=skewY]:has(.tn-across)", false],
 ] as const)
   test(`one scene an evening: ${name} in its season, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
