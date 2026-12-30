@@ -233,6 +233,7 @@ body {
   left: 0;
   max-width: none;
   pointer-events: none;
+  cursor: default; /* not the one of the view: when it changes under a hand, Safari paints the whole valley again */
   transition: transform 1.7s cubic-bezier(0.45, 0.02, 0.15, 1);
 }
 .tonight [data-drag] .tn-layer {
