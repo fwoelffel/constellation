@@ -40,7 +40,7 @@ function Shed({ kind, seed, colors, count }: { kind: Kind; seed: number; colors:
       <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
         <path
           className="tn-leaf"
-          d="M-2 0Q0-2.2 2.4 0Q0 1.6-2 0z"
+          d="M-1 0Q0-1.1 1.2 0Q0 .8-1 0z"
           fill={colors[i % colors.length]}
           style={vary({
             "--tn-far": `${(40 + pick(4) * 70).toFixed(1)}px`,
@@ -107,7 +107,7 @@ export const Life = ({ id, kind, seed, season, isFar, isHome, smoke, heron }: Li
   return (
     <>
       {CHIMNEYS[kind] && season !== "summer" && <Smoke at={CHIMNEYS[kind]} fill={smoke} />}
-      {falling && <Shed kind={kind} seed={seed} colors={falling} count={isFar ? 4 : 14} />}
+      {falling && <Shed kind={kind} seed={seed} colors={falling} count={isFar ? 4 : 18} />}
       {isHome && <Passer kind={kind} id={id} />}
       {heron && (
         <g transform="translate(5 1)">
