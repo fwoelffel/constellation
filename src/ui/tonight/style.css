@@ -608,6 +608,65 @@ body {
   animation-play-state: paused;
 }
 
+/* What moves in the valley */
+.tonight .tn-alive {
+  opacity: 0;
+  transition:
+    opacity 1s,
+    transform 1.1s var(--tn-ease);
+}
+/* People and smoke come a little after the lamp. */
+.tonight .tn-alive[data-lit] {
+  opacity: 1;
+  transition:
+    opacity 3s calc(var(--tn-delay) + 3200ms),
+    transform 1.1s var(--tn-ease);
+}
+.tonight .tn-puff {
+  opacity: 0;
+  animation: tn-smoke 18s calc(var(--tn-turn) * -2s) linear infinite;
+}
+.tonight .tn-leaf {
+  opacity: 0;
+  animation: tn-leaf var(--tn-lasts) var(--tn-since) linear infinite;
+}
+.tonight .tn-passer {
+  fill: #4a381f;
+  stroke: #4a381f;
+  stroke-width: 0;
+  transform: translateX(var(--tn-halt));
+  animation: tn-passer 48s linear infinite;
+}
+.tonight .tn-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 1.4s;
+  mask-image: linear-gradient(transparent 8%, #000 var(--tn-horizon));
+}
+.tonight .tn-snow div {
+  position: absolute;
+  inset: -600px -20px 0;
+  background-size: 600px 600px;
+  animation:
+    tn-snow 40s linear infinite,
+    tn-sway 17s ease-in-out infinite alternate;
+}
+.tonight .tn-snow div:nth-child(2) {
+  animation-duration: 28s, 21s;
+}
+.tonight .tn-snow div:nth-child(3) {
+  animation-duration: 20s, 18s;
+}
+.tonight .tn-alive:not([data-lit]) *,
+.tonight [data-off] .tn-alive * {
+  animation: none;
+}
+.tonight [data-held] :is(.tn-puff, .tn-leaf, .tn-passer, .tn-snow div) {
+  animation-play-state: paused;
+}
+
 /* Words */
 .tonight .tn-edge {
   position: absolute;
@@ -1637,7 +1696,87 @@ body {
   }
 }
 
+@keyframes tn-smoke {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(34px, -52px) scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes tn-leaf {
+  from {
+    transform: none;
+    opacity: 0;
+    animation-timing-function: ease-in;
+  }
+  6% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(calc(var(--tn-far) * 0.34), calc(var(--tn-down) * 0.2)) rotate(150deg);
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    transform: translate(calc(var(--tn-far) * 0.5), calc(var(--tn-down) * 0.58)) rotate(210deg);
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: translate(calc(var(--tn-far) * 0.94), calc(var(--tn-down) * 0.9)) rotate(400deg);
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--tn-far), var(--tn-down)) rotate(430deg);
+    opacity: 0;
+  }
+}
+/* In, a while at the window, out; then back, the other way round. */
+@keyframes tn-passer {
+  from {
+    transform: translateX(var(--tn-from));
+  }
+  4%,
+  26% {
+    transform: translateX(var(--tn-halt));
+  }
+  31%,
+  62% {
+    transform: translateX(var(--tn-to));
+  }
+  62.01% {
+    transform: translateX(var(--tn-to)) scaleX(-1);
+  }
+  70%,
+  to {
+    transform: translateX(var(--tn-from)) scaleX(-1);
+  }
+}
+@keyframes tn-snow {
+  to {
+    translate: 0 600px;
+  }
+}
+@keyframes tn-sway {
+  from {
+    transform: translateX(-18px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tonight .tn-snow {
+    display: none;
+  }
   .tonight *,
   .tonight *::before,
   .tonight *::after {

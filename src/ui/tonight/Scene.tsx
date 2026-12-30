@@ -801,7 +801,7 @@ const View = memo(
         <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} />
         <Turning of={time}>
           {(of, turn) => (
-            <Land plan={plan} sky={sky} delays={delays} tonight={tonight} time={of} hasTurned={turn > 0} />
+            <Land plan={plan} sky={sky} delays={delays} tonight={tonight} today={today} time={of} hasTurned={turn > 0} />
           )}
         </Turning>
         <div

@@ -1,6 +1,6 @@
 // The season of the day that is shown: it only paints the valley, and changes nothing to the stars.
 import type { IsoDate } from "@/domain/goal";
-import { chance } from "../chance";
+import { chance, seedOf } from "../chance";
 
 export const SEASONS = ["winter", "spring", "summer", "autumn"] as const;
 export type Season = (typeof SEASONS)[number];
@@ -34,6 +34,9 @@ export const ownSeason = (time: Time, seed: number): Season => {
   const [goes, comes, far] = between(time);
   return far > 0.1 + 0.8 * chance(seed + 77) ? comes : goes;
 };
+
+/** What comes on some evenings only: the same all day, and at each reload. */
+export const comesOn = (day: IsoDate, what: string, odds: number) => chance(seedOf(day + what)) < odds;
 
 const hex = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 export const mix = (a: string, b: string, t: number) => {

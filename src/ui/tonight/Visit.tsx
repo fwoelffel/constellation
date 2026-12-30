@@ -4,7 +4,7 @@ import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { t } from "../language";
-import { Dust } from "./Air";
+import { Dust, Snow } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf, Hill } from "./Land";
@@ -1070,6 +1070,7 @@ export function Visit({
             grip={grip}
             onReach={turnTo}
           />
+          <Snow today={today} time={time} />
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillAt() - (grip?.hill ?? 0)}px` } as CSSProperties}>
             <Turning of={time}>
               {(of) =>
