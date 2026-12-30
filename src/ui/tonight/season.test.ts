@@ -1,0 +1,40 @@
+import { expect, it } from "vitest";
+import { nameOf, ownSeason, paint, shareOf, timeOf } from "./season";
+
+it.each([
+  ["2027-01-15", 0],
+  ["2027-02-18", 0],
+  ["2027-02-19", 0.2], // ten days before March, eleven in a leap year
+  ["2028-02-19", 0],
+  ["2028-02-29", 0.4],
+  ["2027-03-01", 0.6],
+  ["2027-03-10", 0.8],
+  ["2027-03-11", 1],
+  ["2027-07-31", 2],
+  ["2027-11-20", 3],
+  ["2027-11-21", 3.2],
+  ["2027-12-01", 3.6],
+  ["2027-12-10", 3.8],
+  ["2027-12-11", 0],
+])("on %s, the year is at %d", (day, time) => expect(timeOf(day)).toBeCloseTo(time));
+
+it("goes from one season to the next at the first day of a month", () => {
+  expect(nameOf(timeOf("2027-11-30"))).toBe("autumn");
+  expect(nameOf(timeOf("2027-12-01"))).toBe("winter");
+  expect(shareOf(3.8, "winter")).toBeCloseTo(0.8);
+  expect(shareOf(3.8, "spring")).toBe(0);
+});
+
+it("changes things one after the other, never back, and all of them in the end", () => {
+  const bare = (time: number) => Array.from({ length: 50 }, (_, i) => i).filter((i) => ownSeason(time, i) === "winter");
+  expect(bare(3)).toHaveLength(0);
+  expect(bare(3.4).length).toBeGreaterThan(bare(3.2).length);
+  expect(bare(3.6)).toEqual(expect.arrayContaining(bare(3.4)));
+  expect(bare(0)).toHaveLength(50);
+});
+
+it("leaves the greens of summer as they are drawn, and finds a colour for black and white", () => {
+  expect(paint(2, "ground", "#103733")).toBe("#103733");
+  expect(paint(0, "ground", "#000000")).toBe("#020a12");
+  expect(paint(0, "ground", "#ffffff")).toBe("#ffffff");
+});

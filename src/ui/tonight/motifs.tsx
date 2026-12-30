@@ -1,5 +1,6 @@
 // Everything that grows and stands in the valley, drawn once in the dark and once in the light.
 import { chance } from "../chance";
+import { mix, paint, paintIn, type Season, type Time } from "./season";
 
 const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
 const SUB = [
@@ -36,33 +37,40 @@ const LIT = {
   shade: "#54705f",
   roof: "#2f5b4d",
   wood: "#7a8769",
+  leaf: "#24584a",
+  leafMid: "#437a60",
+  leafHigh: "#b4c79a",
+  snow: "#f4f8f0",
 };
 export type Tone = typeof LIT;
 
-const hex = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-const mix = (a: string, b: string, t: number) => {
-  const [p, q] = [hex(a), hex(b)];
-  return `#${p
-    .map((v, i) =>
-      Math.round(v + (q[i]! - v) * t)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
+const GOLD = { leaf: "#85652a", leafMid: "#c99a3d", leafHigh: "#f3d98a" };
+/** The trees that do not have the leaves of the others. */
+const FOLIAGE: Partial<Record<Season, Partial<Record<Kind, Partial<Tone>>>>> = {
+  spring: { orchard: { leaf: "#9a6b7e", leafMid: "#dda8b6", leafHigh: "#fdebec" } },
+  autumn: { birches: GOLD, poplars: GOLD, willow: GOLD },
 };
 /** The air between you and the far shore: what is far fades into it, in the dark as in the light. */
-export const litTone = (depth: number) =>
-  Object.fromEntries(
-    Object.entries(LIT).map(([key, color]) => [key, mix(mix(color, "#6f9f86", 0.42 * (1 - depth)), "#123c34", 0.22 * depth)]),
+export const litTone = (depth: number, time: Time, season: Season, kind: Kind) => {
+  const [haze, near] = [paint(time, "ground", "#6f9f86"), paint(time, "ground", "#123c34")];
+  const own: Partial<Tone> = FOLIAGE[season]?.[kind] ?? {};
+  return Object.fromEntries(
+    Object.entries(LIT).map(([key, green]) => {
+      const color = own[key as keyof Tone] ?? paintIn(season, key.startsWith("leaf") ? "leaves" : "things", green);
+      return [key, mix(mix(color, haze, 0.42 * (1 - depth)), near, 0.22 * depth)];
+    }),
   ) as Tone;
-export const darkTone = (depth: number) => {
-  const color = mix("#062421", "#020e0d", Math.min(1, depth * 1.25));
-  return Object.fromEntries(Object.keys(LIT).map((key) => [key, color])) as Tone;
+};
+export const darkTone = (depth: number, season: Season) => {
+  const color = paintIn(season, "things", mix("#062421", "#020e0d", Math.min(1, depth * 1.25)));
+  return { ...Object.fromEntries(Object.keys(LIT).map((key) => [key, color])), snow: mix(color, "#8fb0c2", 0.22) } as Tone;
 };
 
 const n = (value: number) => value.toFixed(1);
 
-function Fir({ x, h, w, seed, tone }: { x: number; h: number; w: number; seed: number; tone: Tone }) {
+type FirProps = { x: number; h: number; w: number; seed: number; tone: Tone; season: Season };
+function Fir({ x, h, w, seed, tone, season }: FirProps) {
+  const isWhite = season === "winter";
   const tiers = 8;
   const [left, right, light]: [string[], string[], string[]] = [[], [], []];
   for (let i = 1; i <= tiers; i++) {
@@ -77,14 +85,44 @@ function Fir({ x, h, w, seed, tone }: { x: number; h: number; w: number; seed: n
     <>
       <path d={`M${x - 1.6} 0V${-h * 0.15}h3.2V0z`} fill={tone.wood} />
       <path d={`M${x} ${-h - 3}L${left.join("L")}L${right.join("L")}z`} fill={tone.body} />
-      <path d={light.join("")} fill="none" stroke={tone.high} strokeWidth="1.3" strokeLinecap="round" opacity=".75" />
+      <path
+        d={light.join("")}
+        fill="none"
+        stroke={isWhite ? tone.snow : tone.high}
+        strokeWidth={isWhite ? 4 : 1.3}
+        strokeLinecap="round"
+        opacity=".75"
+      />
     </>
   );
 }
 
 type Mass = readonly [x: number, y: number, rx: number, ry: number];
 /** Leaves in clumps: dark ones behind, then lighter ones and dabs of light on the side of the sky. */
-function Leaves({ masses, seed, tone }: { masses: readonly Mass[]; seed: number; tone: Tone }) {
+function Leaves({ masses, seed, tone, season }: { masses: readonly Mass[]; seed: number; tone: Tone; season: Season }) {
+  if (season === "winter") {
+    // Only the branches are left, with a little snow on them.
+    const boughs = masses.flatMap(([x, y, rx, ry], m) =>
+      Array.from({ length: 9 }, (_, i) => {
+        const turn = -2.9 + (2.66 * i) / 8 + (chance(seed + m * 17 + i) - 0.5) * 0.3;
+        const far = 0.75 + 0.35 * chance(seed + m * 17 + i * 3);
+        const [ex, ey] = [x + Math.cos(turn) * rx * far, y + Math.sin(turn) * ry * far];
+        const [mx, my] = [x + Math.cos(turn) * rx * 0.3, y + ry * 0.1];
+        const [fx, fy] = [(mx + ex) / 2, (my + ey) / 2];
+        const fork = `M${n(fx)} ${n(fy)}l${n(rx * 0.16)} ${n(-ry * 0.34)}`;
+        return {
+          bough: `M${n(x)} ${n(y + ry)}Q${n(mx)} ${n(my)} ${n(ex)} ${n(ey)}${fork}`,
+          tip: `M${n(fx)} ${n(fy - 1)}L${n(ex)} ${n(ey - 1)}`,
+        };
+      }),
+    );
+    return (
+      <g fill="none" strokeLinecap="round">
+        <path d={boughs.map(({ bough }) => bough).join("")} stroke={tone.wood} strokeWidth="1.3" />
+        <path d={boughs.map(({ tip }) => tip).join("")} stroke={tone.snow} strokeWidth="1" />
+      </g>
+    );
+  }
   const dabs = (count: number, [x, y, rx, ry]: Mass, from: number, size: number, lift: number, reach: number) =>
     Array.from({ length: count }, (_, i) => {
       const turn = chance(from + i * 2.7) * 6.283;
@@ -110,13 +148,39 @@ function Leaves({ masses, seed, tone }: { masses: readonly Mass[]; seed: number;
             )
             .join("") + all(20, 1, 5.4, 0, 0.86)
         }
-        fill={tone.body}
+        fill={tone.leaf}
       />
-      <path d={all(15, 50, 3.6, 0.16, 0.8)} fill={tone.mid} />
-      <path d={all(17, 90, 1.5, 0.3, 0.72)} fill={tone.high} opacity=".8" />
+      <path d={all(15, 50, 3.6, 0.16, 0.8)} fill={tone.leafMid} />
+      <path d={all(17, 90, 1.5, 0.3, 0.72)} fill={tone.leafHigh} opacity=".8" />
     </>
   );
 }
+
+/** What the snow covers. The firs, the walls and the stones carry theirs in their own drawing. */
+const caps = (tops: readonly (readonly [x: number, y: number])[]) =>
+  tops.map(([x, y]) => `M${x - 11} ${y + 13}q2-12 11-14 9 2 11 14-5-4-11-2-6-2-11 2z`).join("");
+const SNOW: Partial<Record<Kind, string>> = {
+  house: "M-22-57H37L64-29Q57-34 51-31T38-32 26-30 14-32 5-29L-22-54-49-25-53-27zM26-68H40V-72H26z",
+  mill: "M-16-64Q-14-82 0-85Q14-82 16-64Q8-70 0-66T-16-64z",
+  farm: "M-24-60H35L60-32Q53-37 46-34T32-35 20-32 8-34 2-32L-24-57-49-30-53-32zM64-57Q75-73 86-57Q80-62 75-60T64-57z",
+  observatory: "M-34-46Q-30-76 0-79Q9-78 14-74Q-6-72-14-62T-34-46zM30-19L37-32H61L67-19Q61-25 55-21T44-22 30-19z",
+  cottage: "M-44-20Q-34-54-16-55H16Q34-54 44-20Q37-34 28-31T12-33-4-30-20-33-44-20zM19-66H30V-70H19z",
+  bridge: "M-62-2Q-34-41 0-41T62-2V-6Q34-45 0-45T-62-6z",
+  gate: "M-69-13Q-44-18-20-15V-19Q-44-23-69-17zM22-15Q46-18 70-10V-14Q46-23 22-19z",
+  hay: caps([
+    [-34, -31],
+    [6, -37],
+    [40, -29],
+  ]),
+  hives: caps([
+    [-42, -36],
+    [-14, -30],
+    [14, -36],
+    [42, -30],
+  ]),
+  boat: "M-38-13Q-4 1 36-17Q2-13-38-13z",
+  jetty: "M-20-2L6-47 15-47 4-2z",
+};
 
 /** Where a lamp stands in each drawing of a main star: it comes on last. */
 export const LAMPS: Partial<Record<Kind, readonly (readonly [x: number, y: number, w: number, h: number])[]>> = {
@@ -133,7 +197,17 @@ export const LAMPS: Partial<Record<Kind, readonly (readonly [x: number, y: numbe
   ],
 };
 
-export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: Tone }) {
+type MotifProps = { kind: Kind; seed: number; tone: Tone; season: Season };
+export function Motif(props: MotifProps) {
+  return (
+    <>
+      <Drawing {...props} />
+      {props.season === "winter" && SNOW[props.kind] && <path d={SNOW[props.kind]} fill={props.tone.snow} />}
+    </>
+  );
+}
+
+function Drawing({ kind, seed, tone, season }: MotifProps) {
   switch (kind) {
     case "house":
       return (
@@ -300,8 +374,10 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
           ].map(([x, y], i) => (
             <g key={x} transform={`translate(${x} ${y})`}>
               <path d="M-1.5 0V-16H1.5V0z" fill={tone.wood} />
-              <Leaves tone={tone} seed={seed + i * 11} masses={[[0, -24, 13, 12]]} />
-              <path d="M-6-22h.1M3-28h.1M5-19h.1M-2-32h.1" stroke={tone.pale} strokeWidth="3.2" strokeLinecap="round" />
+              <Leaves season={season} tone={tone} seed={seed + i * 11} masses={[[0, -24, 13, 12]]} />
+              {season !== "winter" && (
+                <path d="M-6-22h.1M3-28h.1M5-19h.1M-2-32h.1" stroke={tone.pale} strokeWidth="3.2" strokeLinecap="round" />
+              )}
             </g>
           ))}
         </>
@@ -339,12 +415,25 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
                 <path d="M-1.5 0V-14H1.5V0z" fill={tone.wood} />
                 <path
                   d={`M0 ${n(-h)}Q8 ${n(-h * 0.62)} 8.5 ${n(-h * 0.36)}Q7-9 0-8Q-7-9-8.5 ${n(-h * 0.36)}Q-8 ${n(-h * 0.62)} 0 ${n(-h)}z`}
-                  fill={tone.body}
+                  fill={season === "winter" ? "none" : tone.leaf}
                 />
+                {season === "winter" && (
+                  <path
+                    d={[0.2, 0.32, 0.44, 0.56, 0.68].reduce(
+                      (d, t) =>
+                        `${d}M0 ${n(-h * t)}q-6 ${n(-h * 0.06)}-6 ${n(-h * 0.2)}M0 ${n(-h * (t + 0.05))}q6 ${n(-h * 0.06)} 6 ${n(-h * 0.2)}`,
+                      `M0-10V${n(-h * 0.96)}`,
+                    )}
+                    fill="none"
+                    stroke={tone.wood}
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                  />
+                )}
                 <path
                   d={`M-1 ${n(-h * 0.9)}Q-5 ${n(-h * 0.6)}-5.5 ${n(-h * 0.36)}M0 ${n(-h * 0.7)}Q-2 ${n(-h * 0.5)}-1.5 ${n(-h * 0.28)}M3 ${n(-h * 0.55)}Q4 ${n(-h * 0.4)} 3-14`}
                   fill="none"
-                  stroke={tone.high}
+                  stroke={tone.leafHigh}
                   strokeWidth="1.3"
                   strokeLinecap="round"
                   opacity=".7"
@@ -358,7 +447,7 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
       return (
         <>
           <path d="M-8 2Q-3-20-9-44L-3-46Q0-36 5-48L10-46Q3-22 9 2z" fill={tone.wood} />
-          <Leaves tone={tone} seed={seed} masses={[[0, -66, 34, 18]]} />
+          <Leaves season={season} tone={tone} seed={seed} masses={[[0, -66, 34, 18]]} />
           <path
             d={Array.from({ length: 21 }, (_, i) => {
               const x = -46 + i * 4.6;
@@ -366,7 +455,7 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
               return `M${n(x * 0.8)} ${n(top)}Q${n(x * 1.15)} ${n(top + 14)} ${n(x * 1.1)} ${n(top + 38 + chance(seed + i) * 24)}`;
             }).join("")}
             fill="none"
-            stroke={tone.mid}
+            stroke={tone.leafMid}
             strokeWidth="2.6"
             strokeLinecap="round"
           />
@@ -377,7 +466,7 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
               return `M${n(x * 0.8)} ${n(top)}Q${n(x * 1.12)} ${n(top + 14)} ${n(x * 1.06)} ${n(top + 30 + chance(seed + i * 3) * 18)}`;
             }).join("")}
             fill="none"
-            stroke={tone.high}
+            stroke={tone.leafHigh}
             strokeWidth="1"
             strokeLinecap="round"
             opacity=".8"
@@ -447,9 +536,9 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
     case "firs":
       return (
         <>
-          <Fir x={-27} h={74} w={42} seed={seed} tone={tone} />
-          <Fir x={24} h={64} w={38} seed={seed + 40} tone={tone} />
-          <Fir x={-1} h={100} w={52} seed={seed + 80} tone={tone} />
+          <Fir x={-27} h={74} w={42} seed={seed} tone={tone} season={season} />
+          <Fir x={24} h={64} w={38} seed={seed + 40} tone={tone} season={season} />
+          <Fir x={-1} h={100} w={52} seed={seed + 80} tone={tone} season={season} />
         </>
       );
     case "oak":
@@ -457,6 +546,7 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
         <>
           <path d="M-7 0Q-3-16-5-34L-16-48-12-51-2-40 0-58 4-40 15-52 18-48 6-33Q5-14 10 0z" fill={tone.wood} />
           <Leaves
+            season={season}
             tone={tone}
             seed={seed}
             masses={[
@@ -500,6 +590,7 @@ export function Motif({ kind, seed, tone }: { kind: Kind; seed: number; tone: To
               <g key={x}>
                 <path d={`M${x} 0L${x + 1} ${n(-h)}`} stroke={tone.pale} strokeWidth="2.4" />
                 <Leaves
+                  season={season}
                   tone={tone}
                   seed={seed + i * 9}
                   masses={[

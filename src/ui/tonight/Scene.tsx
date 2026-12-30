@@ -10,6 +10,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { dueStatusOf, isLeaf, progressOf, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
@@ -28,6 +29,7 @@ import {
   type Plan,
 } from "./layout";
 import { quote, t } from "../language";
+import type { Time } from "./season";
 import { drawTrails, held, recounted, seenAt, towards, turnOf, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
 
@@ -472,10 +474,30 @@ function Beyond({ side, count, top, onTurn }: { side: Side; count: number; top: 
   );
 }
 
+/** How long a change of the valley takes to fade in, in ms. */
+const FADE = 1400;
+/** What a time of the year paints: the one that goes stays in front of the new one until it has faded. */
+export function Turning({ time, children }: { time: Time; children(time: Time, hasTurned: boolean): ReactNode }) {
+  const [turns, setTurns] = useState([{ time, key: 0 }]);
+  const now = turns.at(-1)!;
+  if (now.time !== time) setTurns([...(isStill() ? [] : turns.slice(-2)), { time, key: now.key + 1 }]);
+  useEffect(() => {
+    if (turns.length < 2) return;
+    const faded = setTimeout(() => setTurns((all) => all.slice(-1)), FADE);
+    return () => clearTimeout(faded);
+  }, [turns]);
+  return turns.toReversed().map((turn, i) => (
+    <div key={turn.key} className="tn-season" data-gone={i > 0 || undefined}>
+      {children(turn.time, turn.key > 0)}
+    </div>
+  ));
+}
+
 type SceneProps = {
   plan: Plan;
   sky: Sky;
   today: IsoDate;
+  time: Time;
   /** Counted from today, and a fraction while the days go by. */
   day: number;
   isLive: boolean;
@@ -510,7 +532,7 @@ export function Scene({ cam: given, isHeld = false, onOpen, onReach, ...shown }:
   useLayoutEffect(() => {
     for (const layer of scene.current?.querySelectorAll<HTMLElement>("[data-ratio]") ?? [])
       layer.style.transform = `translate3d(${half - cam * Number(layer.dataset["ratio"])}px, 0, 0)`;
-  }, [isDrawn, half, cam]);
+  }, [isDrawn, isShown, half, cam, shown.time]); // the layers of a new time have no place yet
   const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, isHeld);
 
@@ -565,6 +587,7 @@ const View = memo(
     plan,
     sky,
     today,
+    time,
     day,
     isLive,
     isShown,
@@ -730,7 +753,11 @@ const View = memo(
     return (
       <div className="tn-scene" ref={scene} data-whole={whole || undefined} data-off={!isShown || undefined} inert={!isShown}>
         <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} />
-        <Land plan={plan} sky={sky} delays={delays} tonight={tonight} />
+        <Turning time={time}>
+          {(of, hasTurned) => (
+            <Land plan={plan} sky={sky} delays={delays} tonight={tonight} time={of} hasTurned={hasTurned} />
+          )}
+        </Turning>
         <div
           className="tn-layer tn-names"
           role="group"

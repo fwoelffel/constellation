@@ -1,9 +1,10 @@
-// What is not needed every evening, folded in a menu: the sky in a file, and the way to the current interface.
+// What is not needed every evening, folded in a menu: the season of the valley, the sky in a file, and the way to the current interface.
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "../language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
+import { SEASONS, type Season } from "./season";
 import { sayReplace, type Told } from "./words";
 
 type MenuProps = {
@@ -14,8 +15,11 @@ type MenuProps = {
   onExport: (() => void) | false;
   onSwitch(): void;
   onLanguage(): void;
+  /** The season chosen; null: the one of the date. */
+  chosen: Season | null;
+  onSeason(season: Season | null): void;
 };
-export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage, chosen, onSeason }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -29,7 +33,13 @@ export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage }: Me
       <button type="button" className="tn-do" id="tn-open-import" popoverTarget="tn-menu">
         Menu
       </button>
-      <div id="tn-menu" className="tn-menu" popover="auto" onClick={(event) => event.currentTarget.hidePopover()}>
+      <div
+        id="tn-menu"
+        className="tn-menu"
+        popover="auto"
+        // It stays open to try one season after the other.
+        onClick={(event) => (event.target as Element).closest("button") && event.currentTarget.hidePopover()}
+      >
         {onPick && (
           <>
             <button type="button" className="tn-do" onClick={() => leave() && picker.current!.click()}>
@@ -55,6 +65,15 @@ export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage }: Me
         <button type="button" className="tn-do" onClick={() => leave() && onSwitch()}>
           {t("sky.classicView")}
         </button>
+        <fieldset>
+          <legend>{t("tonight.season.name")}</legend>
+          {[null, ...SEASONS].map((season) => (
+            <label key={season}>
+              <input type="radio" name="tn-season" checked={chosen === season} onChange={() => onSeason(season)} />
+              {t(`tonight.season.${season ?? "automatic"}`)}
+            </label>
+          ))}
+        </fieldset>
       </div>
     </>
   );

@@ -649,3 +649,56 @@ test("the interface chosen in the menu is the one of the next visits, unless the
   await expect(button(page, "New goal")).toBeVisible();
   await expect(begin(page)).toHaveCount(0);
 });
+
+test("the season turns with the days: the old one fades, then goes; “Reduce motion” changes it at once", async ({ page }) => {
+  const days = page.getByRole("slider", { name: "Let the days pass" });
+  const season = (name: string) => page.locator(`.tn-visit[data-season="${name}"]`);
+  const gone = page.locator(".tn-season[data-gone]");
+  await openTonight(page, sky);
+  await button(page, "Look around alone").click();
+  await expect(season("winter")).toBeVisible();
+
+  await days.fill("60");
+  await expect(season("spring")).toBeVisible();
+  await expect(gone).not.toHaveCount(0);
+  await expect(gone).toHaveCount(0);
+  // The land of the new season is where the old one was.
+  const unplaced = page.locator(".tn-scene:not([data-off]) [data-ratio]:not([style*='translate3d'])");
+  await expect(unplaced).toHaveCount(0);
+
+  // Between two seasons, the sky has some of both: 1 March is a little more than halfway.
+  await days.fill("50");
+  await expect(page.locator(".tn-season:not([data-gone]) > .tn-sky")).toHaveCount(2);
+  await expect(season("spring")).toBeVisible();
+  await expect(gone).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await days.fill("0");
+  await expect(season("winter")).toBeVisible();
+  expect(await gone.count()).toBe(0);
+});
+
+test("the season chosen in the menu stays, whatever the day, until it follows the date again", async ({ page }) => {
+  const season = (name: string) => page.locator(`.tn-visit[data-season="${name}"]`);
+  const choice = (name: string) => page.getByRole("group", { name: "Season" }).getByRole("radio", { name });
+  await openTonight(page, sky, "2027-01-09");
+  await button(page, "Menu").click();
+  await expect(choice("Automatic")).toBeChecked();
+  await choice("Summer").click();
+  await expect(season("summer")).toBeVisible();
+  await choice("Summer").press("ArrowDown"); // the menu stays open, and its keys do not turn the head
+  await expect(season("autumn")).toBeVisible();
+  await expect(choice("Autumn")).toBeChecked();
+  await page.keyboard.press("Escape");
+  await button(page, "Look around alone").click();
+  await page.getByRole("slider", { name: "Let the days pass" }).fill("60");
+  await expect(page.getByText("On 11 March")).toBeVisible();
+  await expect(season("autumn")).toBeVisible();
+
+  await page.reload();
+  await expect(season("autumn")).toBeVisible();
+  await button(page, "Menu").click();
+  await choice("Automatic").click();
+  await expect(season("winter")).toBeVisible();
+  expect(await kept(page, "constellation:season")).toBeNull();
+});

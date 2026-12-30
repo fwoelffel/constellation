@@ -1,11 +1,12 @@
 // The next interface: the size of the page, its typeface, and the evening.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { FlagStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
+import type { FlagStore, SeasonStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
 import { useEvening, useSky } from "./evening";
 import { planSky, type Size } from "./layout";
 import type { Written } from "./pages";
+import { nameOf, SEASONS, timeIn, type Season } from "./season";
 import { Visit } from "./Visit";
 import "./style.css";
 
@@ -14,6 +15,7 @@ type Props = {
   visits: Visits;
   visitStore: VisitStore;
   pauseStore: FlagStore;
+  seasonStore: SeasonStore;
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   isSwitched: boolean; // the current interface was just left for this one
@@ -21,8 +23,13 @@ type Props = {
   onLanguage(): void; // the other one
 };
 
-export function Tonight({ session, visits, visitStore, ...given }: Props) {
-  const { sky, notice } = useSky(session);
+export function Tonight({ session, visits, visitStore, seasonStore, ...given }: Props) {
+  const { sky, notice, today } = useSky(session);
+  const [chosen, setChosen] = useState(() => SEASONS.find((season) => season === seasonStore.load()) ?? null);
+  const choose = (season: Season | null) => {
+    setChosen(season);
+    seasonStore.save(season);
+  };
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.
@@ -61,13 +68,15 @@ export function Tonight({ session, visits, visitStore, ...given }: Props) {
     [sky, size, hasFont],
   );
   return (
-    <div className="tonight" ref={root}>
+    <div className="tonight" data-season={nameOf(timeIn(chosen, today))} ref={root}>
       <Air />
       {plans && (
         <Visit
           key={evening.n}
           session={session}
           evening={evening}
+          chosen={chosen}
+          onSeason={choose}
           plans={plans}
           onNewDay={(today) => begin(today, visitStore.open(today))}
           lost={lost}

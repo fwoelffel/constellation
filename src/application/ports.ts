@@ -34,6 +34,12 @@ export interface LanguageStore {
   save(language: Language): void;
 }
 
+/** The season chosen for the valley; null: the one of the date. */
+export interface SeasonStore {
+  load(): string | null; // as it was kept, which may be anything
+  save(season: string | null): void;
+}
+
 /** `last`: the last day before today the sky was opened, null if unknown. `isAgain`: it was already opened today. */
 export type Visits = Readonly<{ last: IsoDate | null; isAgain: boolean }>;
 

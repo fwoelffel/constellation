@@ -628,6 +628,14 @@
       "wishShort": "New star",
       "wishHint": "New star (N)"
     },
+    "season": {
+      "name": "Season",
+      "automatic": "Automatic",
+      "winter": "Winter",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn"
+    },
     "found": {
       "house": "a house with a lamp at its window",
       "mill": "a windmill with a lamp at its door",
@@ -643,7 +651,7 @@
       "birches": "a row of birches",
       "gate": "a wall and its gate",
       "boat": "a boat pulled ashore",
-      "sheep": "sheep asleep in the grass",
+      "sheep": "sheep asleep side by side",
       "orchard": "a small orchard",
       "reeds": "a heron in the reeds",
       "poplars": "a line of poplars",

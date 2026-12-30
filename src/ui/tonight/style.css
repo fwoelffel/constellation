@@ -20,6 +20,13 @@
   font-display: swap;
 }
 
+/* Declared as a colour, so that it can fade from one season to the next. */
+@property --tn-night {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #041715;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -48,6 +55,17 @@ body {
   overflow: clip;
   container-type: size;
   isolation: isolate;
+  color: var(--tn-text);
+  font:
+    300 16px/1.4 "Averia Serif Libre",
+    Georgia,
+    serif;
+  color-scheme: dark;
+  accent-color: var(--tn-ivory);
+}
+/* The sky takes the air of the season. */
+.tonight,
+.tonight .tn-sky {
   background: linear-gradient(
     #031a1c 0,
     #06292a 18%,
@@ -58,13 +76,48 @@ body {
     #0a2a27 62%,
     #031110 100%
   );
-  color: var(--tn-text);
-  font:
-    300 16px/1.4 "Averia Serif Libre",
-    Georgia,
-    serif;
-  color-scheme: dark;
-  accent-color: var(--tn-ivory);
+}
+.tonight[data-season="winter"],
+.tonight .tn-sky[data-season="winter"] {
+  background: linear-gradient(
+    #020c1a 0,
+    #06182c 18%,
+    #0d2d47 34%,
+    #17435f 46%,
+    #245873 54%,
+    #2f667f 58%,
+    #0c2536 62%,
+    #020a12 100%
+  );
+}
+.tonight[data-season="spring"],
+.tonight .tn-sky[data-season="spring"] {
+  background: linear-gradient(
+    #04151f 0,
+    #0a2532 18%,
+    #123c47 34%,
+    #22525a 46%,
+    #335a5d 54%,
+    #43635f 58%,
+    #0d2b2c 62%,
+    #020d0c 100%
+  );
+}
+.tonight:has(.tn-visit[data-season="autumn"]) :is(.tn-glow, .tn-low) {
+  filter: hue-rotate(-75deg); /* the green of the air turns to amber */
+}
+.tonight[data-season="autumn"],
+.tonight .tn-sky[data-season="autumn"] {
+  background: linear-gradient(
+    #0b1318 0,
+    #131f24 18%,
+    #24302f 34%,
+    #3d4236 46%,
+    #58523a 54%,
+    #66593c 58%,
+    #23251c 62%,
+    #090a09 100%
+  );
 }
 .tonight ::selection {
   background: #fff2d4;
@@ -103,11 +156,36 @@ body {
   height: 60%;
   animation: tn-air 0.9s both; /* over before the nights go by: Firefox cannot do both */
 }
+.tonight .tn-glow {
+  transition: filter 1.4s;
+}
 .tonight .tn-dust {
   position: absolute;
   inset: 0 0 42% 0;
   background-size: 1800px 900px;
   mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.tonight .tn-sky {
+  position: absolute;
+  inset: 0;
+}
+.tonight .tn-season {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* The sky is behind the glow and the dust. */
+.tonight .tn-season:has(> .tn-sky) {
+  z-index: -1;
+}
+.tonight .tn-season[data-gone] {
+  animation: tn-gone 1.4s ease-in-out forwards;
+}
+@keyframes tn-gone {
+  to {
+    opacity: 0;
+  }
 }
 
 .tonight .tn-visit,
@@ -192,15 +270,18 @@ body {
   position: absolute;
   inset: calc(var(--tn-voice) - 24px) 36% 0 0;
   pointer-events: none;
-  background: linear-gradient(90deg, #041715 70%, transparent);
+  background: linear-gradient(90deg, var(--tn-night) 70%, transparent);
   mask-image: linear-gradient(transparent, #000 28px);
+  transition: --tn-night 1.4s ease-in-out;
 }
 .tonight .tn-river,
 .tonight .tn-low {
   position: absolute;
   inset: 0 0 42%;
   opacity: var(--tn-share);
-  transition: opacity 3s;
+  transition:
+    opacity 3s,
+    filter 1.4s;
   pointer-events: none;
 }
 .tonight .tn-trails {
@@ -590,6 +671,8 @@ body {
 .tonight .tn-menu {
   inset: 56px 16px auto auto; /* where a browser cannot place it under its word */
   margin: 0;
+  max-height: calc(100dvh - 64px);
+  overflow: auto;
   padding: 6px 20px;
   border: 1px solid #6d9380;
   border-radius: 3px;
@@ -597,6 +680,34 @@ body {
 }
 .tonight .tn-menu .tn-do {
   display: block;
+}
+.tonight .tn-menu fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tonight .tn-menu .tn-do ~ fieldset {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #6d938066;
+}
+.tonight .tn-menu legend {
+  float: left; /* or it would sit on the line above */
+  padding: 0;
+  color: #a9bfae;
+}
+.tonight .tn-menu label {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tonight .tn-menu input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
 }
 @supports (position-area: block-end) {
   .tonight .tn-menu {
@@ -659,7 +770,8 @@ body {
 .tonight .tn-voice .tn-acts {
   position: sticky;
   bottom: 0;
-  background: #041715;
+  background: var(--tn-night);
+  transition: --tn-night 1.4s ease-in-out;
 }
 .tonight [data-later] {
   opacity: 0;
@@ -1063,7 +1175,7 @@ body {
   }
   .tonight .tn-shade {
     right: 0;
-    background: #041715;
+    background: var(--tn-night);
   }
   .tonight .tn-acts {
     column-gap: 16px;

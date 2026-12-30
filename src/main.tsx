@@ -6,6 +6,7 @@ import { createBrowserIds } from "@/adapters/browser-ids";
 import { fetchSky } from "@/adapters/fetch-sky";
 import { createLocalStorageFlagStore } from "@/adapters/local-storage-flag-store";
 import { createLocalStorageLanguageStore } from "@/adapters/local-storage-language-store";
+import { createLocalStorageSeasonStore } from "@/adapters/local-storage-season-store";
 import { createLocalStorageSkyStore } from "@/adapters/local-storage-sky-store";
 import { createLocalStorageVisitStore } from "@/adapters/local-storage-visit-store";
 import { createMemorySkyStore } from "@/adapters/memory-sky-store";
@@ -43,6 +44,7 @@ const visitStore: VisitStore = address
   : createLocalStorageVisitStore(() => window.localStorage);
 const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
 const languageStore = createLocalStorageLanguageStore(() => window.localStorage, navigator.languages);
+const seasonStore = createLocalStorageSeasonStore(() => window.localStorage);
 const file = { format: formatSky, parse: parseSky };
 
 const loadNext = () => import("@/ui/tonight/Tonight");
@@ -71,7 +73,9 @@ async function show(isNext: boolean, isSwitched: boolean) {
   const shown = { ...given, isSwitched, onSwitch: () => void switchTo(!isNext) };
   draw = () =>
     root.render(
-      <StrictMode>{next ? <next.Tonight {...shown} visits={visits} visitStore={visitStore} /> : <App {...shown} />}</StrictMode>,
+      <StrictMode>
+        {next ? <next.Tonight {...shown} visits={visits} visitStore={visitStore} seasonStore={seasonStore} /> : <App {...shown} />}
+      </StrictMode>,
     );
   // At once, or the page could be painted with the style sheet of the other one.
   flushSync(draw);

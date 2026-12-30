@@ -628,6 +628,14 @@
       "wishShort": "Nouvelle",
       "wishHint": "Nouvelle étoile (N)"
     },
+    "season": {
+      "name": "Saison",
+      "automatic": "Automatique",
+      "winter": "Hiver",
+      "spring": "Printemps",
+      "summer": "Été",
+      "autumn": "Automne"
+    },
     "found": {
       "house": "une maison, une lampe à sa fenêtre",
       "mill": "un moulin, une lampe à sa porte",
@@ -643,7 +651,7 @@
       "birches": "une rangée de bouleaux",
       "gate": "un muret et sa barrière",
       "boat": "une barque tirée sur la rive",
-      "sheep": "des moutons endormis dans l’herbe",
+      "sheep": "des moutons endormis côte à côte",
       "orchard": "un petit verger",
       "reeds": "un héron dans les roseaux",
       "poplars": "une ligne de peupliers",
