@@ -20,10 +20,10 @@ export interface SkyStore {
   onExternalChange(listener: (dropped?: Dropped) => void): () => void; // another tab or device wrote, or a change is dropped
 }
 
-/** Whether what moves on its own in the sky is paused, from one visit to the next. */
-export interface PauseStore {
+/** A choice kept from one visit to the next, such as the pause of what moves on its own in the sky. */
+export interface FlagStore {
   load(): boolean;
-  save(isPaused: boolean): void;
+  save(isOn: boolean): void;
 }
 
 /** `last`: the last day before today the sky was opened, null if unknown. `isAgain`: it was already opened today. */

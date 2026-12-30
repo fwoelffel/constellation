@@ -1,6 +1,6 @@
 // A visit under the sky: what the nights did, one constellation after the other, then the whole sky.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import type { PauseStore, SkyFormat, StoredSky } from "@/application/ports";
+import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { daysUntil, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { River } from "./Air";
@@ -52,7 +52,7 @@ type VisitProps = WritingProps & {
   session: SkySession;
   evening: Evening;
   plans: { near: Plan; whole: Plan };
-  pauseStore: PauseStore;
+  pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean;
   onNewDay(today: IsoDate): void;

@@ -1,6 +1,6 @@
 // The next interface: the size of the page, its typeface, and the evening.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { PauseStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
+import type { FlagStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
 import { useEvening, useSky } from "./evening";
@@ -13,7 +13,7 @@ type Props = {
   session: SkySession;
   visits: Visits;
   visitStore: VisitStore;
-  pauseStore: PauseStore;
+  pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
 };

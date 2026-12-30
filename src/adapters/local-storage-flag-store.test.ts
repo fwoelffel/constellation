@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLocalStoragePauseStore } from "./local-storage-pause-store";
+import { createLocalStorageFlagStore } from "./local-storage-flag-store";
 
 function fakeStorage() {
   const data = new Map<string, string>();
@@ -10,19 +10,20 @@ function fakeStorage() {
   } as Storage;
 }
 
-describe("local storage pause store", () => {
-  it("remembers the pause, and its end", () => {
+describe("local storage flag store", () => {
+  it("remembers a choice, and its end, apart from the others", () => {
     const storage = fakeStorage();
-    const store = createLocalStoragePauseStore(() => storage);
+    const store = createLocalStorageFlagStore("paused", () => storage);
     expect(store.load()).toBe(false);
     store.save(true);
-    expect(createLocalStoragePauseStore(() => storage).load()).toBe(true);
+    expect(createLocalStorageFlagStore("paused", () => storage).load()).toBe(true);
+    expect(createLocalStorageFlagStore("tonight", () => storage).load()).toBe(false);
     store.save(false);
-    expect(createLocalStoragePauseStore(() => storage).load()).toBe(false);
+    expect(createLocalStorageFlagStore("paused", () => storage).load()).toBe(false);
   });
 
   it("survives a blocked storage", () => {
-    const store = createLocalStoragePauseStore(() => {
+    const store = createLocalStorageFlagStore("paused", () => {
       throw new DOMException("blocked", "SecurityError");
     });
     expect(() => store.save(true)).not.toThrow();

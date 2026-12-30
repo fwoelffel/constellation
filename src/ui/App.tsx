@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import type { PauseStore, SkyFormat, StoredSky } from "@/application/ports";
+import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SessionError, SkySession } from "@/application/sky-session";
 import { scopeOf } from "@/domain/galaxy";
 import { dueStatusOf, type GoalId } from "@/domain/goal";
@@ -30,7 +30,7 @@ type Open =
 
 type Props = {
   session: SkySession;
-  pauseStore: PauseStore;
+  pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
 };

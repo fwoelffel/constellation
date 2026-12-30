@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserClock } from "@/adapters/browser-clock";
 import { createBrowserIds } from "@/adapters/browser-ids";
 import { fetchSky } from "@/adapters/fetch-sky";
-import { createLocalStoragePauseStore } from "@/adapters/local-storage-pause-store";
+import { createLocalStorageFlagStore } from "@/adapters/local-storage-flag-store";
 import { createLocalStorageSkyStore } from "@/adapters/local-storage-sky-store";
 import { createLocalStorageVisitStore } from "@/adapters/local-storage-visit-store";
 import { createMemorySkyStore } from "@/adapters/memory-sky-store";
@@ -36,7 +36,7 @@ const clock = createBrowserClock();
 const visitStore: VisitStore = address
   ? { open: () => ({ last: null, isAgain: false }) }
   : createLocalStorageVisitStore(() => window.localStorage);
-const pauseStore = createLocalStoragePauseStore(() => window.localStorage);
+const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
 const file = { format: formatSky, parse: parseSky };
 
 const visits = visitStore.open(clock.today()); // by either interface: the next one tells how long you were away
