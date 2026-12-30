@@ -8,7 +8,7 @@ import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
-import { Swallows } from "./Nature";
+import { Geese, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
 import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -747,6 +747,12 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           </g>
         </defs>
       </svg>
+      {shareOf(time, "autumn") > 0.5 && (
+        <svg className="tn-layer tn-wild" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+          {comesOn(today, "geese", 0.25) &&
+            views.map((x) => <Geese key={x} x={x * VALLEY} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={dye("#04201d")} />)}
+        </svg>
+      )}
       {things.some(isPassed) && (
         <svg className="tn-layer" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
           {stand(things.filter(isPassed))}

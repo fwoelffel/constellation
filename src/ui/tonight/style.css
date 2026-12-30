@@ -772,6 +772,10 @@ body {
 .tonight .tn-flap {
   animation: tn-flap var(--tn-step) calc(var(--tn-turn) * -0.17s) ease-in-out infinite alternate;
 }
+.tonight .tn-flock {
+  transform: translate(calc(var(--tn-from) * 0.2), -12px);
+  animation: tn-flock 64s -2s linear infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2289,6 +2293,14 @@ body {
 @keyframes tn-flap {
   to {
     transform: scaleY(-0.6);
+  }
+}
+@keyframes tn-flock {
+  from {
+    transform: translateX(var(--tn-from));
+  }
+  to {
+    transform: translate(var(--tn-to), -48px);
   }
 }
 @keyframes tn-snow {
