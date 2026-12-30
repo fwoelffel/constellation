@@ -729,6 +729,26 @@ body {
   transform: rotate(20deg);
   animation: tn-oar 1.9s ease-in-out infinite alternate;
 }
+/* Somebody gets ready on the jetty, runs, jumps, and swims away. */
+.tonight .tn-ready {
+  animation: tn-ready 19s linear infinite;
+}
+.tonight .tn-dash {
+  opacity: 0;
+  animation: tn-dash 19s linear infinite;
+}
+.tonight .tn-leap {
+  opacity: 0;
+  animation: tn-leap 19s linear infinite;
+}
+.tonight .tn-plunge {
+  opacity: 0;
+  animation: tn-plunge 19s ease-out infinite;
+}
+.tonight .tn-swims {
+  opacity: 0;
+  animation: tn-swims 19s linear infinite;
+}
 .tonight .tn-snow {
   position: absolute;
   inset: 0;
@@ -2105,6 +2125,99 @@ body {
   }
   to {
     transform: rotate(38deg);
+  }
+}
+@keyframes tn-ready {
+  from,
+  14%,
+  to {
+    opacity: 1;
+  }
+  14.1%,
+  95% {
+    opacity: 0;
+  }
+}
+@keyframes tn-dash {
+  from,
+  14% {
+    opacity: 0;
+    transform: translate(-9px, -1px);
+  }
+  14.1% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 1;
+    transform: translate(9px, -42px) scale(0.88);
+  }
+  26.1%,
+  to {
+    opacity: 0;
+    transform: translate(9px, -42px) scale(0.88);
+  }
+}
+@keyframes tn-leap {
+  from,
+  26% {
+    opacity: 0;
+    transform: translate(9px, -42px) scale(0.88);
+  }
+  26.1% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  28.5% {
+    transform: translate(-5px, -50px) scale(0.88) rotate(-14deg);
+    animation-timing-function: ease-in;
+  }
+  31% {
+    opacity: 1;
+    transform: translate(-19px, -32px) scale(0.88) rotate(-26deg);
+  }
+  31.1%,
+  to {
+    opacity: 0;
+    transform: translate(-19px, -32px) scale(0.88);
+  }
+}
+@keyframes tn-plunge {
+  from,
+  30.8% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  31% {
+    opacity: 0.95;
+  }
+  34% {
+    opacity: 0.8;
+    transform: none;
+  }
+  37%,
+  to {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes tn-swims {
+  from,
+  34% {
+    opacity: 0;
+    transform: translate(-19px, -33px);
+  }
+  37% {
+    opacity: 1;
+    transform: translate(-19px, -33px);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(-52px, -31px);
+  }
+  90%,
+  to {
+    opacity: 0;
+    transform: translate(-54px, -31px);
   }
 }
 @keyframes tn-snow {

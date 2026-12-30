@@ -8,6 +8,7 @@ const n = (value: number) => value.toFixed(2);
 type Limb = readonly [turn: number, bend: number]; // in radians from straight down, forwards
 type FigureProps = {
   coat: string;
+  trousers?: string;
   hat?: string;
   scarf?: string;
   hasSkirt?: boolean;
@@ -32,7 +33,7 @@ const TROUSERS = "#13212c";
 const SKIN = "#e3c3a2";
 
 /** Somebody seen from the side, who faces right, feet at 0. */
-function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing, step = 1, hasSkates, hasBareArms, gesture, hasCup }: FigureProps) {
+function Figure({ coat, trousers = TROUSERS, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing, step = 1, hasSkates, hasBareArms, gesture, hasCup }: FigureProps) {
   const hip = -(seat ?? THIGH + SHIN - 0.3);
   const [nx, ny] = [Math.sin(lean) * BACK, hip - Math.cos(lean) * BACK];
   const [hx, hy] = [nx + Math.sin(lean) * 1.8 + 0.2, ny - 1.9];
@@ -45,7 +46,7 @@ function Figure({ coat, hat, scarf, hasSkirt, lean = 0, legs, arms, seat, swing,
           className={swing && "tn-limb"}
           style={swing && vary({ "--tn-fore": `${-swing[0]}deg`, "--tn-back": `${swing[1]}deg`, "--tn-step": `${step}s`, "--tn-turn": i })}
         >
-          <path d={`M0 0L${n(kx)} ${n(ky)} ${n(fx)} ${n(fy)}l.9 0`} fill="none" stroke={TROUSERS} strokeWidth="1.6" />
+          <path d={`M0 0L${n(kx)} ${n(ky)} ${n(fx)} ${n(fy)}l.9 0`} fill="none" stroke={trousers} strokeWidth="1.6" />
           {hasSkates && <path d={`M${n(fx - 0.9)} ${n(fy + 1)}h3`} stroke="#dfe9ee" strokeWidth=".4" />}
         </g>
       </g>
@@ -437,3 +438,39 @@ export const Walkers = ({ walk: { x, y, far, tilt, k }, glow }: { walk: Walk; gl
     </g>
   );
 };
+
+const SWIMMER = { coat: "#a9442f", trousers: SKIN, hasBareArms: true };
+/** Somebody who gets ready, runs along the jetty, jumps and swims away. `k`: the scale of the jetty, whose foot is there. */
+export const Jumper = ({ jetty: { x, y, k } }: { jetty: Patch }) => (
+  <g transform={`translate(${n(x)} ${n(y)}) scale(${n(k)})`}>
+    <g className="tn-swims">
+      <Rings />
+      <circle cy="-1.1" r="1.25" fill={SKIN} />
+      <path d="M-1.3-1.1a1.35 1.35 0 0 1 2.6-.2z" fill={HAIR} stroke={HAIR} strokeWidth=".3" />
+    </g>
+    <g transform="translate(-19 -34)">
+      <path
+        className="tn-plunge"
+        d="M-6-3h.01M-4-6.4h.01M-2.2-4h.01M-.6-8h.01M1-5h.01M2.4-7.2h.01M4-3.6h.01M5.8-4.6h.01M-7.4-1h.01M7.2-1.4h.01"
+        stroke="#ebf5e6"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+    </g>
+    <g className="tn-ready">
+      <g transform="translate(-9 -1) scale(-1 1)">
+        <Figure {...SWIMMER} legs={[[0.12, 0.08], [-0.1, 0.02]]} arms={[[0.4, 0.3], [-0.2, 0.2]]} gesture="tn-talk" />
+      </g>
+    </g>
+    <g className="tn-dash">
+      <g transform="scale(-1 1)">
+        <Figure {...SWIMMER} lean={0.2} legs={[[0.2, 0.5], [0.1, 0.4]]} swing={[34, 34]} step={0.32} arms={[[0.8, 1.2], [-0.7, 0.9]]} />
+      </g>
+    </g>
+    <g className="tn-leap">
+      <g transform="scale(-1 1)">
+        <Figure {...SWIMMER} lean={0.25} legs={[[1.5, 1.9], [1.3, 1.9]]} arms={[[2.4, 0.3], [2, 0.2]]} />
+      </g>
+    </g>
+  </g>
+);
