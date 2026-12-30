@@ -510,3 +510,34 @@ export const Campfire = ({ patch: { x, y, k }, glow }: { patch: Patch; glow: str
     ))}
   </g>
 );
+
+/** A child who flies a kite a metre high, and somebody with them. `side`: 1 when it flies to the right. */
+export const Kite = ({ patch: { x, y, k }, side }: { patch: Patch; side: number }) => (
+  <g transform={`translate(${n(x)} ${n(y)}) scale(${n(k * side)} ${n(k)})`}>
+    <ellipse cx="-4" cy=".2" rx="10" ry="1.2" fill="#02100f" opacity=".22" />
+    <g transform="translate(-9 -.4)">
+      <Figure coat="#29505a" scarf="#d9c9a0" lean={-0.06} legs={[[0.12, 0.08], [-0.1, 0.02]]} arms={[[0.3, 0.5], [-0.2, 0.3]]} />
+    </g>
+    <g transform="translate(3.3 -9.6)">
+      <g className="tn-kite">
+        <path d="M0 0Q46-26 92-88" fill="none" stroke="#f0f0dc" strokeWidth=".35" opacity=".5" />
+        <g transform="translate(92 -88) rotate(32)">
+          <g className="tn-dip">
+            <g transform="translate(0 5.6)">
+              <g className="tn-tail" fill="none" strokeLinecap="round">
+                <path d="M0 0Q2 3 0 6T0 12.5" stroke="#f4dc7e" strokeWidth=".5" />
+                <path d="M-.2 3.4l2.2 1M-1.8 7.4l2.2 1M-.8 11.2l2.2 1" stroke="#f0b9c8" strokeWidth=".9" />
+              </g>
+            </g>
+            <path d="M0-5.2L3.7-.9 0 5.6z" fill="#cf6076" />
+            <path d="M0-5.2L-3.7-.9 0 5.6z" fill="#ee9fae" />
+            <path d="M0-5.2V5.6M-3.7-.9H3.7" stroke="#7c3345" strokeWidth=".35" />
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="scale(.68)">
+      <Figure coat="#e7c65f" lean={-0.12} legs={[[0.2, 0.1], [-0.22, 0.05]]} arms={[[1.9, 0.1], [1.7, 0.2]]} />
+    </g>
+  </g>
+);

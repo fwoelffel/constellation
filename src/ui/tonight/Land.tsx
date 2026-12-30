@@ -7,7 +7,7 @@ import { t } from "../language";
 import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
-import { Bathers, Campfire, Jumper, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
+import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { isStill, Turning } from "./Scene";
 import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
@@ -321,6 +321,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       } else if (one === "campfire") {
         const patch = shareOf(time, "summer") > 0.5 && patchOf(lit.filter(({ kind }) => LAMPS[kind]), 24, 30);
         if (patch) scene = <Campfire patch={patch} glow={`url(#${id}-lamp)`} />;
+      } else if (one === "kite") {
+        const patch = shareOf(time, "spring") > 0.5 && patchOf(among(lit, ["jetty", "flowers"]), 14, 10);
+        if (patch) scene = <Kite patch={patch} side={seenAt(patch.x, stop) < W / 2 ? 1 : -1} />;
       } else if (one === "walkers") {
         walk = shareOf(time, "autumn") > 0.5 ? walkOf(among(lit, ["oak", "bridge", "gate"])) : null;
         if (walk) scene = <Walkers walk={walk} glow={`url(#${id}-lamp)`} />;
