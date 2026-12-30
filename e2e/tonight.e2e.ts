@@ -1058,6 +1058,28 @@ for (const [day, name, there, isFrozen] of [
     await expect(inValley(page, "[data-frozen]")).toHaveCount(0);
   });
 
+for (const [name, day, there, moves, gone] of [
+  ["swallows", "2027-04-02", ".tn-wild .tn-deep", "tn-deep", "2027-04-01"],
+] as const)
+  test(`${name} on some evenings, which hold still when asked and leave with “Reduce motion” nothing moving`, async ({ page }) => {
+    await seeValley(page, day);
+    await expect(inValley(page, there)).not.toHaveCount(0);
+    await expect.poll(() => life(page, "running", [moves])).toEqual([moves]);
+    await button(page, "Every star").click();
+    await button(page, "Hold the valley still").click();
+    await expect.poll(() => life(page, "running", [moves])).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => life(page, "paused", [moves])).toEqual([]);
+    await expect(inValley(page, there)).not.toHaveCount(0);
+
+    await page.clock.setFixedTime(new Date(`${gone}T20:00:00+02:00`));
+    await page.reload();
+    await button(page, "Look around on my own").click();
+    await expect(inValley(page, ".tn-people")).not.toHaveCount(0);
+    await expect(inValley(page, there)).toHaveCount(0);
+  });
+
 test("a snowman is made once, then stays with those who made it", async ({ page }) => {
   await seeValley(page, "2027-01-21");
   await expect.poll(() => life(page, "running", ["tn-roll", "tn-put"])).toEqual(["tn-put", "tn-roll"]);

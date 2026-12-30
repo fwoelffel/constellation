@@ -8,8 +8,9 @@ import { companyOf } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
+import { Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
-import { ownSeason, paint, shareOf, type Season, type Time } from "./season";
+import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -343,6 +344,10 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     if (jetty) return jetty.key === key;
     return !!walk && y < walk.y + (x - walk.x) * Math.tan((walk.tilt * Math.PI) / 180);
   };
+  /** The middle of each view, for those who cross it: only one where two of them overlap. */
+  const views = plan.stops
+    .map((_, stop) => homeOf(stop))
+    .reduce<number[]>((kept, x) => (kept.some((one) => Math.abs(one - x) < W) ? kept : [...kept, x]), []);
   const shareLit = (count: number) => count / Math.max(1, sky.length);
   const share = shareLit(sky.filter((g) => g.done).length);
   const isBack = !tonight || tonight === back || isStill();
@@ -801,6 +806,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           );
         })}
       </svg>
+      {shareOf(time, "spring") > 0.5 && comesOn(today, "swallows", 0.5) && (
+        <svg className="tn-layer tn-wild" data-ratio={VALLEY} width={wide.valley} height={H} aria-hidden="true">
+          {views.map((x) => (
+            <Swallows key={x} x={x * VALLEY - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={dye("#04201d")} />
+          ))}
+        </svg>
+      )}
     </>
   );
 });
