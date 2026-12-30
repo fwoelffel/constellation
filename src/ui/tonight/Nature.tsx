@@ -25,3 +25,19 @@ export const Swallows = ({ x, y, w, h, k, color }: { x: number; y: number; w: nu
       </g>
     );
   });
+
+/** Nine geese in a V, who cross the view to the left above the far shore. `half`: from the middle of the view to its side. */
+export const Geese = ({ x, y, half, k, color }: { x: number; y: number; half: number; k: number; color: string }) => (
+  <g transform={`translate(${n(x)} ${n(y)})`} fill={color} stroke={color}>
+    <g className="tn-flock" style={vary({ "--tn-from": `${n(half + 40)}px`, "--tn-to": `${n(-half * 1.4 - 160 * k)}px` })}>
+      {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => (
+        <g key={i} transform={`translate(${n(Math.abs(i) * 15 * k)} ${n(i * 4.4 * k)}) scale(${n(k)})`} strokeLinecap="round">
+          <path d="M-2-.3L-4.6-.9" strokeWidth=".7" />
+          <ellipse cx="-4.9" cy="-1" rx=".8" ry=".5" stroke="none" />
+          <path d="M-2.4 0Q0-1.2 3.4-.1 0 1.4-2.4 0z" stroke="none" />
+          <path className="tn-flap" d="M-1.4-.2Q-.2-4.6 1.7-7.4 2.2-3 1.4-.2z" stroke="none" style={vary({ "--tn-step": ".68s", "--tn-turn": Math.abs(i) })} />
+        </g>
+      ))}
+    </g>
+  </g>
+);
