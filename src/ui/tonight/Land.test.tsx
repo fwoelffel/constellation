@@ -91,7 +91,7 @@ describe("people of the valley", () => {
         const { plan, scenes } = see(skyOf(seed), day, size);
         for (const scene of scenes) {
           const { x, y } = spot(scene);
-          expect(y, `sky ${seed} on ${day}`).toBeLessThan(crest(size, x - plan.stops[0]!.centre * 1.12 + size.w / 2, false));
+          expect(y, `sky ${seed} on ${day}`).toBeLessThan(crest(size, x - plan.stops[0]!.centre + size.w / 2, false));
         }
       }
   });

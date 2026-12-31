@@ -618,7 +618,7 @@ export function Visit({
       const shiftOf = (layer: string) => new DOMMatrix(getComputedStyle(box.querySelector(layer)!).transform).e;
       setGrip({
         from: centre,
-        land: isWhole ? centre : W / 2 - shiftOf('.tn-scene:not([inert]) [data-ratio="1"]'),
+        land: isWhole ? centre : W / 2 - shiftOf('.tn-scene:not([inert]) [data-land]'),
         x: hold.x - box.getBoundingClientRect().left - W / 2,
         hill: -shiftOf(".tn-hills") - hillAt(),
       });
