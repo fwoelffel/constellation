@@ -88,6 +88,11 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 
 **The Readable Rule.** By day and by night, text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
 
+### Styles
+What this page says holds for every style, but for the colours above and the shapes of the valley, which are those of the classic one. The menu offers the others, each in its folder of `src/ui/styles/`.
+
+**Paper** is a small model of the same valley, in flat facets without an outline, lit from the left: the left side of a thing is lighter than the right, and `facets.ts` cuts small facets along larger folds. It is pastel by day and dusk by night: a sky from indigo to mauve, words and outlines in lavender by night, in dark violet by day. The valley is painted once, in daylight; the season changes its paint, the ambience its light. What no star has lit is a bare model in the dark by night, and a drawing in pencil by day, where only the edge of the crowns and the roofs is drawn, not each facet. Its values are in `paper.css` for the light and the words, in `palette.ts` for the rest.
+
 ## Typography
 
 **Font:** Averia Serif Libre, in 300, 400 and 700, served by the app. Titles are measured to be placed, so the sky waits for the typeface, 1.5 s at most.

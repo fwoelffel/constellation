@@ -171,7 +171,8 @@ function Land({ season }: { season: Season }) {
 
 const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", readonly [string, string]> & { pane: string }> = {
   day: { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" },
-  night: { sky: ["#0b2540", "#1c4a63"], hills: ["#1f5a5c", "#16444b"], lake: ["#2b6b78", "#17475a"], grass: ["#2f6b52", "#1d4d42"], wall: ["#8d9a8a", "#566a66"], roof: ["#3f5164", "#283547"], pane: "#ffd982" },
+  // A style can have a night of its own.
+  night: { sky: ["var(--tn-night-sky, #0b2540)", "var(--tn-night-sky-2, #1c4a63)"], hills: ["var(--tn-night-hills, #1f5a5c)", "var(--tn-night-hills-2, #16444b)"], lake: ["var(--tn-night-lake, #2b6b78)", "var(--tn-night-lake-2, #17475a)"], grass: ["var(--tn-night-grass, #2f6b52)", "var(--tn-night-grass-2, #1d4d42)"], wall: ["var(--tn-night-wall, #8d9a8a)", "var(--tn-night-wall-2, #566a66)"], roof: ["var(--tn-night-roof, #3f5164)", "var(--tn-night-roof-2, #283547)"], pane: "#ffd982" },
 };
 /** The sun is on the left and the moon on the right, to be seen both in the automatic one. */
 function Lake({ light }: { light: Light }) {
@@ -264,6 +265,24 @@ const Smooth = () => (
   </>
 );
 
+/** The paper style: a small model in flat facets, at dusk. */
+const Folded = () => (
+  <>
+    <P c="#5b4d93" d="M0 0H40V40H0z" />
+    <P c="#91689c" d="M0 18L40 11V40H0z" />
+    <P c="#fff2d4" d="M12 4.5l1.2 3.3 3.3 1.2-3.3 1.2L12 13.5l-1.2-3.3L7.5 9l3.3-1.2z" />
+    <P c="#6b8f8a" d="M0 25L10 20 20 24 31 19 40 23V40H0z" />
+    <P c="#537a7c" d="M10 20L20 24 16 40H4zM31 19L40 23V40H35z" />
+    <P c="#7a4f3a" d="M27.2 21h1.8v9h-1.8z" />
+    <P c="#9cc58a" d="M28 9L34 15 28 18z" />
+    <P c="#bfdc9a" d="M28 9L22 15 28 18z" />
+    <P c="#74a67a" d="M34 15L32 23 28 24V18z" />
+    <P c="#8fb882" d="M22 15L24 23 28 24V18z" />
+    <P c="#3d3f78" d="M0 33L14 30 27 34 40 31V40H0z" />
+    <P c="#2f3167" d="M14 30L27 34 22 40H8z" />
+  </>
+);
+
 /** Stars over the hills at night, with something written under each, or nothing. */
 function Words({ isHidden }: { isHidden: boolean }) {
   const { sky, hills } = LAKES.night;
@@ -303,7 +322,7 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 };
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
-  style: { classic: framed(<Smooth />) } satisfies Record<StyleName, ReactNode>,
+  style: { classic: framed(<Smooth />), paper: framed(<Folded />) } satisfies Record<StyleName, ReactNode>,
   goals: { automatic: framed(<Words isHidden={false} />), hidden: framed(<Words isHidden />) },
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
   valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },

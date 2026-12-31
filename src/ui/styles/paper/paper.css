@@ -1,0 +1,86 @@
+/* The colours of this style. It is on the page only while the style is chosen, after style.css, which holds the layout. Those that follow the season are in palette.ts. */
+.tn-app {
+  --tn-ivory: #fff2d4;
+  --tn-text: #f4eefb;
+  --tn-speech: #fbf3e6;
+  --tn-bright: #fff;
+  --tn-wash: #fff2d424; /* behind a word that is held or written */
+  --tn-low: #ffe0b0;
+  --tn-star: #fff6df;
+  --tn-done: #f8e6b8;
+  --tn-refusal: #ffc0ac;
+  --tn-halo: #fff0c8;
+  /* The night in the pictures of the menu: lighter than the top of the real sky, which is the colour of the menu. */
+  --tn-night-sky: #5b4d93;
+  --tn-night-sky-2: #91689c;
+  --tn-night-hills: #517681;
+  --tn-night-hills-2: #406b7a;
+  --tn-night-lake: #5581a3;
+  --tn-night-lake-2: #3370a0;
+  --tn-night-grass: #688067;
+  --tn-night-grass-2: #467157;
+  --tn-night-wall: #bba4a9;
+  --tn-night-wall-2: #a68883;
+  --tn-night-roof: #a55c5e;
+  --tn-night-roof-2: #894044;
+}
+/* By day, the words are ink and the light of the stars a dark amber, to be seen on a pale sky. */
+.tn-app[data-light="day"] {
+  --tn-ivory: #2b2653;
+  --tn-text: #342e5e;
+  --tn-speech: #2b2653;
+  --tn-bright: #120d38;
+  --tn-wash: #2b265317;
+  --tn-low: #8a3a1c;
+  --tn-star: #a8500c;
+  --tn-done: #a8500c;
+  --tn-refusal: #9c2f1a;
+  --tn-halo: #ffc061;
+}
+/* The only stars of the day are goals. The glow stays: without it, Firefox paints the valley again with each flake of snow. */
+[data-light="day"] :is(.tn-dust, .tn-river) {
+  visibility: hidden;
+}
+#tn-halo stop,
+#tn-break stop:first-child {
+  stop-color: var(--tn-halo);
+}
+#tn-break stop:nth-child(2) {
+  stop-color: #ffd9a8;
+}
+#tn-break stop:nth-child(3) {
+  stop-color: #f0a8b4;
+}
+#tn-break stop:nth-child(4) {
+  stop-color: #d99ac8;
+}
+/* All lit stars are of one amber: a paler one would be lost. What waits is in a white mist. */
+[data-light="day"] :is(.tn-core, .tn-rays) {
+  --tn-tint: var(--tn-star);
+}
+[data-light="day"] #tn-aura stop {
+  stop-color: #fff;
+}
+[data-light="day"] .tn-link[data-state="done"] {
+  stroke-width: 1.4;
+}
+/* The gradient is a picture: drawn as a gradient under everything else that moves, it halves the frames of Firefox. */
+.tn-low {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='500' preserveAspectRatio='none'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%23ffb9a0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23ffb9a0' stop-opacity='.227'/%3E%3C/linearGradient%3E%3Cpath d='M0 0h8v500H0z' fill='url(%23a)'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+}
+/* Never warm, even in the colours of autumn: warm is for what is lit. */
+[data-light="night"] .tn-cold {
+  fill: #dcd4f2;
+}
+[data-light="night"] .tn-cool stop {
+  stop-color: #dcd4f2;
+}
+/* Facets in one path: the paper covers the lines between them, and only the edge is left. */
+.tn-sketch .tn-mass {
+  paint-order: stroke;
+  stroke-width: 2.2px;
+}
+.tn-mirror ellipse {
+  fill: #fbeec6;
+}

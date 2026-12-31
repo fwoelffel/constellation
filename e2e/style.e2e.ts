@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { begin, button, kept, open, sky } from "./helpers";
 
-/** A second style, which only this test has: the first one with words of another colour. `answer`: how its file is downloaded. */
+/** Another style, which only this test has: the first one with words of another colour. `answer`: how its file is downloaded. */
 async function addTwin(page: Page, answer: (route: Route, send: () => Promise<void>) => Promise<void> = (_, send) => send()) {
   await page.route("**/src/ui/styles/index.ts*", async (route) => {
     const response = await route.fetch();
@@ -24,11 +24,24 @@ const style = (page: Page, name: string) => page.getByRole("group", { name: "Sty
 const words = (page: Page) => page.locator(".tn-voice .tn-say").first();
 const TWIN = "rgb(1, 2, 3)";
 
-test("with one style only, the menu does not speak of styles", async ({ page }) => {
-  await open(page, sky);
+test("the paper style is chosen in the menu, by day and by night, and stays", async ({ page }) => {
+  const color = () => page.locator(".tn-menu").evaluate((menu) => getComputedStyle(menu).backgroundColor);
+  await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
-  await expect(page.getByRole("group", { name: "Season" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Style" })).toHaveCount(0);
+  await expect(style(page, "Classic")).toBeChecked();
+  const before = await color();
+  await style(page, "Paper").click();
+  await expect.poll(color).not.toBe(before);
+  const night = await color();
+  await expect(page.locator(".tn-scene:not([inert]) .tn-find")).not.toHaveCount(0);
+
+  await page.reload();
+  await button(page, "Menu").click();
+  await expect(style(page, "Paper")).toBeChecked();
+  expect(await color()).toBe(night);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(color).not.toBe(night);
+  await expect(page.locator(".tn-scene:not([inert]) .tn-sketch")).not.toHaveCount(0); // what waits for its star, in pencil
 });
 
 test("a style is downloaded once chosen, takes the place of the other without a reload, and stays", async ({ page }) => {
