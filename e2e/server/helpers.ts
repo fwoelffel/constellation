@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type Page } from "@playwright/test";
-import { NOW, type StoredGoal } from "../helpers";
+import { begin, button, type StoredGoal } from "../helpers";
 
 const folder = process.env.SKY_FOLDER!; // set by playwright.config.ts
 const path = join(folder, "sky.json");
@@ -21,10 +21,11 @@ export function startEmpty() {
   test.afterEach(() => protect(false));
 }
 
-export async function visit(page: Page) {
-  await page.clock.setFixedTime(NOW);
-  await page.goto("/");
+export async function light(page: Page) {
+  await begin(page).click();
+  await button(page, "light it").click();
 }
+export const isLit = (page: Page) => page.getByText("“Piano” is lit.");
 
 /** The user comes back to the page. */
 export const comeBack = (page: Page) => page.evaluate(() => void window.dispatchEvent(new Event("focus")));

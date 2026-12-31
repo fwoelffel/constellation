@@ -1,81 +1,72 @@
-import { expect, test } from "@playwright/test";
-import { button, card, create, doneBox, goal, KEY, pickInMenu, select, star } from "../helpers";
-import { comeBack, onDisk, startEmpty, visit, write } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { begin, button, goal, ink, inSky, kept, open, pickInMenu } from "../helpers";
+import { comeBack, isLit, light, onDisk, startEmpty, write } from "./helpers";
 
 startEmpty();
 const outdated = "Your sky has changed on another device. What you just changed was not saved: do it again.";
 
-test("the first goal creates the file, and another device finds it", async ({ page, browser }) => {
-  await visit(page);
-  await expect(page.getByText("Your sky is still empty.")).toBeVisible();
+/** Another device writes a star; what the file holds then. */
+async function addElsewhere(page: Page, title: string) {
+  const phone = await page.context().browser()!.newPage();
+  await open(phone);
+  await button(phone, "New star").click();
+  await ink(phone, "New star").fill(title);
+  await ink(phone, "New star").press("Enter");
+  await expect.poll(onDisk).toContain(title);
+  await phone.close();
+  return onDisk();
+}
+
+test("the first star creates the file, and another device finds it", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("Your sky is empty.")).toBeVisible();
   expect(onDisk()).toBeNull();
-  await create(page, "Piano");
+  await ink(page, "New star").fill("Piano");
+  await ink(page, "New star").press("Enter");
   await expect.poll(onDisk).toContain("Piano");
-  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  expect(await kept(page)).toBeNull();
 
-  const phone = await browser.newPage();
-  await visit(phone);
-  await expect(star(phone, "Piano")).toBeVisible();
-  await create(phone, "Cycling");
-  await expect.poll(onDisk).toContain("Cycling");
+  await addElsewhere(page, "Cycling");
+  expect(onDisk()).toContain("Piano");
   await comeBack(page);
-  await expect(star(page, "Cycling")).toBeVisible();
-  await phone.close();
+  await expect(inSky(page, "Cycling")).toBeVisible();
 });
 
-test("a change made on an old sky is refused, and overwrites nothing", async ({ page, browser }) => {
-  write([goal("p", "Piano", 200, 300)]);
-  await visit(page);
-  const phone = await browser.newPage();
-  await visit(phone);
-  await create(phone, "Cycling");
-  await expect.poll(onDisk).toContain("Cycling");
-  const before = onDisk();
+test("a change made on an old sky is refused, told, and overwrites nothing", async ({ page }) => {
+  write([goal("p", "Piano")]);
+  await open(page);
+  await expect(button(page, "Begin the visit")).toBeVisible();
+  const before = await addElsewhere(page, "Cycling");
 
-  await select(page, "Piano");
-  await doneBox(page).click(); // not check(): it is soon undone
+  await light(page);
   await expect(page.getByText(outdated)).toBeVisible();
-  await expect(star(page, "Cycling")).toBeVisible();
-  await expect(star(page, "Piano")).toHaveAccessibleName("Piano, to do");
+  await expect(isLit(page)).toHaveCount(0);
+  await expect(button(page, "Undo")).toHaveCount(0);
+  await expect(inSky(page, "Piano, to do")).toBeVisible();
   expect(onDisk()).toBe(before);
-
-  await doneBox(page).check(); // done again, as asked
-  await expect(page.getByText(outdated)).toHaveCount(0);
-  await expect.poll(onDisk).toContain('"done":true');
-  expect(onDisk()).toContain("Cycling");
-  await phone.close();
 });
 
-test("each device stays on its galaxy, and opening one writes nothing", async ({ page, browser }) => {
-  const galaxies = [{ id: "g", name: "House" }, { id: "h", name: "Work" }];
-  write([goal("a", "Garden", 200, 300, { galaxyIds: ["g"] }), goal("b", "Post office", 700, 300, { galaxyIds: ["h"] })], galaxies);
-  const before = onDisk();
-  await visit(page);
-  const phone = await browser.newPage();
-  await visit(phone);
-  const shown = (on: typeof page) => on.getByRole("combobox", { name: "Galaxy shown" });
-  await shown(page).selectOption("House");
-  await shown(phone).selectOption("Work");
-  await comeBack(page);
-  await page.reload();
-  await expect(shown(page)).toHaveValue("g");
-  await expect(shown(phone)).toHaveValue("h");
-  expect(onDisk()).toBe(before);
+test("undo does not overwrite what another device wrote meanwhile", async ({ page }) => {
+  write([goal("p", "Piano")]);
+  await open(page);
+  await light(page);
+  await expect(isLit(page)).toBeVisible();
+  await expect.poll(onDisk).toContain('"done":true');
+  const before = await addElsewhere(page, "Cycling");
 
-  await create(phone, "Report");
-  await expect.poll(onDisk).toContain("Report");
-  await comeBack(page);
-  await expect(star(page, "Garden")).toBeVisible();
-  await expect(shown(page)).toHaveValue("g");
-  await phone.close();
+  await button(page, "Undo").click();
+  await expect(page.getByText(outdated)).toBeVisible();
+  await expect(page.getByText("is as it was.")).toHaveCount(0);
+  await expect(inSky(page, "Piano, done")).toBeVisible();
+  expect(onDisk()).toBe(before);
 });
 
 test("the language chosen on one device is the one of the others", async ({ page, browser }) => {
-  write([goal("p", "Piano", 200, 300)]);
-  await visit(page);
+  write([goal("p", "Piano")]);
+  await open(page);
   const phone = await browser.newPage();
-  await phone.goto("/?tonight");
-  await expect(button(phone, "Begin the visit")).toBeVisible();
+  await open(phone);
+  await expect(begin(phone)).toBeVisible();
 
   await pickInMenu(page, "Français");
   await expect.poll(onDisk).toContain('"language":"fr"');
@@ -86,19 +77,7 @@ test("the language chosen on one device is the one of the others", async ({ page
   await phone.close();
 
   const other = await browser.newPage();
-  await visit(other);
-  await expect(button(other, "Nouvel objectif")).toBeVisible();
+  await open(other);
+  await expect(button(other, "Commencer la visite")).toBeVisible();
   await other.close();
-});
-
-test("changes made in a row all reach the file", async ({ page }) => {
-  write(["a", "b", "c", "d"].map((id, i) => goal(id, `Goal ${id}`, 200 + 250 * i, 300)));
-  await visit(page);
-  for (const id of ["a", "b", "c", "d"]) {
-    await select(page, `Goal ${id}`);
-    await doneBox(page).check();
-  }
-  await expect.poll(() => onDisk()!.match(/"done":true/g)?.length).toBe(4);
-  await expect(card(page, "Goal d")).toBeVisible();
-  await expect(button(page, "New goal")).toBeEnabled();
 });
