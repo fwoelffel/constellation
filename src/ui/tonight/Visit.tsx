@@ -296,7 +296,9 @@ export function Visit({
     const to = near.stops[at]!;
     const x = near.xs.get(id) ?? 0;
     const isAside = Math.abs(x - (isElsewhere ? to.centre : centre)) > W / 2 - 60;
-    return isElsewhere || isAside ? { at, isElsewhere, turned: isAside && to.w > W ? clamp(x) : null } : null;
+    // Past an end of its constellation, the view would face another one.
+    const seen = Math.min(Math.max(x, to.x0 + W / 2), to.x0 + to.w - W / 2);
+    return isElsewhere || isAside ? { at, isElsewhere, turned: isAside && to.w > W ? seen : null } : null;
   };
   const turnTo = (id: GoalId) => {
     const sight = sightOf(id);

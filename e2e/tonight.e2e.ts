@@ -923,6 +923,20 @@ test("beside the sky, every star stays on its page until it is hidden, and the c
   await expect(index(page)).toHaveCount(0);
 });
 
+test("a star at either end of a constellation wider than the view is in view once opened from its line", async ({ page }) => {
+  const wide = Array.from({ length: 12 }, (_, i) => goal(`s${i}`, `Step ${i}`, 1200, 500, { parentIds: ["m"] }));
+  await openTonight(page, [...trip, goal("m", "Marathon", 1200, 300), ...wide]);
+  await button(page, "Every star").click();
+  const view = (await page.locator(".tn-view").boundingBox())!;
+  for (const { title } of wide) {
+    await line(page, `${title}$`).click();
+    await expect.poll(async () => {
+      const star = (await inSky(page, `${title},`).boundingBox())!;
+      return Math.abs((star.x + star.width / 2 - view.x) / view.width - 0.5);
+    }, title).toBeLessThan(0.5);
+  }
+});
+
 test("a line that is refused stays written, and Escape gives it up", async ({ page }) => {
   await openTonight(page, trip);
   await button(page, "Every star").click();
