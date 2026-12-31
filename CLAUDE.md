@@ -27,7 +27,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `npm run check` — lint, types and unit tests
 - `npm run test:e2e` — the Playwright tests, in Chromium; the CI also runs them in Firefox and WebKit. `npx playwright install` downloads the browsers
 - `npm run dev`; in server mode, `npm run dev:server` (sky in `data/`)
-- `npm run build` — the browser mode, which the CI publishes from `main` to https://constellation.fwoelffel.me (GitHub Pages)
+- `npm run build` — the browser mode, which `pages.yml` publishes to https://constellation.fwoelffel.me (GitHub Pages): `main` once the CI has passed, and every other branch at once, under `/branches/<name>/`
 - `npm run build:server` — app and server, as in the `Dockerfile`, whose image the CI publishes from `main` to `ghcr.io/fwoelffel/constellation`
 
 ## Contributing
@@ -41,4 +41,5 @@ Commit format, branches, code, tests and what to check before merging:
 - 2026-12-27 · Oxlint rather than ESLint: typescript-eslint does not support TypeScript 7.
 - 2026-12-29 · A journal beside the sky rather than event sourcing: it touches less code, and cannot make the sky wrong.
 - 2026-12-30 · i18next, with one JSON file per language, rather than both languages side by side in the code: the texts are read and corrected in one place, for some 25 kB more to download. Without react-i18next: `main.tsx` renders the whole app again when the language changes.
+- 2026-12-31 · Branches are published under a path of the site: GitHub Pages has one site per repository, so each run builds `main` and all of them again. They share the storage of the browser, so `keyOf` keeps the sky of each one apart.
 - 2026-12-31 · One interface, the sky told in sentences: the classic one and the read-only mode are gone, and so are the places of the stars, which the sky works out by itself. Looking at one galaxy at a time is for later.
