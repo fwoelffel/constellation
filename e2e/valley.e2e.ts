@@ -84,20 +84,16 @@ test("the colour chosen in the menu stays, whatever the season, until it follows
   expect(await kept(page, "constellation:accent")).toBeNull();
 });
 
-test("day and night follow the hour, until one of them is chosen in the menu", async ({ page }) => {
+test("day and night follow the theme of the system, until one of them is chosen in the menu", async ({ page }) => {
   const light = (name: string) => page.locator(`.tn-app[data-light="${name}"]`);
   const choice = (name: string) => page.getByRole("group", { name: "Ambience" }).getByRole("radio", { name });
-  const at = async (hour: number) => {
-    await page.clock.setFixedTime(new Date(`2027-01-10T${hour}:00:00+01:00`));
-    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // the page is looked at again
-  };
   await open(page, sky, "2027-01-09");
   await expect(light("day")).toBeVisible();
-  await at(18);
+  await page.emulateMedia({ colorScheme: "dark" });
   await expect(light("night")).toBeVisible();
 
   await button(page, "Menu").click();
-  await expect(choice("Automatic")).toBeChecked();
+  await expect(choice("Like the system")).toBeChecked();
   await choice("Day").click();
   await expect(light("day")).toBeVisible();
   await page.reload();
@@ -105,7 +101,7 @@ test("day and night follow the hour, until one of them is chosen in the menu", a
 
   await button(page, "Menu").click();
   await expect(choice("Day")).toBeChecked();
-  await choice("Automatic").click();
+  await choice("Like the system").click();
   await expect(light("night")).toBeVisible();
   expect(await kept(page, "constellation:ambience")).toBeNull();
 });
@@ -178,6 +174,7 @@ const placesOf = (page: Page) =>
   inValley(page, ".tn-land .tn-layer").evaluateAll((all) => [...new Set(all.map((one) => Math.round(one.getBoundingClientRect().left)))]);
 /** The valley of a lit home by an unlit star, on this evening. */
 async function seeValley(page: Page, day: string, ...more: StoredGoal[]) {
+  await page.emulateMedia({ colorScheme: "dark" }); // fireflies only come at night
   await open(page, [goal("m1", "Live in the country", { done: true, doneOn: "2026-12-20" }), goal("m2", "Sail"), ...more]);
   await page.clock.setFixedTime(new Date(`${day}T20:00:00+01:00`));
   await page.reload();

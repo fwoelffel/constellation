@@ -1,18 +1,11 @@
 // The colours of the valley and of the interface. The valley is painted once, as a small model in full daylight: the season changes its paint, the ambience its light, and a star that is not lit takes both away.
-import { between, nameOf, SEASONS, type Season, type Time } from "./season";
+import { between, SEASONS, type Season, type Time } from "./season";
 
 export const LIGHTS = ["day", "night"] as const;
 /** The ambience: pastel by day, dusk by night. */
 export type Light = (typeof LIGHTS)[number];
 /** What the valley looks like: when it is in the year, and in which light. */
 export type Look = Readonly<{ time: Time; light: Light }>;
-
-/** The hours the day begins and ends at. shortcut: for the middle latitudes, until the app knows where it is. */
-const SUN: Record<Season, readonly [rise: number, set: number]> = { winter: [8, 17], spring: [7, 20], summer: [6, 21], autumn: [8, 19] };
-export const lightAt = (hour: number, time: Time): Light => {
-  const [rise, set] = SUN[nameOf(time)];
-  return hour >= rise && hour < set ? "day" : "night";
-};
 
 type Rgb = readonly [number, number, number];
 const rgb = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as unknown as Rgb;

@@ -71,7 +71,7 @@ You sit on a hill, with a lantern, above a valley and its lake, made like a pape
 Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp.
 
 **Key Characteristics:**
-- A drawn landscape in flat facets, lit from the left: pastel by day, dusk by night. It follows the hour, not the theme of the system.
+- A drawn landscape in flat facets, lit from the left: pastel by day, dusk by night. It follows the theme of the system.
 - Sentences instead of controls: the words that tell a goal are the way to change it.
 - Height is time: the lower a star hangs, the sooner its day.
 - One warm light, that of the stars and the lamps, over the colours of the season.
@@ -99,7 +99,7 @@ The variables are named after these tokens, `--tn-ivory` and so on, and take oth
 ### Named Rules
 **The Season Rule.** The sky, the ground and the leaves follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
-**The Ambience Rule.** The valley is painted once, in full daylight. The season changes its paint, the ambience its light, and an unlit star takes both away: what it stands for is a model nobody has painted, pale by day and dark by night. The ambience follows the hour, or stays the one chosen in the menu. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
+**The Ambience Rule.** The valley is painted once, in full daylight. The season changes its paint, the ambience its light, and an unlit star takes both away: what it stands for is a model nobody has painted, pale by day and dark by night. The ambience is night with the dark theme of the system and day with the light one, or stays the one chosen in the menu. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
 
 **The One Light Rule.** Warm light says “achieved”, or “you can act here”. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
 

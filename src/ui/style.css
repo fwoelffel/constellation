@@ -37,10 +37,14 @@ body {
   overflow: hidden;
 }
 :root {
-  background: #262a58;
+  background: light-dark(#c3cdef, #262a58);
+  color-scheme: light dark; /* the theme of the system, until the app is there */
 }
 :root:has([data-light="day"]) {
-  background: #c3cdef;
+  color-scheme: light;
+}
+:root:has([data-light="night"]) {
+  color-scheme: dark;
 }
 
 #root {

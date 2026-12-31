@@ -1,17 +1,6 @@
 import { expect, it } from "vitest";
 import { shadesOf } from "./facets";
-import { bareGround, groundTone, hillIn, interfaceIn, lightAt, LIGHTS, skyIn, type Look } from "./palette";
-
-it.each([
-  [0, 7, "night"], // winter
-  [0, 8, "day"],
-  [0, 16, "day"],
-  [0, 17, "night"],
-  [2, 6, "day"], // summer
-  [2, 20, "day"],
-  [2, 21, "night"],
-  [2, 0, "night"],
-] as const)("when the year is at %d, at %d o'clock, it is %s", (time, hour, light) => expect(lightAt(hour, time)).toBe(light));
+import { bareGround, groundTone, hillIn, interfaceIn, LIGHTS, skyIn, type Look } from "./palette";
 
 const luminance = (color: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {

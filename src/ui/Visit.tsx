@@ -62,7 +62,7 @@ type VisitProps = WritingProps & {
   /** The season whose colours the interface takes; null: the one of the valley. */
   accent: Season | null;
   onAccent(accent: Season | null): void;
-  /** The ambience chosen; null: the one of the hour, which is then `light`. */
+  /** The ambience chosen; null: the one of the system, which is then `light`. */
   ambience: Light | null;
   onAmbience(ambience: Light | null): void;
   light: Light;

@@ -1,16 +1,15 @@
 // The size of the page, its typeface, and the evening.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
-import type { IsoDate } from "@/domain/goal";
 import { Air } from "./Air";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
 import { isStill } from "./Scene";
-import { lightAt, LIGHTS, skyIn, zenithIn, type Light } from "./palette";
-import { nameOf, SEASONS, timeIn, timeOf } from "./season";
+import { LIGHTS, skyIn, zenithIn, type Light } from "./palette";
+import { nameOf, SEASONS, timeIn } from "./season";
 import { Visit } from "./Visit";
 import "./style.css";
 
@@ -36,28 +35,25 @@ function useChoice<T extends string>(all: readonly T[], store: ChoiceStore) {
   };
   return [chosen, choose] as const;
 }
-/** The day or the night outside. The page may stay open from one to the other, or wake up in it. */
-function useSun(today: IsoDate): Light {
-  const [hour, setHour] = useState(() => new Date().getHours());
-  useEffect(() => {
-    const look = () => setHour(new Date().getHours());
-    const clock = setInterval(look, 60_000);
-    document.addEventListener("visibilitychange", look);
-    return () => {
-      clearInterval(clock);
-      document.removeEventListener("visibilitychange", look);
-    };
-  }, []);
-  return lightAt(hour, timeOf(today));
-}
+const theme = () => matchMedia("(prefers-color-scheme: dark)");
+/** Night with the dark theme of the system, day with the light one. It may change while the page is open. */
+const useTheme = (): Light =>
+  useSyncExternalStore(
+    (onChange) => {
+      const dark = theme();
+      dark.addEventListener("change", onChange);
+      return () => dark.removeEventListener("change", onChange);
+    },
+    () => (theme().matches ? "night" : "day"),
+  );
 
 export function App({ session, visits, visitStore, seasonStore, accentStore, ambienceStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
   const [chosen, choose] = useChoice(SEASONS, seasonStore);
   const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
   const [ambience, chooseAmbience] = useChoice(LIGHTS, ambienceStore);
-  const sun = useSun(today);
-  const light = ambience ?? sun;
+  const own = useTheme();
+  const light = ambience ?? own;
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.

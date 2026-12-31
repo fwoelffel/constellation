@@ -22,7 +22,7 @@ type MenuProps = {
   /** The season whose colours the interface takes; null: the one of the valley. */
   accent: Season | null;
   onAccent(accent: Season | null): void;
-  /** The ambience chosen; null: the one of the hour. */
+  /** The ambience chosen; null: the one of the system. */
   ambience: Light | null;
   onAmbience(ambience: Light | null): void;
 };

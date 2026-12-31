@@ -220,8 +220,10 @@ test("the drawing and its words keep their colours when the system forces its ow
   await open(page, sky);
   await expect(begin(page)).toBeVisible();
   const colors = () => Promise.all([page.locator("[data-speech]"), begin(page), button(page, "Menu")].map((words) => words.evaluate((e) => getComputedStyle(e).color)));
-  const own = await colors();
   for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ forcedColors: "none", colorScheme });
+    await expect(page.locator(`.tn-app[data-light="${colorScheme === "light" ? "day" : "night"}"]`)).toBeVisible();
+    const own = await colors();
     await page.emulateMedia({ forcedColors: "active", colorScheme });
     expect(await colors()).toEqual(own);
   }

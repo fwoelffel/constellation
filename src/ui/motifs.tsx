@@ -31,7 +31,7 @@ export const POOLS = { main: MAIN, sub: SUB };
 
 export const isByWater = (kind: Kind) => ["jetty", "boat", "reeds", "stones", "willow"].includes(kind);
 
-/** The paint of the model, in full daylight: `palette.ts` puts it in the light of the hour, or takes it away. */
+/** The paint of the model, in full daylight: `palette.ts` puts it in the light of the ambience, or takes it away. */
 const INK = {
   cream: "#f3e0c0",
   brick: "#cf6650",

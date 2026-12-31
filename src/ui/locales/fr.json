@@ -491,7 +491,7 @@
   },
   "ambience": {
     "name": "Ambiance",
-    "automatic": "Automatique",
+    "automatic": "Comme le système",
     "day": "Jour",
     "night": "Nuit"
   },
