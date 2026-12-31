@@ -1,7 +1,7 @@
 // The size of the page, its typeface, and the evening.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { FlagStore, SeasonStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
+import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
 import { useEvening, useSky } from "./evening";
@@ -17,15 +17,15 @@ type Props = {
   visits: Visits;
   visitStore: VisitStore;
   pauseStore: FlagStore;
-  seasonStore: SeasonStore;
-  accentStore: SeasonStore;
+  seasonStore: ChoiceStore;
+  accentStore: ChoiceStore;
   listStore: FlagStore; // every star, beside the sky
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   onLanguage(): void; // the other one
 };
 
-function useSeason(store: SeasonStore) {
+function useSeason(store: ChoiceStore) {
   const [chosen, setChosen] = useState(() => SEASONS.find((season) => season === store.load()) ?? null);
   const choose = (season: Season | null) => {
     setChosen(season);

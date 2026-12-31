@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLocalStorageSeasonStore } from "./local-storage-season-store";
+import { createLocalStorageChoiceStore } from "./local-storage-choice-store";
 
 function fakeStorage() {
   const data = new Map<string, string>();
@@ -10,19 +10,19 @@ function fakeStorage() {
   } as Storage;
 }
 
-describe("local storage season store", () => {
-  it("remembers the season chosen, until it follows the date again", () => {
+describe("local storage choice store", () => {
+  it("remembers a choice, until it goes by itself again", () => {
     const storage = fakeStorage();
-    const store = createLocalStorageSeasonStore("constellation:season", () => storage);
+    const store = createLocalStorageChoiceStore("constellation:season", () => storage);
     expect(store.load()).toBe(null);
     store.save("winter");
-    expect(createLocalStorageSeasonStore("constellation:season", () => storage).load()).toBe("winter");
+    expect(createLocalStorageChoiceStore("constellation:season", () => storage).load()).toBe("winter");
     store.save(null);
-    expect(createLocalStorageSeasonStore("constellation:season", () => storage).load()).toBe(null);
+    expect(createLocalStorageChoiceStore("constellation:season", () => storage).load()).toBe(null);
   });
 
   it("survives a blocked storage", () => {
-    const store = createLocalStorageSeasonStore("constellation:season", () => {
+    const store = createLocalStorageChoiceStore("constellation:season", () => {
       throw new DOMException("blocked", "SecurityError");
     });
     expect(() => store.save("winter")).not.toThrow();
