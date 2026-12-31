@@ -1,6 +1,6 @@
 // A star written in one line, with its day at the end: "Learn to sail by 20 August".
 import type { IsoDate } from "@/domain/goal";
-import { language, locale } from "../language";
+import { language, locale } from "./language";
 
 const LINKS = { en: String.raw`by`, fr: String.raw`(?:pour|avant|d[’']ici)\s+(?:le|au)` };
 const DAY_FIRST = /^(\d{1,2})(?:st|nd|rd|th|er)?\s+(\p{L}+)\.?(?:,?\s+(\d{4}))?$/u;

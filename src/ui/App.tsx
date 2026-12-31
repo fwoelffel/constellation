@@ -34,7 +34,7 @@ function useSeason(store: SeasonStore) {
   return [chosen, choose] as const;
 }
 
-export function Tonight({ session, visits, visitStore, seasonStore, accentStore, listStore, ...given }: Props) {
+export function App({ session, visits, visitStore, seasonStore, accentStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
   const [chosen, choose] = useSeason(seasonStore);
   const [accent, chooseAccent] = useSeason(accentStore);
@@ -97,7 +97,7 @@ export function Tonight({ session, visits, visitStore, seasonStore, accentStore,
     [sky, size, sheet, hasFont],
   );
   return (
-    <div className="tonight" data-season={nameOf(timeIn(chosen, today))} ref={root}>
+    <div className="tn-app" data-season={nameOf(timeIn(chosen, today))} ref={root}>
       <Air />
       {plans && (
         <Visit

@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { Visits } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import type { IsoDate } from "@/domain/goal";
-import { language } from "../language";
+import { language } from "./language";
 
 export const useSky = (session: SkySession) => useSyncExternalStore(session.subscribe, session.getState);
 

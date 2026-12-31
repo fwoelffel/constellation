@@ -1,7 +1,7 @@
 // Airglow and dust, painted once: they carry no meaning, so they stay out of the way.
 import { useEffect, useRef, useState } from "react";
 import type { IsoDate } from "@/domain/goal";
-import { chance } from "../chance";
+import { chance } from "./chance";
 import { comesOn, shareOf, type Time } from "./season";
 
 function paintDust(count: number, thin: number) {

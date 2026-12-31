@@ -1,7 +1,7 @@
 // The sentences on screen: the words that can be pressed, written or chosen, and their marks.
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { GoalId } from "@/domain/goal";
-import { quote, t } from "../language";
+import { quote, t } from "./language";
 import { listOf, type Blank, type Deed, type Edit, type Fold, type Told } from "./words";
 
 const GLYPHS = {
@@ -140,7 +140,7 @@ function Unfold({ fold: { fold, goals, isLast }, onOpen }: { fold: Fold; onOpen:
 
 // Read aloud on its own, the word would not say what it changes.
 const sayChange = (set: Edit) =>
-  set === "serves" || set === "helpers" || set === "galaxies" ? t(`tonight.change.${set}`) : undefined;
+  set === "serves" || set === "helpers" || set === "galaxies" ? t(`change.${set}`) : undefined;
 type SayProps = { said: Told; hands: Hands; self?: GoalId; held?: Edit | null; title?: ReactNode };
 /** `self`: the star whose page it is; its title is then a value, or `title` while it is being written. */
 export const Say = ({ said, hands, self, held, title }: SayProps) =>
@@ -201,7 +201,7 @@ export const Say = ({ said, hands, self, held, title }: SayProps) =>
 
 type WrongProps = { said: Told | null; hands: Hands; onDrop?: (() => void) | false | undefined; drop?: string };
 /** Under the whole sentence, never inside it. `onDrop` gives up what was refused, as Escape does: a phone has no such key. */
-export const Wrong = ({ said, hands, onDrop, drop = t("tonight.page.leaveIt") }: WrongProps) =>
+export const Wrong = ({ said, hands, onDrop, drop = t("page.leaveIt") }: WrongProps) =>
   said && (
     <p className="tn-wrong" id="tn-wrong" role="alert">
       <Say said={said} hands={hands} />

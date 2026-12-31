@@ -1,7 +1,7 @@
 // New stars, written one after the other.
 import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal } from "@/domain/goal";
-import { quote, t } from "../language";
+import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
 import { withUndo, type PageProps, type WritingProps, type Written } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
@@ -99,7 +99,7 @@ export function Wish({
       const outcome = change(
         dating.id,
         () => session.editGoal(dating.id, { due: written || null }),
-        (_, after) => tell(written ? "tonight.answer.dated" : "tonight.answer.undated", {
+        (_, after) => tell(written ? "answer.dated" : "answer.undated", {
             star: after.find((g) => g.id === dating.id)!,
             day: written && sayDay(written, today),
             undo: UNDO,
@@ -158,22 +158,22 @@ export function Wish({
   const shown = dating === "new" && isDay(date) ? date : due;
   const isWrong = wrong !== null;
   return (
-    <div className="tn-story" role="group" aria-label={t("tonight.wish.title")} ref={box}>
+    <div className="tn-story" role="group" aria-label={t("wish.title")} ref={box}>
       <p className="tn-more tn-after" role="status">
         {answer && <Say said={withUndo(answer)} hands={mine} />}
       </p>
       <p className="tn-say">
-        {sky.length === 0 && `${t("tonight.visit.empty")} `}
-        {t(sky.length === 0 ? "tonight.wish.first" : answer?.canUndo ? "tonight.wish.then" : "tonight.wish.new")}{" "}
+        {sky.length === 0 && `${t("visit.empty")} `}
+        {t(sky.length === 0 ? "wish.first" : answer?.canUndo ? "wish.then" : "wish.new")}{" "}
         {t("quotes.open")}
         <Ink
           key={inks}
-          name={t("tonight.wish.title")}
+          name={t("wish.title")}
           value={title}
           hint={
             answer?.canUndo
-              ? t("tonight.blank.anotherStar")
-              : t("tonight.blank.wish")
+              ? t("blank.anotherStar")
+              : t("blank.wish")
           }
           isWrong={isWrong && !dating}
           onChange={(written) => {
@@ -183,17 +183,17 @@ export function Wish({
           onKeep={putAll}
         />
         {t("quotes.close")}
-        {t(shown ? "tonight.wish.forDay" : "tonight.wish.for")}{" "}
+        {t(shown ? "wish.forDay" : "wish.for")}{" "}
         <Word kind="value" id="day" isHeld={dating === "new"} onPress={() => openDay("new")}>
-          {shown ? sayDay(shown, today) : t("tonight.blank.someDay")}
+          {shown ? sayDay(shown, today) : t("blank.someDay")}
         </Word>
         {sky.length > 0 && (
           <>
-            {t("tonight.wish.serving")}
+            {t("wish.serving")}
             <Pick
               value={serves?.id ?? ""}
-              words={serves ? quote(serves.title) : t("tonight.blank.noOtherStar")}
-              options={[["", t("tonight.blank.noOtherStar")], ...sky.map((g) => [g.id, g.title] as const)]}
+              words={serves ? quote(serves.title) : t("blank.noOtherStar")}
+              options={[["", t("blank.noOtherStar")], ...sky.map((g) => [g.id, g.title] as const)]}
               onPick={setServes}
             />
           </>
@@ -204,15 +204,15 @@ export function Wish({
         said={wrong}
         hands={mine}
         onDrop={(dating !== null || title.trim() !== "") && drop}
-        drop={dating ? undefined : t("tonight.wish.giveUp")}
+        drop={dating ? undefined : t("wish.giveUp")}
       />
       {dating ? (
         <DayLine
           key={dating === "new" ? "new" : dating.id}
           field={day}
-          name={dating === "new" ? t("tonight.page.day") : t("tonight.page.dayOf", { title: dating.title })}
+          name={dating === "new" ? t("page.day") : t("page.dayOf", { title: dating.title })}
           value={date}
-          none={t("tonight.page.noDateButton")}
+          none={t("page.noDateButton")}
           isWrong={isWrong}
           onChange={(written) => {
             setDate(written);
@@ -225,11 +225,11 @@ export function Wish({
         <div className="tn-acts">
           <button type="button" className="tn-light" onClick={() => put()}>
             <Mark of="ring" />
-            {t("tonight.wish.put")}
+            {t("wish.put")}
           </button>
           {sky.length > 0 && (
             <Path to={isFirst ? "on" : "back"} onPress={onClose}>
-              {isFirst ? t("tonight.wish.done") : t("tonight.visit.backToSky")}
+              {isFirst ? t("wish.done") : t("visit.backToSky")}
             </Path>
           )}
         </div>

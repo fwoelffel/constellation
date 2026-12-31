@@ -1,7 +1,7 @@
 // The same narrator in French: agreements, elisions and spaces. What it chooses to say is tested in English.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { linkGoals, removeGoal, setDone, setFailed, type Goal, type Sky } from "@/domain/goal";
-import { setLanguage } from "../language";
+import { setLanguage } from "./language";
 import {
   litSince,
   sayAbsence,

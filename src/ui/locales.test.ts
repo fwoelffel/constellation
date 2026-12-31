@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { language, setLanguage, t } from "./language";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
-import { tell } from "./tonight/words";
+import { tell } from "./words";
 
 afterEach(() => setLanguage("en"));
 
@@ -25,15 +25,15 @@ it("changes language at once, with the spaces French does not break", () => {
   expect(t("goal.title")).toBe("Title");
   setLanguage("fr");
   expect(language()).toBe("fr");
-  expect(t("tonight.takeOut.ask", { title: "a" })).toBe("Retirer «\u00a0a\u00a0» du ciel\u00a0?");
+  expect(t("takeOut.ask", { title: "a" })).toBe("Retirer «\u00a0a\u00a0» du ciel\u00a0?");
 });
 
 it("leaves a title as it was written, whatever is in it", () => {
   const title = "Why ? {{parent}} $t(common.add) $& <b>";
-  expect(t("tonight.takeOut.ask", { title })).toBe(`Take “${title}” out of the sky?`);
+  expect(t("takeOut.ask", { title })).toBe(`Take “${title}” out of the sky?`);
 });
 
 it("puts what can be pressed in its place in the sentence", () => {
   const undo = { undo: true, words: "Undo" } as const;
-  expect(tell("tonight.index.renamed", { from: "a", to: "b", undo })).toEqual(["“a” is now “b”. ", undo, "."]);
+  expect(tell("index.renamed", { from: "a", to: "b", undo })).toEqual(["“a” is now “b”. ", undo, "."]);
 });

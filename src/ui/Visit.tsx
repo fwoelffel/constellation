@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
-import { t } from "../language";
+import { t } from "./language";
 import { Dust, Snow } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
@@ -759,7 +759,7 @@ export function Visit({
   // Nothing would move in a sky without dates.
   const days = (day > 0 || sky.some((g) => g.due && !g.done && !g.failed)) && (
     <label className="tn-days">
-      <span>{t("tonight.visit.passDays")}</span>
+      <span>{t("visit.passDays")}</span>
       <input
         type="range"
         min={0}
@@ -878,7 +878,7 @@ export function Visit({
               onWritten={onWritten}
               goal={opened}
               start={start}
-              back={isFromWish ? t("tonight.visit.backToWriting") : t("tonight.visit.backToSky")}
+              back={isFromWish ? t("visit.backToWriting") : t("visit.backToSky")}
               onClose={closeStar}
             />
           ) : !facing ? (
@@ -889,10 +889,10 @@ export function Visit({
                     <Say said={withUndo(answer)} hands={hands} />{" "}
                   </>
                 )}
-                {t("tonight.visit.empty")}
+                {t("visit.empty")}
               </p>
               <div className="tn-acts">
-                <Path onPress={() => openPage("wish")}>{t("tonight.visit.writeFirst")}</Path>
+                <Path onPress={() => openPage("wish")}>{t("visit.writeFirst")}</Path>
               </div>
             </>
           ) : mode === "arrival" ? (
@@ -901,7 +901,7 @@ export function Visit({
               <div style={{ position: "relative" }}>
                 {isPassing && (
                   <p className="tn-say" style={{ position: "absolute", inset: 0 }}>
-                    {t("tonight.absence.nights", { day: sayDay(visits.last!, today) })}{" "}
+                    {t("absence.nights", { day: sayDay(visits.last!, today) })}{" "}
                     <span className="tn-clock">{sayDay(showDay, today)}</span>
                   </p>
                 )}
@@ -911,16 +911,16 @@ export function Visit({
                 {dark.length > 0 && (away === 0 || isLongAway(away)) && (
                   <p className="tn-more" data-later={isPassing || undefined}>
                     {dark.some((g) => g.due) &&
-                      `${t("tonight.visit.lower")} `}
-                    {t("tonight.visit.invite")}
+                      `${t("visit.lower")} `}
+                    {t("visit.invite")}
                   </p>
                 )}
               </div>
               <div className="tn-acts">
                 <Path isMain onPress={() => begin()}>
-                  {t("tonight.visit.begin")}
+                  {t("visit.begin")}
                 </Path>
-                {!phone && <Path onPress={() => go("around", 0)}>{t("tonight.visit.lookAlone")}</Path>}
+                {!phone && <Path onPress={() => go("around", 0)}>{t("visit.lookAlone")}</Path>}
               </div>
             </>
           ) : mode === "rest" ? (
@@ -928,14 +928,14 @@ export function Visit({
               <p className="tn-say" data-speech tabIndex={-1} key="rest">
                 {talk}
               </p>
-              <nav className="tn-acts tn-turns" aria-label={t("tonight.visit.name")}>
+              <nav className="tn-acts tn-turns" aria-label={t("visit.name")}>
                 <Path isMain onPress={() => go("end")}>
-                  {t("tonight.visit.allSeen")}
+                  {t("visit.allSeen")}
                 </Path>
                 <Path to="back" onPress={goBack}>
-                  {t("tonight.visit.turnBack")}
+                  {t("visit.turnBack")}
                 </Path>
-                <Path onPress={() => go("around", 0)}>{t("tonight.visit.lookAround")}</Path>
+                <Path onPress={() => go("around", 0)}>{t("visit.lookAround")}</Path>
               </nav>
             </>
           ) : mode === "end" ? (
@@ -945,8 +945,8 @@ export function Visit({
               </p>
               <div className="tn-acts tn-late" data-after={lit.length > 0 || undefined}>
                 {days}
-                <Path onPress={() => begin()}>{tour.length > 0 || phone ? t("tonight.visit.again") : t("tonight.visit.beginOne")}</Path>
-                {!phone && <Path onPress={() => go("around", stop)}>{t("tonight.visit.lookAround")}</Path>}
+                <Path onPress={() => begin()}>{tour.length > 0 || phone ? t("visit.again") : t("visit.beginOne")}</Path>
+                {!phone && <Path onPress={() => go("around", stop)}>{t("visit.lookAround")}</Path>}
               </div>
             </>
           ) : phone ? (
@@ -977,15 +977,15 @@ export function Visit({
                   </p>
                 )}
               </Screen>
-              <nav className="tn-acts tn-turns" aria-label={t("tonight.visit.name")}>
+              <nav className="tn-acts tn-turns" aria-label={t("visit.name")}>
                 <Path isMain onPress={goOn}>
                   {isAlone || stop === end
-                    ? t("tonight.visit.seeAll")
+                    ? t("visit.seeAll")
                     : stop + 1 === aloneAt
-                      ? t("tonight.visit.alone")
+                      ? t("visit.alone")
                       : near.stops[stop + 1]!.root.title}
                 </Path>
-                {!hasTurned && !answer && end > 0 && <span className="tn-hint">{t("tonight.visit.swipeToo")}</span>}
+                {!hasTurned && !answer && end > 0 && <span className="tn-hint">{t("visit.swipeToo")}</span>}
               </nav>
               {!page && (
                 <div className="tn-index-said">
@@ -1009,38 +1009,38 @@ export function Visit({
                 {talk}
               </p>
               {mode === "visit" ? (
-                <nav className="tn-acts tn-turns" aria-label={t("tonight.visit.name")}>
+                <nav className="tn-acts tn-turns" aria-label={t("visit.name")}>
                   <Path isMain onPress={goOn}>
                     {nextStop ? (
-                      t("tonight.visit.next", { title: nextStop.root.title })
+                      t("visit.next", { title: nextStop.root.title })
                     ) : others.length > 0 ? (
-                      t("tonight.visit.rest", { count: others.length })
+                      t("visit.rest", { count: others.length })
                     ) : (
-                      t("tonight.visit.seeAll")
+                      t("visit.seeAll")
                     )}
                   </Path>
                   {previousAt >= 0 && (
                     <Path to="back" onPress={goBack}>
-                      {t("tonight.visit.turnBack")}
+                      {t("visit.turnBack")}
                     </Path>
                   )}
-                  <Path onPress={() => go("around", stop)}>{t("tonight.visit.leave")}</Path>
+                  <Path onPress={() => go("around", stop)}>{t("visit.leave")}</Path>
                   {!hasTurned && !answer && end > 0 && (
                     <span className="tn-hint">
-                      {t("tonight.visit.keysToo")}
+                      {t("visit.keysToo")}
                     </span>
                   )}
                 </nav>
               ) : (
                 <>
                   <p className="tn-more">
-                    {t("tonight.visit.drag")}{" "}
-                    {t("tonight.visit.choose")}
+                    {t("visit.drag")}{" "}
+                    {t("visit.choose")}
                   </p>
                   <div className="tn-acts">
                     {days}
-                    <Path onPress={() => begin(stop)}>{t("tonight.visit.fromHere")}</Path>
-                    <Path onPress={() => go("end")}>{t("tonight.visit.wholeSky")}</Path>
+                    <Path onPress={() => begin(stop)}>{t("visit.fromHere")}</Path>
+                    <Path onPress={() => go("end")}>{t("visit.wholeSky")}</Path>
                   </div>
                 </>
               )}
@@ -1114,8 +1114,8 @@ export function Visit({
                     type="button"
                     className="tn-do tn-undo"
                     aria-label={t("common.undo")}
-                    title={t("tonight.visit.undoLast")}
-                    aria-description={t("tonight.visit.lastChange")}
+                    title={t("visit.undoLast")}
+                    aria-description={t("visit.lastChange")}
                     onClick={undo}
                   >
                     <Mark of="back" />
@@ -1128,10 +1128,10 @@ export function Visit({
                     className="tn-do"
                     id="tn-open-index"
                     aria-keyshortcuts="i"
-                    title={t("tonight.visit.indexHint")}
+                    title={t("visit.indexHint")}
                     onClick={() => openPage("index")}
                   >
-                    {t(phone ? "tonight.visit.indexShort" : "tonight.visit.index")}
+                    {t(phone ? "visit.indexShort" : "visit.index")}
                   </button>
                 )}
                 {/* Beside the dots there is no room for it: every star, and the last constellation, end with a line to write one. */}
@@ -1141,10 +1141,10 @@ export function Visit({
                     className="tn-do"
                     id="tn-open-wish"
                     aria-keyshortcuts="n"
-                    title={t("tonight.visit.wishHint")}
+                    title={t("visit.wishHint")}
                     onClick={() => openPage("wish")}
                   >
-                    {t(phone ? "tonight.visit.wishShort" : "tonight.visit.wish")}
+                    {t(phone ? "visit.wishShort" : "visit.wish")}
                   </button>
                 )}
               </>

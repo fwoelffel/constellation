@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { dueStatusOf, isLeaf, progressOf, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
-import { starName } from "../wording";
+import { starName } from "./wording";
 import { Land } from "./Land";
 import {
   hasRoom,
@@ -26,7 +26,7 @@ import {
   type Named,
   type Plan,
 } from "./layout";
-import { quote, t } from "../language";
+import { quote, t } from "./language";
 import type { Time } from "./season";
 import { drawTrails, facing, held, paceOf, recounted, seenAt, towards, turnOf, type Grip, type Moment, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
@@ -509,7 +509,7 @@ function Beyond({ side, count, top, onTurn }: { side: Side; count: number; top: 
   return (
     <button type="button" className="tn-turn tn-beyond" data-side={side} style={{ top }} onClick={() => onTurn(side)}>
       {side === "left" && arrow}
-      <span>{t("tonight.scene.more", { count, number: sayNumber(count) })}</span>
+      <span>{t("scene.more", { count, number: sayNumber(count) })}</span>
       {side === "right" && arrow}
     </button>
   );
@@ -712,7 +712,7 @@ const View = memo(
       const items = [
         ...sky.map((goal) => itemOf(goal.id, goal, plan.stopOf.get(goal.id)!, statusLine(goal, restView))),
         ...plan.guests.map(({ key, goal, stop: where }) =>
-          itemOf(key, goal, where, [statusLine(goal, restView), t("tonight.scene.shared")].filter(Boolean).join(", ")),
+          itemOf(key, goal, where, [statusLine(goal, restView), t("scene.shared")].filter(Boolean).join(", ")),
         ),
       ];
       const names = placeNames(
@@ -741,11 +741,11 @@ const View = memo(
               key,
               {
                 status,
-                note: [statusLine(goal, viewDay), isGuest && t("tonight.scene.shared")].filter(Boolean).join(", "),
+                note: [statusLine(goal, viewDay), isGuest && t("scene.shared")].filter(Boolean).join(", "),
                 words:
                   starName(goal, progressOf(sky, goal.id), !isLeaf(sky, goal.id), status, viewDay) +
-                  (status === "none" && goal.due && !goal.done && !goal.failed ? t("tonight.scene.for", { day: sayDay(goal.due, viewDay) }) : "") +
-                  (isGuest ? t("tonight.scene.sharedWith", { star: quote(plan.stops[plan.stopOf.get(goal.id)!]!.root.title) }) : ""),
+                  (status === "none" && goal.due && !goal.done && !goal.failed ? t("scene.for", { day: sayDay(goal.due, viewDay) }) : "") +
+                  (isGuest ? t("scene.sharedWith", { star: quote(plan.stops[plan.stopOf.get(goal.id)!]!.root.title) }) : ""),
               },
             ];
           }),
@@ -811,7 +811,7 @@ const View = memo(
         <div
           className="tn-layer tn-names"
           role="group"
-          aria-label={t("tonight.scene.label")}
+          aria-label={t("scene.label")}
           onKeyDown={onKeyDown}
           onFocus={onFocus}
           onClick={onClick}

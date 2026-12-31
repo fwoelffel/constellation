@@ -1,7 +1,7 @@
 // One star, told in sentences whose underlined words can be changed where they stand.
 import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
-import { quote, t } from "../language";
+import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
 import { foundOf } from "./Land";
 import { lightOn, withUndo, type PageProps, type WritingProps } from "./pages";
@@ -215,8 +215,8 @@ export function Story({
   };
   const isWrong = wrong !== null;
   const told = answer && withUndo(answer);
-  const onlyWithAll = t("tonight.page.onlyWithAll");
-  const onceTheyDo = t("tonight.page.onceTheyDo");
+  const onlyWithAll = t("page.onlyWithAll");
+  const onceTheyDo = t("page.onceTheyDo");
   const mistake = <Wrong said={wrong} hands={repair} onDrop={editing !== null && stop} />;
 
   if (editing === "leaving") {
@@ -224,20 +224,20 @@ export function Story({
     return (
       <div className="tn-story" ref={box}>
         <h2 className="tn-say" tabIndex={-1}>
-          {t("tonight.takeOut.ask", { title: goal.title })}
+          {t("takeOut.ask", { title: goal.title })}
         </h2>
         <p className="tn-more">
           {kept > 0 &&
-            `${t("tonight.takeOut.kept", { count: kept, number: low(kept), star: quote([...parents, ...children][0]!.title) })} `}
-          {!goal.failed && !goal.done && <Say said={tell("tonight.takeOut.instead", { fail: markFailed(goal) })} hands={mine} />}
+            `${t("takeOut.kept", { count: kept, number: low(kept), star: quote([...parents, ...children][0]!.title) })} `}
+          {!goal.failed && !goal.done && <Say said={tell("takeOut.instead", { fail: markFailed(goal) })} hands={mine} />}
         </p>
         <div className="tn-acts">
           <Path to="back" onPress={stop}>
-            {t("tonight.takeOut.keep")}
+            {t("takeOut.keep")}
           </Path>
           <Word kind="deed" about={goal.title} onPress={() => hands.onDeed({ do: "out", goal, words: "" })}>
             <Mark of="cross" />
-            {t("tonight.deed.out")}
+            {t("deed.out")}
           </Word>
         </div>
       </div>
@@ -300,10 +300,10 @@ export function Story({
           {quote(goal.title)}{" "}
           {t(
             editing === "serves"
-              ? "tonight.links.serves"
+              ? "links.serves"
               : editing === "helpers"
-                ? "tonight.links.helped"
-                : "tonight.links.belongs",
+                ? "links.helped"
+                : "links.belongs",
           )}{" "}
           {editing === "galaxies" ? (
             within.map((g) => (
@@ -317,7 +317,7 @@ export function Story({
                     onPress={() => putIn(within.filter((other) => other !== g).map((other) => other.id))}
                   >
                     <Mark of="cross" />
-                    {t("tonight.links.leave")}
+                    {t("links.leave")}
                   </Word>
                   ),
                 </span>{" "}
@@ -341,7 +341,7 @@ export function Story({
                     (
                     <Word kind="deed" about={other.title} onPress={() => cut(other)}>
                       <Mark of="cross" />
-                      {t("tonight.links.unlink")}
+                      {t("links.unlink")}
                     </Word>
                     ),
                   </span>{" "}
@@ -351,19 +351,19 @@ export function Story({
           )}
           {(editing === "galaxies" ? within : linked).length > 0 && `${t("common.and")} `}
           {editing === "helpers" ? (
-            ink(t("tonight.links.helperName"), t("tonight.blank.newStar"))
+            ink(t("links.helperName"), t("blank.newStar"))
           ) : editing === "serves" ? (
             <Pick
-              words={linked.length > 0 ? t("tonight.blank.anotherStar") : t("tonight.blank.starToChoose")}
+              words={linked.length > 0 ? t("blank.anotherStar") : t("blank.starToChoose")}
               options={strangers} onPick={link} />
           ) : isNamingGalaxy ? (
-            ink(t("galaxy.name"), t("tonight.blank.newGalaxy"))
+            ink(t("galaxy.name"), t("blank.newGalaxy"))
           ) : (
             <Pick
               words={
-                within.length > 0 ? t("tonight.blank.anotherGalaxy") : t("tonight.blank.galaxyToChoose")
+                within.length > 0 ? t("blank.anotherGalaxy") : t("blank.galaxyToChoose")
               }
-              options={[...elsewhere, ["", t("tonight.blank.newOne")]]}
+              options={[...elsewhere, ["", t("blank.newOne")]]}
               value="?"
               onPick={(other) => (other ? putIn([...within.map((g) => g.id), other]) : setNamingGalaxy(true))}
             />
@@ -373,8 +373,8 @@ export function Story({
         {mistake}
         {editing === "helpers" && strangers.length > 0 && (
           <p className="tn-more">
-            {t("tonight.links.enter")}{" "}
-            <Pick words={t("tonight.blank.starThere")} options={strangers} onPick={link} />.
+            {t("links.enter")}{" "}
+            <Pick words={t("blank.starThere")} options={strangers} onPick={link} />.
           </p>
         )}
         <p className="tn-more tn-after" role="status">
@@ -382,7 +382,7 @@ export function Story({
         </p>
         <div className="tn-acts">
           <Path to="back" onPress={() => finish()}>
-            {t("tonight.page.done")}
+            {t("page.done")}
           </Path>
         </div>
       </div>
@@ -391,15 +391,15 @@ export function Story({
 
   const isDated = (due: string | null) => due !== null && isDay(due);
   const dayWord = (due: string | null) =>
-    ({ set: "due", goal, words: due && isDay(due) ? sayDay(due, today) : t("tonight.blank.undated") }) as const;
+    ({ set: "due", goal, words: due && isDay(due) ? sayDay(due, today) : t("blank.undated") }) as const;
   // The sentence already says the day being chosen.
   const heading = ((): Told => {
     if (editing === "due") {
       if (!isDark || goal.checkOn)
         return tell(
           isDark
-            ? isDated(value) ? "tonight.page.is" : "tonight.page.isUndated"
-            : isDated(value) ? "tonight.page.was" : "tonight.page.wasUndated",
+            ? isDated(value) ? "page.is" : "page.isUndated"
+            : isDated(value) ? "page.was" : "page.wasUndated",
           { star: goal, day: dayWord(value) },
         );
       return sayStar(sky, { ...goal, due: isDay(value) ? value : null }, today, foundOf, true);
@@ -408,9 +408,9 @@ export function Story({
       if (goal.failed || (goal.done && !(value > today)))
         return sayStar(sky, { ...goal, doneOn: isDay(value) ? value : undefined } as Goal, today, foundOf, true);
       if (value && value <= today) return sayStar(sky, { ...goal, done: true, doneOn: value }, today, foundOf, true);
-      return tell("tonight.itself", {
+      return tell("itself", {
         star: goal,
-        day: { set: "on", goal, words: isDay(value) ? sayDay(value, today) : t("tonight.blank.dayToChoose") },
+        day: { set: "on", goal, words: isDay(value) ? sayDay(value, today) : t("blank.dayToChoose") },
       });
     }
     if (editing) return sayStar(sky, goal, today, foundOf, true);
@@ -432,7 +432,7 @@ export function Story({
             editing === "title" ? (
               <Ink
                 name={t("goal.title")}
-                hint={t("tonight.blank.title")}
+                hint={t("blank.title")}
                 value={goal.title}
                 isWrong={isWrong}
                 onChange={onWrite}
@@ -446,7 +446,7 @@ export function Story({
       {editing === "title" ? (
         <div className="tn-acts">
           <button type="button" className="tn-do" onClick={() => finish()}>
-            {t("tonight.page.title")}
+            {t("page.title")}
           </button>
         </div>
       ) : editing ? (
@@ -455,14 +455,14 @@ export function Story({
           field={day}
           name={
             editing === "due"
-              ? t("tonight.page.day")
+              ? t("page.day")
               : goal.failed
-                ? t("tonight.page.dayFailed")
-                : t("tonight.page.dayLit")
+                ? t("page.dayFailed")
+                : t("page.dayLit")
           }
           value={value}
           max={goal.failed ? today : undefined}
-          none={editing === "on" ? t("tonight.page.noDay") : t("tonight.page.noDateButton")}
+          none={editing === "on" ? t("page.noDay") : t("page.noDateButton")}
           isWrong={isWrong}
           onChange={onWrite}
           onKeep={() => finish()}
@@ -485,12 +485,12 @@ export function Story({
                 self={id}
                 said={
                   isDark && !goal.checkOn
-                    ? tell("tonight.page.canLightItself", { day: { set: "on", goal, words: t("tonight.blank.dayToCome") } })
+                    ? tell("page.canLightItself", { day: { set: "on", goal, words: t("blank.dayToCome") } })
                     : goal.due || goal.checkOn
                       ? tell(
                           isDark
-                            ? isDated(goal.due) ? "tonight.page.itIs" : "tonight.page.itIsUndated"
-                            : isDated(goal.due) ? "tonight.page.itWas" : "tonight.page.itWasUndated",
+                            ? isDated(goal.due) ? "page.itIs" : "page.itIsUndated"
+                            : isDated(goal.due) ? "page.itWas" : "page.itWasUndated",
                           { day: dayWord(goal.due) },
                         )
                       : []
@@ -503,7 +503,7 @@ export function Story({
               )}
               {children.length > 0 && (
                 <>
-                  {t("tonight.page.lightsUp")}{" "}
+                  {t("page.lightsUp")}{" "}
                   <Pick
                     words={goal.synced ? onlyWithAll : onceTheyDo}
                     value={goal.synced ? "synced" : "free"}
@@ -524,7 +524,7 @@ export function Story({
               )}
               <Word kind="deed" id="leaving" about={goal.title} onPress={() => edit("leaving")}>
                 <Mark of="cross" />
-                {t("tonight.deed.out")}
+                {t("deed.out")}
               </Word>
               .
             </p>
@@ -545,7 +545,7 @@ export function Story({
                   });
                 }}
               >
-                {t("tonight.page.more")}
+                {t("page.more")}
               </Path>
             )}
           </div>
