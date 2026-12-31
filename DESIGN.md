@@ -6,7 +6,6 @@ colors:
   starlight: "#fff6df"
   link-done: "#f3e4b8"
   low: "#ffe6bd"
-  ember: "#f79274"
   refusal: "#ffb199"
   text: "#e9ecd9"
   speech: "#f6f1de"
@@ -53,7 +52,7 @@ rounded:
 
 You sit on a hill, with a lantern, above a valley and its lake. The sky holds your goals, the valley shows what they have brought, and a voice tells you where they stand. It is a place to come back to, not a tool to operate.
 
-Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp. Someone who would rather have the whole landscape at once can ask for it in the menu; when it is full of life, only the sky still says what is achieved.
+Light carries the meaning. A pale ember is waiting; a bright star with long rays is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp. Someone who would rather have the whole landscape at once can ask for it in the menu; when it is full of life, only the sky still says what is achieved.
 
 **Key Characteristics:**
 - A drawn landscape, by day or by night. It follows the theme of the system, until one is chosen in the menu.
@@ -74,19 +73,18 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 
 ### Green: the night
 - **Text** (`text`, `speech`, `act`, `soft`, `quiet`): from the sentence that is told to the detail beside it.
-- **Outlines** (`rim`, `dots`, `line`): the ring of a star to light, the dots of a link to do, the line under a word.
-- **Grounds** (`well`, `panel`, `deep`, `night`): fields and hollow stars, the menu and “About”, the back of the page, the hill under the words.
+- **Outlines** (`rim`, `dots`, `line`): the ember of a star to light and the ring of a main one, the dots of a link to do, the line under a word. By night, the ember keeps the `rim` of summer: never warm.
+- **Grounds** (`well`, `panel`, `deep`, `night`): fields, the menu and “About”, the back of the page, the hill under the words.
 
-### Ember
-- **Ember** (`ember`): the heart of a failed star and the mark of “mark it as failed”, and nothing else.
+### Red
 - **Refusal** (`refusal`): the message that says what is wrong.
 
 ### Named Rules
 **The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
-**The Ambience Rule.** The day is another set of colours for the same drawing (`season.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
+**The Ambience Rule.** The day is another set of colours for the same drawing (`season.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no Milky Way, no fireflies, and the lantern is out.
 
-**The One Light Rule.** Warm light says “achieved”, or “you can act here”. The lamps of a valley full of life are the only exception, and somebody chose them. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
+**The One Light Rule.** Warm light says “achieved”, or “you can act here”. The lamps of a valley full of life are the only exception, and somebody chose them. A star to light is never warm inside: short rays grow around its heart with its sub-goals, and stay dim until it is lit.
 
 **The Readable Rule.** By day and by night, text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
 
@@ -133,16 +131,16 @@ Three shapes in a sentence, and no button around them:
 The way on is a **path**: a word and an arrow, which moves a little when it is pointed at. The keyboard focus is a 2px outline, 3px away; inside a sentence, a 3px underline on a tinted ground. Both are white by night and dark by day.
 
 ### Stars
-- **To light:** a hollow ring. A main star has a second, thinner one around it.
-- **Lit:** four branches and a halo.
-- **Failed:** an ember, without a halo.
-- **Shared** with another constellation: shown there again, in a dashed ring.
-- **Open:** a dashed orbit, with one satellite for each star that helps it.
+- **To light:** a pale ember in a cold mist. A main star has a thin ring around it.
+- **Lit:** four rays as fine as needles and a halo, twice as many rays for a main star. By night, some are a little warmer or cooler, as real stars are.
+- **Failed:** gone back to dust: a ring of cold grains around an empty heart. Never red.
+- **Shared** with another constellation: shown there again, in a thin ring with a companion on it.
+- **Open:** a dotted orbit, with one satellite for each star that helps it.
 
 A star grows with the number of its sub-goals, up to about twice its size.
 
 ### Links
-Dots when there is something left to do, a line once done, a thinner and paler one when failed. The light always climbs from the sub-goal to its parent.
+A slight curve: dots when there is something left to do, a line once done, a few dots that never meet when failed. By night, a piece of Milky Way lies along it, a pale mist that turns to a river of gold once the light has passed; a failed star has none. The light always climbs from the sub-goal to its parent.
 
 ### Valley
 Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Everything is drawn at one scale, ten units a metre. One scene with people at most comes under each constellation.
@@ -169,7 +167,7 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 ### Named Rules
 **The Rest Rule.** What moves without being asked to animates `transform` and `opacity`, and only in view: out of it, things are not even painted. “Hold the valley still” stops it, `prefers-reduced-motion` removes it.
 
-**The Safari Rule.** Masks and gradients that change are slow to paint in Safari and Firefox. What fades keeps its own layer, and is painted once.
+**The Safari Rule.** Masks and gradients that change are slow to paint in Safari and Firefox. What fades keeps its own layer, and is painted once. The Milky Way is a few pictures painted ahead (`milk.ts`), only moved as the sky turns.
 
 ## Do's and Don'ts
 
@@ -183,5 +181,4 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 - **Don't** turn the app into a game of rewards: no badges, no points, no confetti, no streaks to keep.
 - **Don't** congratulate, and don't give feelings to the stars: the landscape holds the poetry.
 - **Don't** draw anything that could be taken for a star: the dust, the snow and the lamps stay apart.
-- **Don't** use `ember` to decorate.
 - **Don't** add another card or panel, or a drop shadow.

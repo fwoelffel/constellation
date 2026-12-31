@@ -2,12 +2,18 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { GoalId } from "@/domain/goal";
 import { quote, t } from "./language";
+import { Fallen } from "./Light";
 import { listOf, type Blank, type Deed, type Edit, type Fold, type Told } from "./words";
 
 const GLYPHS = {
-  ring: <circle r="5.6" fill="none" stroke="currentColor" strokeWidth="1.6" />,
+  ember: (
+    <>
+      <circle r="10" fill="url(#tn-aura)" />
+      <circle r="3.8" fill="currentColor" />
+    </>
+  ),
   star: <path d="M0-9.500Q.8-.8 7.800 0Q.8 .8 0 9.500Q-.8 .8-7.800 0Q-.8-.8 0-9.500z" fill="currentColor" />,
-  ember: <circle r="4.5" className="tn-ember" />,
+  fallen: <Fallen r={6} seed={1} />,
   cross: <path d="M-5-5L5 5M5-5L-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />,
   back: (
     <path
@@ -27,9 +33,9 @@ export const Mark = ({ of }: { of: Glyph }) => (
   </svg>
 );
 const MARKS: Record<Deed["do"], Glyph> = {
-  light: "ring",
+  light: "ember",
   dark: "star",
-  fail: "ember",
+  fail: "fallen",
   again: "back",
   out: "cross",
   unlink: "cross",

@@ -35,7 +35,7 @@ Then the visit goes from one constellation to the next, and asks about what matt
 - **Sentences, not forms.** The words that tell your goals are also the way to change them: press a date, a title or a link, right where you read it.
 - **Goals that connect.** Break a goal into smaller ones, as deep as you like. One star can help several: cooking at home helps you run a marathon *and* pay for the trip.
 - **Progress without data entry.** When the last star that helps a goal is lit, the goal lights up too, and so on up the sky.
-- **Failure has its place.** A star that failed leaves an ember, and keeps its links. You can always try again.
+- **Failure has its place.** A star that failed goes back to dust, and keeps its links. You can always try again.
 - **Every star, in writing.** The whole sky on one page, beside the landscape on a large screen. It is also the quickest place to write many at once.
 - **Galaxies.** Gather goals by theme, such as health or travel: put a star in one from its own page.
 - **A look ahead.** Let the days pass, and see which stars touch the horizon, and when.
