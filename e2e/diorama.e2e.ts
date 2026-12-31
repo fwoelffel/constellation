@@ -19,7 +19,8 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
 
     test("a whole visit in the diorama goes without an error, and a star lights what it brings", async ({ page }) => {
       const errors: string[] = [];
-      page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+      // WebKit says on Linux that it does not know a word of the viewport of index.html, whatever the style.
+      page.on("console", (message) => message.type() === "error" && !message.text().includes("interactive-widget") && errors.push(message.text()));
       page.on("pageerror", (error) => errors.push(error.message));
       await dress(page);
       await expect(stage(page)).toHaveAttribute("data-there", "true");

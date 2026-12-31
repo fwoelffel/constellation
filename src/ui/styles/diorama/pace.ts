@@ -39,7 +39,8 @@ const subscribe = (tell: () => void) => {
   };
 };
 /** It only goes up, and starts again with the page. */
-export const useSpare = () => useSyncExternalStore(
+export const useSpare = () =>
+  useSyncExternalStore(
     subscribe,
     () => spare,
     (): Spare => 0,

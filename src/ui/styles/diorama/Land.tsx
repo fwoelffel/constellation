@@ -69,7 +69,7 @@ export const Land = memo(function Land(props: LandProps) {
   /** As the stage is seen from 27 m, but for its far banks, which are higher than the lake and so nearer. */
   const sizeAt = (y: number) => {
     const at = Math.max(0, y - horizon) / s;
-    return s * Math.max((at / 270) * (1 + 0.45 * Math.max(0, 1 - at / 258)), 0.42 + at / 770) * 1;
+    return s * Math.max((at / 270) * (1 + 0.45 * Math.max(0, 1 - at / 258)), 0.42 + at / 770);
   };
 
   /** The glens, by the place of their left edge: where a home stands in the open, and at the right of the whole valley. */
