@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alert, button, card, create, doneBox, doneOnField, goal, inSky, open, openTonight, seedRaw, star, titleField } from "./helpers";
+import { alert, button, card, create, doneBox, doneOnField, goal, ink, inSky, kept, open, openTonight, seedRaw, star, titleField } from "./helpers";
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 test.skip(({ browserName }) => browserName === "firefox", "Playwright gives Firefox no coarse pointer");
@@ -257,4 +257,27 @@ test("in ?tonight, a finger has a line of 44 px to aim at, and fields do not zoo
   await expect(day).toBeVisible();
   await expect.poll(small).toEqual([]);
   expect(await day.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+});
+
+test("in ?tonight, a day nobody chose changes nothing: Safari writes today in an empty date", async ({ page }) => {
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS) as (...query: string[]) => boolean;
+    CSS.supports = (...query: string[]) => query[0] === "-webkit-touch-callout" || supports(...query);
+  });
+  await openTonight(page, [goal("p", "Piano", 640, 200)]);
+  const before = await kept(page);
+  await inSky(page, "Piano").tap();
+  await button(page, "Details").tap();
+  await button(page, "on a day to come").press("Enter");
+  await page.getByLabel("The day it lights up").fill("2027-01-10");
+  await button(page, "Every star").tap();
+  await button(page, "Back to the sky").tap();
+  await button(page, "New star").tap();
+  await ink(page, "New star").fill("Cello");
+  await button(page, "some day").press("Enter");
+  await page.getByLabel("Its day").fill("2027-01-10");
+  expect(await kept(page)).toBe(before);
+  await ink(page, "New star").press("Enter");
+  await expect(inSky(page, "Cello, to do")).toBeVisible();
+  expect(await kept(page)).not.toMatch(/"(due|doneOn)":"/);
 });

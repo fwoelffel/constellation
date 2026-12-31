@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal } from "@/domain/goal";
 import { quote, t } from "../language";
-import { DayLine, isWholeDay } from "./DayLine";
+import { DayLine, isUnasked, isWholeDay } from "./DayLine";
 import { withUndo, type PageProps, type WritingProps, type Written } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import { sayAdded, sayDay, sayRefusal, tell, UNDO } from "./words";
@@ -80,6 +80,9 @@ export function Wish({
     onWritten({ id: outcome.value, title, due: on, serves: wanted });
     return true;
   };
+  const found = (dating === "new" ? due : dating?.due) ?? "";
+  /** The day of the calendar that is open, on the way elsewhere. */
+  const chosen = isUnasked(found, date, today) ? found : date;
   const closeDay = () => {
     setDating(null);
     onWrong(null);
@@ -114,12 +117,12 @@ export function Wish({
   const openDay = (whose: Goal | "new") => {
     const isSame = dating === "new" || whose === "new" ? dating === whose : dating?.id === whose.id;
     if (isSame) return day.current?.focus({ preventScroll: true });
-    if (dating && !keepDay()) return;
+    if (dating && !keepDay(chosen)) return;
     setDating(whose);
     setDate(whose === "new" ? due : (whose.due ?? ""));
   };
   /** The star, with the day still in the calendar if it is its own. */
-  const putAll = () => (!dating || keepDay()) && put(dating === "new" ? date : due);
+  const putAll = () => (!dating || keepDay(chosen)) && put(dating === "new" ? chosen : due);
   const drop = () => {
     if (dating) closeDay();
     else if (title.trim() !== "") {
@@ -131,7 +134,7 @@ export function Wish({
   };
   useEffect(() => {
     draftRef.current = {
-      keep: () => (title.trim() === "" ? !dating || keepDay() : putAll()),
+      keep: () => (title.trim() === "" ? !dating || keepDay(chosen) : putAll()),
       drop,
       star: !restored && title.trim() !== "" && { id: null, title, due, serves: wanted },
     };

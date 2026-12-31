@@ -6,6 +6,10 @@ import { t } from "../language";
 export const isWholeDay = (field: HTMLInputElement | null, day: string) =>
   day ? isDay(day) && day > "1900" : !field?.validity.badInput;
 
+/** Safari on an iPhone writes today in an empty field as soon as its calendar opens (WebKit bug 223465): nobody chose it. Only the browsers of an iPhone or an iPad know this property. */
+export const isUnasked = (found: string, day: string, today: string) =>
+  found === "" && day === today && CSS.supports("-webkit-touch-callout", "none");
+
 type DayLineProps = {
   field: RefObject<HTMLInputElement | null>;
   value: string;
