@@ -271,7 +271,7 @@ function stepsOf(sky: Sky, root: Goal, today: IsoDate, asked = NOBODY): readonly
   // A main star is not asked about while the stars around it are.
   const here = (goals: readonly Goal[]) =>
     goals.filter((g) => mine.has(g.id) && !asked.has(g.id) && (g !== root || dark.length === 0));
-  const agenda = agendaOf(sky, today, new Set());
+  const agenda = agendaOf(sky, today);
   const next = here(agenda.next);
   const lone = dark.length === 1 ? next.indexOf(dark[0]!) : -1;
   const start = lone >= 0 ? lone : turnOf(today, 1, next.length);
@@ -725,14 +725,6 @@ export function sayLinkRefusal(error: SessionError, sky: Sky, today: IsoDate, pa
   ]);
 }
 
-/** Places do not count: the sky arranges itself. */
-const isSame = (a: Sky, b: Sky) => {
-  const [was, is] = [a, b].map((sky) =>
-    JSON.stringify(sky, (key, value: unknown) => (key === "x" || key === "y" ? undefined : value)),
-  );
-  return was === is;
-};
-
 /** The last words: what changed since the sky was opened tonight, or that nothing did. `since`: lit since the last visit, even earlier tonight. `isBack`: you have seen this sky before. */
 export function sayEnd(first: Sky, sky: Sky, since: ReadonlySet<GoalId>, found: (goal: Goal) => string, isBack = true): Told {
   const was = new Map(first.map((g) => [g.id, g]));
@@ -746,7 +738,7 @@ export function sayEnd(first: Sky, sky: Sky, since: ReadonlySet<GoalId>, found: 
   const shining = sky.filter((g) => g.done).length;
 
   const sayShining = (): string => {
-    const isAsLeft = isBack && isSame(first, sky);
+    const isAsLeft = isBack && JSON.stringify(first) === JSON.stringify(sky);
     if (shining === 0) return isAsLeft ? t("tonight.end.asLeft", { count: sky.length }) : "";
     const stars = { count: shining, number: sayNumber(shining) };
     if (!isAsLeft) return t("tonight.end.shines", stars);

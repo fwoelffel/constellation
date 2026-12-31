@@ -5,9 +5,9 @@ export function createMemorySkyStore(
   options: { failSaves?: boolean } = {},
 ): SkyStore {
   let current = initial;
-  const save: SkyStore["save"] = (sky, galaxies, view, journal, language) => {
+  const save: SkyStore["save"] = (stored) => {
     if (options.failSaves) return false;
-    current = { kind: "loaded", sky, galaxies, view, journal, language };
+    current = { kind: "loaded", ...stored };
     return true;
   };
   return {

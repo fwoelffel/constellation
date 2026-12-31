@@ -1,5 +1,3 @@
-import { placeStar } from "./layout";
-
 export type GoalId = string;
 export type IsoDate = string; // "YYYY-MM-DD", a local calendar day
 export type Goal = Readonly<{
@@ -8,14 +6,12 @@ export type Goal = Readonly<{
   due: IsoDate | null;
   done: boolean; // its own state, parent or not
   doneOn?: IsoDate; // the day it was achieved, or failed, chosen by hand; may be set before the goal is checked
-  markedOn?: IsoDate; // the day it was checked, or marked as failed; never shown. Absent on goals marked before this field
+  markedOn?: IsoDate; // the day it was checked, or marked as failed. Absent on goals marked before this field
   checkOn?: IsoDate; // the day it will check itself; only on a goal neither done nor failed
   failed?: true; // given up, until it is tried again or checked; never on a done goal
   synced?: boolean; // done exactly when all its sub-goals are; no effect without sub-goals. Absent: free
   parentIds: readonly GoalId[]; // distinct; empty = main star
   galaxyIds?: readonly string[]; // distinct; absent: in no galaxy
-  x: number; // star centre, px in the logical sky
-  y: number;
 }>;
 export type Sky = readonly Goal[]; // creation order
 
@@ -48,8 +44,7 @@ export function isDay(value: string): boolean {
 
 export function addGoal(
   sky: Sky,
-  // A sub-goal goes where its parent is, unless told otherwise.
-  input: { id: GoalId; title: string; due: IsoDate | null; parentId: GoalId | null; galaxyIds?: readonly string[] },
+  input: { id: GoalId; title: string; due: IsoDate | null; parentId: GoalId | null },
 ): Result<Sky> {
   const { id, due, parentId } = input;
   const title = input.title.trim();
@@ -58,9 +53,9 @@ export function addGoal(
   if (due !== null && !isDay(due)) return fail("DUE_INVALID");
   const parent = parentId === null ? undefined : find(sky, parentId);
   if (parentId !== null && !parent) return fail("GOAL_NOT_FOUND");
-  const galaxyIds = input.galaxyIds ?? parent?.galaxyIds ?? [];
   const parentIds = parentId === null ? [] : [parentId];
-  const goal: Goal = { id, title, due, done: false, parentIds, ...(galaxyIds.length > 0 && { galaxyIds }), ...placeStar(sky, parentId) };
+  // A sub-goal goes in the galaxies of its parent.
+  const goal: Goal = { id, title, due, done: false, parentIds, ...(parent?.galaxyIds && { galaxyIds: parent.galaxyIds }) };
   const next = [...sky, goal];
   // A synced parent is no longer done above a goal that is not.
   return ok(parentId !== null && isSynced(next, parentId) ? uncheck(next, parentId) : next);
@@ -242,17 +237,17 @@ export function dueStatusOf(sky: Sky, id: GoalId, today: IsoDate): DueStatus {
 
 export type Agenda = Record<"overdue" | "soon" | "next", Goal[]>;
 
-/** What to look at now. `kept` goals stay listed once done, so that a row does not vanish under the pointer. */
-export function agendaOf(sky: Sky, today: IsoDate, kept: ReadonlySet<GoalId>): Agenda {
+/** What to look at now. */
+export function agendaOf(sky: Sky, today: IsoDate): Agenda {
   const agenda: Agenda = { overdue: [], soon: [], next: [] };
   const byDue = [...sky].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   for (const goal of byDue) {
-    if (goal.failed || (goal.done && !kept.has(goal.id))) continue;
-    const status = dueStatusOf([{ ...goal, done: false }], goal.id, today);
+    if (goal.failed || goal.done) continue;
+    const status = dueStatusOf(sky, goal.id, today);
     const { done, failed, total } = progressOf(sky, goal.id);
     if (status !== "none") agenda[status].push(goal);
     // Once the rest has failed, a free parent is left to decide on. A synced one cannot be checked.
-    else if (goal.done || (done + failed === total && !isSynced(sky, goal.id))) agenda.next.push(goal);
+    else if (done + failed === total && !isSynced(sky, goal.id)) agenda.next.push(goal);
   }
   return agenda;
 }

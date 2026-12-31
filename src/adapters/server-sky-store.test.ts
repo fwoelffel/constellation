@@ -3,8 +3,8 @@ import type { Goal } from "@/domain/goal";
 import { formatSky } from "./parse-sky";
 import { createServerSkyStore } from "./server-sky-store";
 
-const goal = (id: string): Goal => ({ id, title: id, due: null, done: false, parentIds: [], x: 200, y: 200 });
-const raw = (...ids: string[]) => formatSky({ sky: ids.map(goal), galaxies: [], view: null, journal: [] });
+const goal = (id: string): Goal => ({ id, title: id, due: null, done: false, parentIds: [] });
+const raw = (...ids: string[]) => formatSky({ sky: ids.map(goal), galaxies: [], journal: [] });
 
 /** The server, a browser, and what goes wrong between them. */
 function fake(initial = raw("a")) {
@@ -15,7 +15,6 @@ function fake(initial = raw("a")) {
     refusal: 0, // status given to the next writes
     calls: [] as string[],
     gate: Promise.resolve(), // requests wait for it
-    kept: new Map<string, string>(),
     isVisible: true,
     events: new EventTarget(),
     write(next: string) {
@@ -38,17 +37,12 @@ function fake(initial = raw("a")) {
   const open = async () => {
     const store = await createServerSkyStore({
       request: request as typeof fetch,
-      storage: () =>
-        ({
-          getItem: (key: string) => world.kept.get(key) ?? null,
-          setItem: (key: string, value: string) => void world.kept.set(key, value),
-        }) as Storage,
       isVisible: () => world.isVisible,
       events: [world.events],
     });
     const listener = vi.fn();
     store.onExternalChange(listener);
-    const save = (...ids: string[]) => store.save(ids.map(goal), [], null, []);
+    const save = (...ids: string[]) => store.save({ sky: ids.map(goal), galaxies: [], journal: [] });
     return { store, listener, save };
   };
   const comeBack = () => world.events.dispatchEvent(new Event("focus"));
@@ -80,7 +74,7 @@ describe("server sky store", () => {
   it("sends the language with the sky", async () => {
     const { world, open } = fake();
     const { store } = await open();
-    store.save([goal("a")], [], null, [], "fr");
+    store.save({ sky: [goal("a")], galaxies: [], journal: [], language: "fr" });
     await settle();
     expect(JSON.parse(world.raw)).toMatchObject({ language: "fr" });
     expect(store.load()).toMatchObject({ language: "fr" });
@@ -207,25 +201,11 @@ describe("server sky store", () => {
     expect(world.raw).toBe(raw());
   });
 
-  it("keeps the open galaxy on this device, without writing the sky", async () => {
-    const galaxies = [{ id: "g", name: "Home" }];
-    const { world, open } = fake(formatSky({ sky: [goal("a")], galaxies, view: null, journal: [] }));
+  it("sends nothing of what each device can work out again", async () => {
+    const { world, open } = fake();
     const { store } = await open();
-    expect(store.load()).toMatchObject({ view: null, opened: undefined });
-    store.saveDerived([goal("a")], galaxies, "g", []);
+    expect(store.saveDerived({ sky: [goal("b")], galaxies: [], journal: [] })).toBe(true);
     await settle();
     expect(world.calls).toEqual(["GET"]);
-    expect((await open()).store.load()).toMatchObject({ view: null, opened: "g" });
-    store.saveDerived([goal("a")], galaxies, null, []);
-    expect((await open()).store.load()).toMatchObject({ opened: null });
-  });
-
-  it("does without a blocked storage", async () => {
-    const { open, world } = fake();
-    vi.spyOn(world.kept, "get").mockImplementation(down);
-    vi.spyOn(world.kept, "set").mockImplementation(down);
-    const { store } = await open();
-    store.saveDerived([], [], "g", []);
-    expect(store.load()).toMatchObject({ kind: "loaded", opened: "g" });
   });
 });

@@ -1,6 +1,6 @@
 import type { Goal, GoalId, Sky } from "./goal";
 
-// Neither the place of a star, which means nothing, nor `markedOn`, which `at` already tells.
+// Not `markedOn`, which `at` already tells.
 export const SINGLE_FIELDS = ["title", "due", "done", "doneOn", "checkOn", "failed", "synced"] as const;
 export const LIST_FIELDS = ["parentIds", "galaxyIds"] as const;
 type ListField = (typeof LIST_FIELDS)[number];

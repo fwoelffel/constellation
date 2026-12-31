@@ -13,8 +13,6 @@ const star = (id: string, patch: Partial<Goal> = {}): Goal => ({
   due: null,
   done: false,
   parentIds: [],
-  x: 0,
-  y: 0,
   ...patch,
 });
 const inDays = (days: number): IsoDate => new Date(Date.parse(TODAY) + days * 86_400_000).toISOString().slice(0, 10);

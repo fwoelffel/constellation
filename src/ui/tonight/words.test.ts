@@ -39,8 +39,6 @@ const star = (id: string, patch: Partial<Goal> = {}): Goal => ({
   due: null,
   done: false,
   parentIds: [],
-  x: 0,
-  y: 0,
   ...patch,
 });
 const under = (parent: string, id: string, patch: Partial<Goal> = {}) => star(id, { parentIds: [parent], ...patch });
@@ -281,7 +279,7 @@ describe("the ending", () => {
   const before: Sky = [star("A"), star("B", lit), star("C")];
   const change = (id: string, patch: Partial<Goal>) => before.map((g) => (g.id === id ? { ...g, ...patch } : g));
   it.each<[string, Sky, string]>([
-    ["nothing changed", before.map((g) => ({ ...g, x: 9 })), "One star shines, just as you left it."],
+    ["nothing changed", [...before], "One star shines, just as you left it."],
     ["lit", change("A", lit), "“A” is lit. In the valley, you can now see a house."],
     ["added", [...before, star("D"), star("E")], "“D” and “E” are new in the sky."],
     ["given up", change("A", failed), "“A” has failed."],

@@ -384,8 +384,8 @@ export function Visit({
   };
 
   const change: Change = (about, run, tell) => {
-    const { sky: was, galaxies: groups, view, journal } = session.getState();
-    const before = { sky: was, galaxies: groups, view, journal };
+    const before = session.getState();
+    const { sky: was, galaxies: groups } = before;
     const outcome = run();
     const after = session.getState();
     if (!outcome.ok) {

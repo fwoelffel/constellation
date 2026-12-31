@@ -3,8 +3,8 @@ import { createLocalStorageSkyStore } from "./local-storage-sky-store";
 
 const KEY = "constellation:sky";
 const sky = [
-  { id: "k1", title: "Read Proust", due: "2027-10-01", done: false, parentIds: [], x: 410, y: 222 },
-  { id: "k2", title: "Volume one", due: null, done: true, parentIds: ["k1"], x: 410, y: 360 },
+  { id: "k1", title: "Read Proust", due: "2027-10-01", done: false, parentIds: [] },
+  { id: "k2", title: "Volume one", due: null, done: true, parentIds: ["k1"] },
 ];
 
 function fakeStorage(initial?: string) {
@@ -32,18 +32,19 @@ describe("local storage sky store", () => {
 
   it("saves in the versioned format and reads it back", () => {
     const { storage, data } = fakeStorage();
-    expect(createLocalStorageSkyStore(() => storage, events()).save(sky, [], null, [])).toBe(true);
-    expect(JSON.parse(data.get(KEY)!)).toEqual({ version: 1, goals: sky });
-    expect(createLocalStorageSkyStore(() => storage, events()).load()).toEqual({ kind: "loaded", sky, galaxies: [], view: null, journal: [] });
+    expect(createLocalStorageSkyStore(() => storage, events()).save({ sky, galaxies: [], journal: [] })).toBe(true);
+    expect(JSON.parse(data.get(KEY)!)).toEqual({ version: 1, goals: sky.map((g) => ({ ...g, x: 0, y: 0 })) });
+    expect(createLocalStorageSkyStore(() => storage, events()).load()).toEqual({ kind: "loaded", sky, galaxies: [], journal: [] });
   });
 
-  it("keeps the galaxies, the one on screen, the journal and the language", () => {
+  it("keeps the galaxies, the journal and the language", () => {
     const { storage } = fakeStorage();
     const galaxies = [{ id: "g", name: "Reading" }];
     const journal = [{ at: "2027-05-04T12:00:00.000Z", id: "k1", field: "galaxyIds", to: "g" }] as const;
     const store = createLocalStorageSkyStore(() => storage, events());
-    store.save([{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, "g", journal, "fr");
-    expect(store.load()).toEqual({ kind: "loaded", sky: [{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, view: "g", journal, language: "fr" });
+    const stored = { sky: [{ ...sky[0]!, galaxyIds: ["g"] }], galaxies, journal, language: "fr" } as const;
+    store.save(stored);
+    expect(store.load()).toEqual({ kind: "loaded", ...stored });
   });
 
   it.each(["not json", "", '{"version":9,"goals":[]}'])("reports %j as unreadable and leaves it alone", (raw) => {
@@ -58,7 +59,7 @@ describe("local storage sky store", () => {
       throw new DOMException("blocked", "SecurityError");
     }, events());
     expect(store.load()).toEqual({ kind: "unavailable" });
-    expect(store.save(sky, [], null, [])).toBe(false);
+    expect(store.save({ sky, galaxies: [], journal: [] })).toBe(false);
   });
 
   it("survives a read or write that throws", () => {
@@ -71,7 +72,7 @@ describe("local storage sky store", () => {
     });
     const store = createLocalStorageSkyStore(() => storage, events());
     expect(store.load()).toEqual({ kind: "unavailable" });
-    expect(store.save(sky, [], null, [])).toBe(false);
+    expect(store.save({ sky, galaxies: [], journal: [] })).toBe(false);
   });
 
   it("tells when another tab writes, until unsubscribed", () => {

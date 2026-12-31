@@ -35,7 +35,7 @@ const TODAY = "2027-05-15";
 const LAST = "2027-03-20";
 const NONE = new Set<string>();
 const star = (id: string, patch: Partial<Goal> = {}): Goal => ({
-  id, title: id, due: null, done: false, parentIds: [], x: 0, y: 0, ...patch,
+  id, title: id, due: null, done: false, parentIds: [], ...patch,
 });
 const under = (parent: string, id: string, patch: Partial<Goal> = {}) => star(id, { parentIds: [parent], ...patch });
 const many = (n: number, patch: Partial<Goal> = {}) => Array.from({ length: n }, (_, i) => star(`S${i + 1}`, patch));

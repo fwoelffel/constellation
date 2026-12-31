@@ -26,15 +26,13 @@ function graph(): Sky {
 }
 
 describe("addGoal", () => {
-  it("creates a main star with a trimmed title, not done, at a finite position", () => {
+  it("creates a main star with a trimmed title, not done", () => {
     const sky = unwrap(addGoal([], { id: "a", title: "  Learn Breton \n", due: null, parentId: null }));
     expect(sky).toHaveLength(1);
     expect(sky[0]).toMatchObject({ id: "a", title: "Learn Breton", due: null, done: false, parentIds: [] });
-    expect(Number.isFinite(sky[0]!.x) && sky[0]!.x > 0).toBe(true);
-    expect(Number.isFinite(sky[0]!.y) && sky[0]!.y > 0).toBe(true);
   });
 
-  it("creates a sub-goal and keeps creation order without moving existing stars", () => {
+  it("creates a sub-goal and keeps creation order", () => {
     const first = add([], "a", null, "2027-09-30");
     const second = add(first, "b", "a");
     expect(second.map((g) => g.id)).toEqual(["a", "b"]);
@@ -274,7 +272,7 @@ describe("due dates", () => {
 });
 
 it("does not check a goal again above a parent that is already done", () => {
-  const at = (id: string, done: boolean, parentIds: string[]): Goal => ({ id, title: id, due: null, done, parentIds, x: 100, y: 100 });
+  const at = (id: string, done: boolean, parentIds: string[]): Goal => ({ id, title: id, due: null, done, parentIds });
   // "top" was unchecked by hand, "middle" stayed done when "leaf" was unchecked.
   const result = setDone([at("top", false, []), at("middle", true, ["top"]), at("leaf", false, ["middle"])], "leaf", true, TODAY);
   expect(result.ok && result.value.map((g) => g.done)).toEqual([false, true, true]);
@@ -564,9 +562,9 @@ describe("failed goals", () => {
     expect(find(failed(on(done(family(), "a"), "2027-01-03"), "a"), "a").doneOn).toBeUndefined();
   });
 
-  it("is never due, and leaves the notebook, where its free parent is now to decide on", () => {
+  it("is never due, and leaves what is to do, where its free parent is now to decide on", () => {
     const today = "2027-01-10";
-    const agenda = (sky: Sky) => Object.values(agendaOf(sky, today, new Set(["a"]))).flat().map((g) => g.id);
+    const agenda = (sky: Sky) => Object.values(agendaOf(sky, today)).flat().map((g) => g.id);
     const sky = failed(done(add(add(add([], "p"), "a", "p", "2027-01-01"), "b", "p"), "b"), "a");
     expect(dueStatusOf(sky, "a", today)).toBe("none");
     expect(agenda(sky)).toEqual(["p"]);

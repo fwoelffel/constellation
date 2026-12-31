@@ -1,10 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLocalStorageSkyStore } from "@/adapters/local-storage-sky-store";
-import { createMemorySkyStore } from "@/adapters/memory-sky-store";
 import type { SkyStore } from "@/application/ports";
 import { createSkySession, type Outcome, type SkySession } from "@/application/sky-session";
 import { daysUntil, dueStatusOf, progressOf } from "@/domain/goal";
-import { skySize, STAR_BOX } from "@/domain/layout";
 
 const zone = process.env.TZ;
 beforeAll(() => {
@@ -137,17 +135,15 @@ describe("journeys", () => {
     "[]",
     '"constellation"',
     '{"version":1}',
-    '{"version":1,"goals":[{"id":"a","title":"t","due":null,"done":false,"parentIds":["a"],"x":1,"y":1}]}',
-    '{"version":1,"goals":[{"id":"a","title":"t","due":20270101,"done":false,"parentIds":[],"x":1,"y":1}]}',
-    '{"version":1,"goals":[{"id":"a","title":"t","due":null,"done":false,"parentIds":[null],"x":1,"y":1}]}',
-    '{"version":1,"goals":[{"id":"a","title":"t","due":null,"done":false,"parentIds":[],"x":1,"y":-40}]}',
+    '{"version":1,"goals":[{"id":"a","title":"t","due":null,"done":false,"parentIds":["a"]}]}',
+    '{"version":1,"goals":[{"id":"a","title":"t","due":20270101,"done":false,"parentIds":[]}]}',
+    '{"version":1,"goals":[{"id":"a","title":"t","due":null,"done":false,"parentIds":[null]}]}',
   ])("never overwrites corrupted data %s", (raw) => {
     const d = disk();
     d.data.set("constellation:sky", raw);
     const s = open(d.store());
     expect(s.getState().storage).toBe("unreadable");
     expect(s.addGoal({ title: "T", due: null, parentId: null })).toEqual({ ok: false, error: "SKY_UNREADABLE" });
-    s.tidy();
     expect(d.data.get("constellation:sky")).toBe(raw);
   });
 
@@ -163,33 +159,5 @@ describe("journeys", () => {
     make(s, "After");
     expect(s.getState().storage).toBe("ok");
     expect(open(d.store()).getState().sky.map((g) => g.title)).toEqual(["Before", "During", "After"]);
-  });
-
-  it("never overlaps stars with 60-character titles, before and after tidying", { timeout: 60_000 }, () => {
-    const s = open(createMemorySkyStore());
-    const ids: string[] = [];
-    for (let i = 0; i < 34; i++) {
-      const parent = i < 3 ? null : ids[Math.floor((i - 3) / 3)]!;
-      ids.push(make(s, `${i}`.padEnd(60, " long titre"), parent));
-    }
-    for (const i of [20, 24, 28, 31, 33]) value(s.linkGoals(ids[i % 3 === 0 ? 1 : 0]!, ids[i]!));
-    const check = () => {
-      const sky = s.getState().sky;
-      const size = skySize(sky);
-      sky.forEach((a, i) => {
-        expect(a.x + STAR_BOX.width / 2).toBeLessThanOrEqual(size.width);
-        expect(a.y + STAR_BOX.below).toBeLessThanOrEqual(size.height);
-        for (const b of sky.slice(i + 1)) {
-          expect(Math.abs(a.x - b.x) >= 150 || Math.abs(a.y - b.y) >= 80, `${a.id}/${b.id}`).toBe(true);
-        }
-      });
-    };
-    check();
-    const before = s.getState().sky;
-    make(s, "One more", ids[4]!);
-    expect(s.getState().sky.slice(0, before.length).map((g) => [g.x, g.y]))
-      .toEqual(before.map((g) => [g.x, g.y]));
-    s.tidy();
-    check();
   });
 });

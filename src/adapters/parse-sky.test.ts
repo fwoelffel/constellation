@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { formatSky, parseSky } from "./parse-sky";
 
-const parent = { id: "p", title: "Cook", due: "2027-07-14", done: false, parentIds: [], x: 320, y: 100.5 };
-const leaf = { id: "c", title: "Bake bread", due: null, done: true, parentIds: ["p"], x: 320, y: 230 };
+const parent = { id: "p", title: "Cook", due: "2027-07-14", done: false, parentIds: [] };
+const leaf = { id: "c", title: "Bake bread", due: null, done: true, parentIds: ["p"] };
 const file = (goals: unknown, version: unknown = 1) => JSON.stringify({ version, goals });
 const read = (raw: string) => parseSky(raw)?.sky ?? null;
 const without = (key: string) => Object.fromEntries(Object.entries(leaf).filter(([k]) => k !== key));
@@ -27,13 +27,12 @@ describe("parseSky", () => {
     expect(read(raw)).toBeNull();
   });
 
-  it.each(["id", "title", "due", "done", "parentIds", "x", "y"])("rejects a goal without %s", (key) => {
+  it.each(["id", "title", "due", "done", "parentIds"])("rejects a goal without %s", (key) => {
     expect(read(file([parent, without(key)]))).toBeNull();
   });
 
   it.each([
     ["numeric id", { id: 12 }],
-    ["position absurdly far away", { x: 1e12 }],
     ["numeric title", { title: 3 }],
     ["blank title", { title: "   " }],
     ["title over 60 characters", { title: "n".repeat(61) }],
@@ -51,9 +50,6 @@ describe("parseSky", () => {
     ["duplicate parent", { parentIds: ["p", "p"] }],
     ["itself as parent", { parentIds: ["c"] }],
     ["duplicate identifier", { id: "p", parentIds: [] }],
-    ["textual position", { x: "320" }],
-    ["null position", { y: null }],
-    ["negative position", { x: -5 }],
   ])("rejects a goal with a %s", (_, patch) => {
     expect(read(file([parent, { ...leaf, ...patch }]))).toBeNull();
   });
@@ -84,12 +80,11 @@ describe("parseSky", () => {
     expect(read(file(goals))).toEqual(goals);
   });
 
-  it("reads the galaxies, and falls back on the whole sky", () => {
+  it("reads the galaxies", () => {
     const galaxies = [{ id: "g", name: "Home" }];
     const goals = [{ ...parent, galaxyIds: ["g"] }];
-    const raw = (over: object) => JSON.stringify({ version: 1, goals, galaxies, view: "g", ...over });
-    expect(parseSky(raw({}))).toEqual({ sky: goals, galaxies, view: "g", journal: [] });
-    expect(parseSky(raw({ view: "gone" }))).toEqual({ sky: goals, galaxies, view: null, journal: [] });
+    const raw = (over: object) => JSON.stringify({ version: 1, goals, galaxies, ...over });
+    expect(parseSky(raw({}))).toEqual({ sky: goals, galaxies, journal: [] });
     for (const wrong of [
       { galaxies: [] },
       { galaxies: {} },
@@ -108,7 +103,7 @@ describe("parseSky", () => {
       { at, id: "c", field: "parentIds", from: "p" },
     ];
     const raw = (value?: unknown) => JSON.stringify({ version: 1, goals: [parent, leaf], journal: value });
-    expect(parseSky(formatSky(parseSky(raw(journal))!))).toEqual({ sky: [parent, leaf], galaxies: [], view: null, journal });
+    expect(parseSky(formatSky(parseSky(raw(journal))!))).toEqual({ sky: [parent, leaf], galaxies: [], journal });
     for (const wrong of [undefined, null, "lost", {}]) expect(parseSky(raw(wrong))).toMatchObject({ sky: [parent, leaf], journal: [] });
     const damaged = [
       null, 3, {}, { ...journal[0], at: "yesterday" }, { ...journal[0], id: 1 }, { ...journal[0], field: "x" },
@@ -119,14 +114,16 @@ describe("parseSky", () => {
 
   it("keeps the language chosen for the interface, and opens a sky without it or with an unknown one", () => {
     const raw = (language?: unknown) => JSON.stringify({ version: 1, goals: [parent], language });
-    expect(parseSky(formatSky(parseSky(raw("fr"))!))).toEqual({ sky: [parent], galaxies: [], view: null, journal: [], language: "fr" });
+    expect(parseSky(formatSky(parseSky(raw("fr"))!))).toEqual({ sky: [parent], galaxies: [], journal: [], language: "fr" });
     for (const other of [undefined, null, "xx", 3]) {
-      expect(parseSky(raw(other))).toEqual({ sky: [parent], galaxies: [], view: null, journal: [] });
+      expect(parseSky(raw(other))).toEqual({ sky: [parent], galaxies: [], journal: [] });
     }
   });
 
-  it("rejects an infinite position", () => {
-    expect(read(file([parent]).replace('"x":320', '"x":1e999'))).toBeNull();
+  it("opens a sky saved when stars had a place and a galaxy could be on screen", () => {
+    const goals = [{ ...parent, x: 320, y: 100.5 }, { ...leaf, x: 320, y: 230 }];
+    const old = { version: 1, goals, galaxies: [{ id: "g", name: "Home" }], view: "g" };
+    expect(parseSky(JSON.stringify(old))).toEqual({ sky: [parent, leaf], galaxies: old.galaxies, journal: [] });
   });
 
   it("rejects a cycle", () => {

@@ -25,7 +25,6 @@ async function createStore() {
   if (import.meta.env.MODE !== "server") return createLocalStorageSkyStore(() => window.localStorage, window);
   return createServerSkyStore({
     request: fetch,
-    storage: () => window.localStorage,
     isVisible: () => document.visibilityState === "visible",
     events: [document, window],
   });

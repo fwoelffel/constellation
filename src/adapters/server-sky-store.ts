@@ -1,14 +1,11 @@
 import type { Dropped, LoadResult, SkyStore, StoredSky } from "@/application/ports";
-import type { View } from "@/domain/galaxy";
 import { formatSky, parseSky } from "./parse-sky";
 
-const VIEW_KEY = "constellation:view";
 const RETRY_MS = 5_000;
 const TIMEOUT_MS = 10_000;
 
 type Deps = {
   request: typeof fetch;
-  storage: () => Storage; // a function: merely reading window.localStorage can throw
   isVisible: () => boolean;
   events: readonly EventTarget[]; // where the page tells that the user comes back
 };
@@ -17,32 +14,13 @@ type Deps = {
  * The sky of the server. A change is shown at once and sent behind; it is dropped if the server does not
  * confirm it. One request at a time, so that no answer can be older than the one before.
  */
-export async function createServerSkyStore({ request, storage, isVisible, events }: Deps): Promise<SkyStore> {
+export async function createServerSkyStore({ request, isVisible, events }: Deps): Promise<SkyStore> {
   let confirmed: { version: string; stored: StoredSky | null } | null = null; // no sky: the file is unreadable
   let isOffline = false;
   let waiting: StoredSky | null = null; // the last change, not sent yet
   let isBusy = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let opened = readView();
   let notify: (dropped?: Dropped) => void = () => {};
-
-  function readView(): View | undefined {
-    try {
-      const view = storage().getItem(VIEW_KEY);
-      return view === null ? undefined : view || null;
-    } catch {
-      return undefined;
-    }
-  }
-
-  function keepView(view: View) {
-    opened = view;
-    try {
-      storage().setItem(VIEW_KEY, view ?? "");
-    } catch {
-      // This page still remembers it.
-    }
-  }
 
   /** Null when the answer does not come from the server of the sky: a proxy answers too when it is stopped. */
   async function ask(init?: RequestInit) {
@@ -110,18 +88,14 @@ export async function createServerSkyStore({ request, storage, isVisible, events
   return {
     load(): LoadResult {
       if (isOffline) return { kind: "offline", stored: confirmed?.stored ?? undefined };
-      return confirmed?.stored ? { kind: "loaded", ...confirmed.stored, opened } : { kind: "unreadable" };
+      return confirmed?.stored ? { kind: "loaded", ...confirmed.stored } : { kind: "unreadable" };
     },
-    save(sky, galaxies, view, journal, language) {
-      keepView(view);
-      waiting = { sky, galaxies, view, journal, language };
+    save(stored) {
+      waiting = stored;
       void run({ reads: false });
       return true; // dropped later if the server does not confirm it
     },
-    saveDerived(_sky, _galaxies, view) {
-      keepView(view);
-      return true;
-    },
+    saveDerived: () => true, // each device works it out again
     onExternalChange(listener) {
       notify = listener;
       return () => void (notify = () => {});
