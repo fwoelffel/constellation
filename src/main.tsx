@@ -40,6 +40,7 @@ const languageStore = createLocalStorageLanguageStore(() => window.localStorage,
 const seasonStore = createLocalStorageChoiceStore("constellation:season", () => window.localStorage);
 const accentStore = createLocalStorageChoiceStore("constellation:accent", () => window.localStorage);
 const ambienceStore = createLocalStorageChoiceStore("constellation:ambience", () => window.localStorage);
+const valleyStore = createLocalStorageChoiceStore("constellation:valley", () => window.localStorage);
 
 const session = createSkySession({ store: await createStore(), clock, ids: createBrowserIds() });
 const visits = visitStore.open(clock.today());
@@ -55,6 +56,7 @@ const draw = () =>
         seasonStore={seasonStore}
         accentStore={accentStore}
         ambienceStore={ambienceStore}
+        valleyStore={valleyStore}
         listStore={listStore}
         file={{ format: formatSky, parse: parseSky }}
         isShared={!!address}

@@ -2,7 +2,7 @@
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "./chance";
 import { Heron } from "./Nature";
-import { mix, paint, paintIn, type Light, type Look, type Season } from "./season";
+import { mix, paint, paintIn, type Look, type Season } from "./season";
 
 const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
 const SUB = [
@@ -65,10 +65,16 @@ export const litTone = (depth: number, look: Look, season: Season, kind: Kind) =
     }),
   ) as Tone;
 };
-export const darkTone = (depth: number, light: Light, season: Season) => {
-  const color = paintIn(season, light, light === "day" ? "unlit" : "things", mix("#062421", "#020e0d", Math.min(1, depth * 1.25)));
-  return { ...Object.fromEntries(Object.keys(LIT).map((key) => [key, color])), snow: light === "day" ? mix(color, "#ffffff", 0.25) : mix(color, "#8fb0c2", 0.22) } as Tone;
+/** One colour for all of it, but the snow. */
+const plain = (color: string, snow: string) => ({ ...Object.fromEntries(Object.keys(LIT).map((key) => [key, color])), snow }) as Tone;
+/** What no star has lit, by night: a shape in the dark. */
+export const darkTone = (depth: number, season: Season) => {
+  const color = paintIn(season, "night", "things", mix("#062421", "#020e0d", Math.min(1, depth * 1.25)));
+  return plain(color, mix(color, "#8fb0c2", 0.22));
 };
+/** By day: a drawing to colour in, whose lines are in `pencilIn`. */
+export const paperTone = (season: Season) => plain(paintIn(season, "day", "things", "#f0eedd"), "#ffffff");
+export const pencilIn = (season: Season) => paintIn(season, "day", "things", "#123c34");
 
 const n = (value: number) => value.toFixed(1);
 
@@ -144,6 +150,7 @@ function Leaves({ masses, seed, tone, season }: { masses: readonly Mass[]; seed:
   return (
     <>
       <path
+        className="tn-mass"
         d={
           masses
             .map(
@@ -154,8 +161,8 @@ function Leaves({ masses, seed, tone, season }: { masses: readonly Mass[]; seed:
         }
         fill={tone.leaf}
       />
-      <path d={all(15, 50, 3.6, 0.16, 0.8)} fill={tone.leafMid} />
-      <path d={all(17, 90, 1.5, 0.3, 0.72)} fill={tone.leafHigh} opacity=".8" />
+      <path className="tn-mass" d={all(15, 50, 3.6, 0.16, 0.8)} fill={tone.leafMid} />
+      <path className="tn-dabs" d={all(17, 90, 1.5, 0.3, 0.72)} fill={tone.leafHigh} opacity=".8" />
     </>
   );
 }

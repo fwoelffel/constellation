@@ -318,8 +318,8 @@
     "shareOne": "sa seule étoile",
     "shareBoth": "ses deux étoiles",
     "shareAll": "ses {{total}} étoiles",
-    "ground": "Au sol, tu vois maintenant {{found}}. {{undo}}.",
-    "groundDay": "Au sol, tu vois maintenant {{found}}. {{undo}}, ou dis {{day}}.",
+    "ground": "Au sol, regarde {{found}}. {{undo}}.",
+    "groundDay": "Au sol, regarde {{found}}. {{undo}}, ou dis {{day}}.",
     "everyHere": "Toutes les étoiles d’ici brillent maintenant.",
     "dark": "{{star}} est de nouveau éteinte. {{undo}}.",
     "darkWith_one": "{{star}} est de nouveau éteinte, et {{others}} aussi. {{undo}}.",
@@ -367,9 +367,9 @@
     "left": "{{number}} étoiles ne sont plus dans le ciel.",
     "valley": "Toutes les étoiles sont allumées. Tu vois toute la vallée.",
     "mains": "{{stars}} sont allumées, et leurs lampes brillent dans la vallée.",
-    "lit_one": "{{stars}} est allumée. Dans la vallée, tu vois maintenant {{found}}.",
-    "lit_other": "{{stars}} sont allumées. Dans la vallée, tu vois maintenant {{found}}.",
-    "litMore": "{{stars}} sont allumées. Dans la vallée, tu vois maintenant {{found}}, entre autres.",
+    "lit_one": "{{stars}} est allumée. Dans la vallée, elle montre {{found}}.",
+    "lit_other": "{{stars}} sont allumées. Dans la vallée, elles montrent {{found}}.",
+    "litMore": "{{stars}} sont allumées. Dans la vallée, elles montrent {{found}}, entre autres.",
     "litToo_one": "{{stars}} est allumée aussi.",
     "litToo_other": "{{stars}} sont allumées aussi.",
     "new_one": "{{stars}} est nouvelle dans le ciel.",
@@ -495,6 +495,12 @@
     "automatic": "Comme le système",
     "day": "Jour",
     "night": "Nuit"
+  },
+  "valley": {
+    "name": "Vallée",
+    "automatic": "Au fil des étoiles",
+    "colours": "En couleurs",
+    "life": "Habitée"
   },
   "season": {
     "name": "Saison",
