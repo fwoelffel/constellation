@@ -216,7 +216,7 @@ test("the menu says which build this is and where its code lives, and Escape clo
   await press(page, button(page, "About"));
   const about = page.getByRole("dialog", { name: "Constellation" });
   const source = about.getByRole("link", { name: "Source code on GitHub" });
-  await expect(about).toContainText(/(Build \S+, of|Built outside the CI, on) \d+ \w+ \d{4}\./);
+  await expect(about).toContainText(/(Build \S+, of|Built on) \d+ \w+ \d{4}\./);
   await expect(source).toHaveAttribute("href", "https://github.com/fwoelffel/constellation");
   await expect(source).toBeFocused();
   await page.keyboard.press("Escape");

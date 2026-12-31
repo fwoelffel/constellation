@@ -509,7 +509,7 @@
   "about": {
     "name": "À propos",
     "build": "Build {{name}}, du {{date}}.",
-    "local": "Build fait hors de la CI, le {{date}}.",
+    "unnamed": "Build du {{date}}.",
     "source": "Code source sur GitHub"
   },
   "found": {

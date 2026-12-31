@@ -59,7 +59,7 @@ const About = () => {
   return (
     <dialog id="tn-about" className="tn-about" popover="auto" aria-labelledby="tn-about-title">
       <h2 id="tn-about-title">Constellation</h2>
-      <p>{name ? t("about.build", { name, date }) : t("about.local", { date })}</p>
+      <p>{name ? t("about.build", { name, date }) : t("about.unnamed", { date })}</p>
       <a className="tn-do" href="https://github.com/fwoelffel/constellation" target="_blank" rel="noreferrer">
         {t("about.source")}
       </a>
