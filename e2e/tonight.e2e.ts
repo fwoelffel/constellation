@@ -1206,6 +1206,61 @@ test("the lake, its shore and what stands there go by together when the view tur
   await expect.poll(async () => (await gaps()).gap).toBeLessThan(1);
 });
 
+for (const [name, width, height] of [["a phone", 390, 844], ["a tablet", 1024, 768]] as const)
+  test(`pulled past its ends on ${name}, the sky follows the finger and the valley shows no cut edge`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openTonight(page, [goal("a", "Alpha", 200, 300), goal("a1", "One", 200, 500, { parentIds: ["a"] }),
+      goal("b", "Beta", 900, 300), goal("b1", "Two", 900, 500, { parentIds: ["b"] })]);
+    await button(page, name === "a phone" ? "Begin the visit" : "Look around on my own").click();
+    const [alpha, beta, trails] = [inSky(page, "Alpha"), inSky(page, "Beta"), page.locator(".tn-trails")];
+    /** Of the view, what the valley and the hill in front leave bare on each side. */
+    const bare = () =>
+      page.evaluate(() => {
+        const view = document.querySelector(".tn-view")!.getBoundingClientRect();
+        const boxes = (part: string) => [...document.querySelectorAll(part)].map((one) => one.getBoundingClientRect());
+        const [land, hills] = [boxes(".tn-scene:not([data-off]) svg[data-land]"), boxes(".tn-hill")];
+        const lefts = [...land.map(({ left }) => left), Math.min(...hills.map(({ left }) => left))];
+        const rights = [...land.map(({ right }) => right), Math.max(...hills.map(({ right }) => right))];
+        return Math.max(0, ...lefts.map((left) => left - view.left), ...rights.map((right) => view.right - right));
+      });
+    /** A finger made up here, so that every browser has one. */
+    const touch = (type: string, x: number) =>
+      page.evaluate(([type, clientX]) => {
+        Element.prototype.setPointerCapture = () => {}; // it refuses a pointer made up here
+        document.querySelector(".tn-view")!.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, pointerType: "touch", pointerId: 9, isPrimary: true, clientX, clientY: 120 }));
+      }, [type, x] as const);
+    const pull = async (from: number, to: number) => {
+      await touch("pointerdown", from);
+      for (let i = 1; i <= 4; i++) await touch("pointermove", from + ((to - from) * i) / 4);
+      await expect(trails).toBeVisible();
+      expect(await bare()).toBeLessThan(1);
+    };
+    const [near, far] = [width * 0.1, width * 0.6];
+
+    await expect(alpha).toBeInViewport();
+    await expect(trails).toBeHidden();
+    await expect.poll(bare).toBeLessThan(1); // it grows as it is shown
+    const rest = (await alpha.boundingBox())!.x;
+    await pull(near, far);
+    expect((await alpha.boundingBox())!.x).toBeGreaterThan(rest + width * 0.2);
+    await touch("pointerup", near); // from further away, a phone goes back to the whole sky
+    expect(await bare()).toBeLessThan(1);
+    await expect(trails).toBeHidden();
+    await expect(alpha).toBeInViewport();
+
+    // Taken while the land is still on its way from the first constellation, then at rest on the last.
+    await page.keyboard.press("ArrowRight");
+    await pull(near, far);
+    await touch("pointerup", near);
+    await expect(beta).toBeInViewport();
+    await expect(trails).toBeHidden();
+    await pull(far, near);
+    await touch("pointerup", far);
+    await expect(trails).toBeHidden();
+    await expect(beta).toBeInViewport();
+  });
+
 test("people hold still when asked, and are there when the valley was already held", async ({ page }) => {
   await seeValley(page, "2027-01-18");
   const moves = ["tn-across", "tn-limb"];

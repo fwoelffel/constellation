@@ -185,7 +185,7 @@ function useTurn(
     const el = scene.current;
     if (grip) {
       const next = held(start, plan, grip, cam);
-      momentsRef.current = [...(grip === before ? momentsRef.current.slice(-5) : []), { time: performance.now(), land: landAt(cam, grip), at: next.at }];
+      momentsRef.current = [...(grip === before ? momentsRef.current.slice(-5) : []), { time: performance.now(), land: landAt(plan, cam, grip), at: next.at }];
       return turn(el, plan, next);
     }
     const thrown = momentsRef.current;
@@ -209,8 +209,9 @@ function useTurn(
     };
   }, [scene, wheelNow, turn, plan, cam, isShown, grip, momentsRef]);
 }
-/** Where the land is centred: taken on its way, it goes on from there. */
-const landAt = (cam: number, grip: Grip | null) => (grip ? grip.land + cam - grip.from : cam);
+/** Where the land is centred: taken on its way, it goes on from there. It stops at its ends, even when a finger pulls the sky past them. */
+const landAt = ({ width, size: { w: W } }: Plan, cam: number, grip: Grip | null) =>
+  Math.min(Math.max(grip ? grip.land + cam - grip.from : cam, W / 2), width - W / 2);
 
 /** Only what is in view moves: hundreds of animations at once make a slow device stutter, even out of sight. The reflections also wait for the sky to rest. */
 function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, time }: Pick<SceneProps, "plan" | "sky" | "today" | "time">, land: number, isShown: boolean, isHeld: boolean) {
@@ -569,7 +570,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
   const moments = useRef<Moment[]>([]);
   useLayoutEffect(() => {
     if (!scene.current) return;
-    const land = landAt(cam, grip);
+    const land = landAt(plan, cam, grip);
     const easing = grip ? "" : easingAt(paceOf(moments.current, "land", land, TURN.duration, performance.now()));
     for (const layer of scene.current.querySelectorAll<HTMLElement>("[data-land]")) {
       layer.style.transitionTimingFunction = easing;
@@ -577,8 +578,8 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
       layer.style.transform = `translate3d(${Math.round(half - land)}px, 0, 0)`;
     }
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
-  }, [isDrawn, isShown, half, cam, given, grip, shown.time, shown.sky, shown.today]); // the layers they bring have no place yet
-  useMoves(scene, shown, landAt(cam, grip), isShown && isDrawn, grip !== null);
+  }, [isDrawn, isShown, plan, half, cam, given, grip, shown.time, shown.sky, shown.today]); // the layers they bring have no place yet
+  useMoves(scene, shown, landAt(plan, cam, grip), isShown && isDrawn, grip !== null);
   const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
 

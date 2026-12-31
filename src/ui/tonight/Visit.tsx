@@ -727,9 +727,10 @@ export function Visit({
 
   // Each constellation is seen from its own side of the hill.
   const period = W * 1.6;
+  const lastHill = near.stops.at(-1)?.hill ?? 0;
   const hillAt = () => {
     if (mode === "arrival") return 0;
-    if (mode === "rest" || mode === "end") return (near.stops.at(-1)?.hill ?? 0) * period;
+    if (mode === "rest" || mode === "end") return lastHill * period;
     const i = Math.max(
       0,
       near.stops.findLastIndex((s) => s.centre <= centre),
@@ -739,6 +740,9 @@ export function Visit({
       ((a?.hill ?? 0) + (a && b ? (Math.max(0, centre - a.centre) / (b.centre - a.centre)) * (b.hill - a.hill) : 0)) * period
     );
   };
+
+  // Taken on its way, it goes on from there, and stops at its ends as the land does.
+  const hillNow = Math.min(Math.max(hillAt() + (grip?.hill ?? 0), 0), lastHill * period);
 
   const isTour = hasRows && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
@@ -1071,10 +1075,10 @@ export function Visit({
             onReach={turnTo}
           />
           <Snow today={today} time={time} />
-          <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillAt() - (grip?.hill ?? 0)}px` } as CSSProperties}>
+          <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillNow}px` } as CSSProperties}>
             <Turning of={time}>
               {(of) =>
-                Array.from({ length: (near.stops.at(-1)?.hill ?? 0) + 1 }, (_, i) => (
+                Array.from({ length: lastHill + 1 }, (_, i) => (
                   <Hill key={i} size={size} index={i} period={period} time={of} today={today} />
                 ))
               }
