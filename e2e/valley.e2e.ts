@@ -88,32 +88,39 @@ test("day and night follow the theme of the system, until one of them is chosen 
   const light = (name: string) => page.locator(`.tn-app[data-light="${name}"]`);
   const choice = (name: string) => page.getByRole("group", { name: "Ambience" }).getByRole("radio", { name });
   await open(page, sky, "2027-01-09");
-  await expect(light("day")).toBeVisible();
-  await page.emulateMedia({ colorScheme: "dark" });
   await expect(light("night")).toBeVisible();
+  const bar = page.locator('meta[name="theme-color"]'); // of the browser
+  const dark = (await bar.getAttribute("content"))!;
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(light("day")).toBeVisible();
+  await expect(bar).not.toHaveAttribute("content", dark);
 
   await button(page, "Menu").click();
   await expect(choice("Like the system")).toBeChecked();
-  await choice("Day").click();
-  await expect(light("day")).toBeVisible();
+  await choice("Night").click();
+  await expect(light("night")).toBeVisible();
   await page.reload();
-  await expect(light("day")).toBeVisible();
+  await expect(light("night")).toBeVisible();
 
   await button(page, "Menu").click();
-  await expect(choice("Day")).toBeChecked();
+  await expect(choice("Night")).toBeChecked();
   await choice("Like the system").click();
-  await expect(light("night")).toBeVisible();
+  await expect(light("day")).toBeVisible();
   expect(await kept(page, "constellation:ambience")).toBeNull();
 });
 
-test("the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
+test("the ambiences, the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
-  for (const [group, automatic, before, other] of [["Season", "Automatic", "Summer", "Autumn"], ["Colour", "Like the season", "Forest", "Sand"]] as const) {
+  for (const [group, count, automatic, before, other] of [
+    ["Ambience", 3, "Like the system", "Day", "Night"],
+    ["Season", 5, "Automatic", "Summer", "Autumn"],
+    ["Colour", 5, "Like the season", "Forest", "Sand"],
+  ] as const) {
     const line = page.getByRole("group", { name: group });
     const choices = line.getByRole("radio");
-    await expect(choices).toHaveCount(5);
+    await expect(choices).toHaveCount(count);
     const boxes = await choices.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
     expect(new Set(boxes.map(({ y }) => y)).size).toBe(1);
     for (const { width, height } of boxes) expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
@@ -197,7 +204,6 @@ const placesOf = (page: Page) =>
   inValley(page, ".tn-land .tn-layer").evaluateAll((all) => [...new Set(all.map((one) => Math.round(one.getBoundingClientRect().left)))]);
 /** The valley of a lit home by an unlit star, on this evening. */
 async function seeValley(page: Page, day: string, ...more: StoredGoal[]) {
-  await page.emulateMedia({ colorScheme: "dark" }); // fireflies only come at night
   await open(page, [goal("m1", "Live in the country", { done: true, doneOn: "2026-12-20" }), goal("m2", "Sail"), ...more]);
   await page.clock.setFixedTime(new Date(`${day}T20:00:00+01:00`));
   await page.reload();

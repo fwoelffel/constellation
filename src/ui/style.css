@@ -904,13 +904,8 @@ h2:focus-visible,
 .tn-about .tn-do {
   display: block;
 }
-.tn-menu fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .tn-choices {
-  width: 290px; /* the names change, not the menu */
+  width: 270px; /* the names change, not the menu */
   max-width: 100%;
   white-space: normal;
   margin-block: 6px;
@@ -918,71 +913,51 @@ h2:focus-visible,
   border-block: 1px solid rgb(from var(--tn-line) r g b / 40%);
 }
 .tn-choices fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 20px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 46px); /* two ambiences or four seasons, one under the other */
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 32px 0 12px;
+  border: 0;
 }
-.tn-menu legend {
-  float: left; /* or it would sit on the line above */
-  width: 100%;
+.tn-choices legend {
+  position: absolute;
+  top: 0;
   padding: 0;
   color: var(--tn-quiet);
 }
-.tn-menu label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.tn-menu input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-}
-.tn-choices fieldset:not(.tn-pictures) label:first-of-type {
-  width: 100%; /* day and night stay side by side */
-}
-.tn-menu .tn-pictures {
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 32px 0 12px;
-  position: relative;
-}
-.tn-pictures legend {
-  position: absolute;
-  top: 0;
-}
-.tn-pictures legend span {
+.tn-choices legend span {
   color: var(--tn-ivory);
 }
-.tn-pictures label {
+.tn-choices label {
   position: relative;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 46px;
   height: 46px;
   border-radius: 50%;
 }
-.tn-pictures input {
+.tn-choices input {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-.tn-pictures label > svg {
+.tn-choices label > svg {
   width: 38px;
   height: 38px;
   border-radius: 50%;
   pointer-events: none;
 }
-.tn-pictures label:has(:checked) {
+.tn-choices label:has(:checked) {
   box-shadow: inset 0 0 0 2px var(--tn-ivory);
 }
-.tn-pictures label:has(:focus-visible) {
+.tn-choices label:has(:focus-visible) {
   outline: 2px solid var(--tn-bright);
   outline-offset: 2px;
 }

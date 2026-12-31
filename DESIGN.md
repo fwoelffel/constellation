@@ -71,7 +71,7 @@ You sit on a hill, with a lantern, above a valley and its lake, made like a pape
 Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp.
 
 **Key Characteristics:**
-- A drawn landscape in flat facets, lit from the left: pastel by day, dusk by night. It follows the theme of the system.
+- A drawn landscape in flat facets, lit from the left: pastel by day, dusk by night. It follows the theme of the system, until one is chosen in the menu.
 - Sentences instead of controls: the words that tell a goal are the way to change it.
 - Height is time: the lower a star hangs, the sooner its day.
 - One warm light, that of the stars and the lamps, over the colours of the season.
@@ -163,7 +163,7 @@ Dots when there is something left to do, a line once done, a thinner and paler o
 Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Everything is made of flat facets without an outline, the left side lighter than the right (`facets.ts` cuts the ground and the crowns of the trees, small facets along larger folds). Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
 
 ### Pictures of the menu
-The seasons and the colours are chosen among small round landscapes, five on a line: the same tree through the year, and a land painted with one colour. The automatic one is a slice of each. A ring marks the one that is chosen, and its name is written above. They are drawn in daylight, whatever the ambience (`Vignette.tsx`).
+The ambiences, the seasons and the colours are chosen among small round landscapes, one line for each: a house by a lake, by day and by night, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night (`Vignette.tsx`).
 
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.

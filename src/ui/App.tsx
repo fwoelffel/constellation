@@ -35,25 +35,21 @@ function useChoice<T extends string>(all: readonly T[], store: ChoiceStore) {
   };
   return [chosen, choose] as const;
 }
-const theme = () => matchMedia("(prefers-color-scheme: dark)");
+const darkTheme = matchMedia("(prefers-color-scheme: dark)");
+const onTheme = (onChange: () => void) => {
+  darkTheme.addEventListener("change", onChange);
+  return () => darkTheme.removeEventListener("change", onChange);
+};
 /** Night with the dark theme of the system, day with the light one. It may change while the page is open. */
-const useTheme = (): Light =>
-  useSyncExternalStore(
-    (onChange) => {
-      const dark = theme();
-      dark.addEventListener("change", onChange);
-      return () => dark.removeEventListener("change", onChange);
-    },
-    () => (theme().matches ? "night" : "day"),
-  );
+const useTheme = () => useSyncExternalStore(onTheme, (): Light => (darkTheme.matches ? "night" : "day"));
 
 export function App({ session, visits, visitStore, seasonStore, accentStore, ambienceStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
   const [chosen, choose] = useChoice(SEASONS, seasonStore);
   const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
   const [ambience, chooseAmbience] = useChoice(LIGHTS, ambienceStore);
-  const own = useTheme();
-  const light = ambience ?? own;
+  const ofSystem = useTheme();
+  const light = ambience ?? ofSystem;
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.
