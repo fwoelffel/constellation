@@ -75,7 +75,7 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 ### Green: the night
 - **Text** (`text`, `speech`, `act`, `soft`, `quiet`): from the sentence that is told to the detail beside it.
 - **Outlines** (`rim`, `dots`, `line`): the ring of a star to light, the dots of a link to do, the line under a word.
-- **Grounds** (`well`, `panel`, `deep`, `night`): fields and hollow stars, the menu, the back of the page, the hill under the words.
+- **Grounds** (`well`, `panel`, `deep`, `night`): fields and hollow stars, the menu and “About”, the back of the page, the hill under the words.
 
 ### Ember
 - **Ember** (`ember`): the heart of a failed star and the mark of “mark it as failed”, and nothing else.
@@ -118,7 +118,7 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 ## Elevation & Depth
 
-Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There are no shadows under controls and no raised surfaces. Names have a soft dark halo, to be read over the sky. The menu is the only panel, with a 1px line around it.
+Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There are no shadows under controls and no raised surfaces. Names have a soft dark halo, to be read over the sky. The menu, and “About” which it opens, are the only panels, with a 1px line around them.
 
 ## Components
 
@@ -177,4 +177,4 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 - **Don't** congratulate, and don't give feelings to the stars: the landscape holds the poetry.
 - **Don't** draw anything that could be taken for a star: the dust, the snow and the lamps stay apart.
 - **Don't** use `ember` to decorate.
-- **Don't** add a card, a panel or a drop shadow.
+- **Don't** add another card or panel, or a drop shadow.

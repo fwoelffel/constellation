@@ -10,6 +10,7 @@
   "common": {
     "add": "Add",
     "and": "and",
+    "close": "Close",
     "chosen": ": {{one}}",
     "export": "Export",
     "import": "Import",
@@ -504,6 +505,12 @@
     "spring": "Meadow",
     "summer": "Forest",
     "autumn": "Sand"
+  },
+  "about": {
+    "name": "About",
+    "build": "Build {{name}}, of {{date}}.",
+    "unnamed": "Built on {{date}}.",
+    "source": "Source code on GitHub"
   },
   "found": {
     "house": "a house with a lamp at its window",
