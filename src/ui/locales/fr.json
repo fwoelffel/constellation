@@ -10,6 +10,7 @@
   "common": {
     "add": "Ajouter",
     "and": "et",
+    "close": "Fermer",
     "export": "Exporter",
     "import": "Importer",
     "undo": "Annuler"
@@ -509,6 +510,12 @@
     "spring": "Prairie",
     "summer": "Forêt",
     "autumn": "Sable"
+  },
+  "about": {
+    "name": "À propos",
+    "build": "Build {{number}}, du {{date}}.",
+    "local": "Build fait hors de la CI, le {{date}}.",
+    "source": "Code source sur GitHub"
   },
   "found": {
     "house": "une maison à la fenêtre éclairée",

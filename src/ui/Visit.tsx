@@ -575,7 +575,7 @@ export function Visit({
     const onKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
-        document.querySelector("#tn-menu:popover-open") || // it takes Escape for itself
+        document.querySelector(":popover-open") || // the menu, or “About”: it takes Escape for itself
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
