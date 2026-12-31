@@ -924,37 +924,61 @@ h2:focus-visible,
 .tn-about .tn-do {
   display: block;
 }
-.tn-menu fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .tn-choices {
-  display: flex;
-  gap: 24px;
+  width: 270px; /* the names change, not the menu */
+  max-width: 100%;
   white-space: normal;
   margin-block: 6px;
   padding-block: 10px 6px;
   border-block: 1px solid rgb(from var(--tn-line) r g b / 40%);
 }
-.tn-menu legend {
-  float: left; /* or it would sit on the line above */
+.tn-choices fieldset {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 32px 0 12px;
+  border: 0;
+}
+.tn-choices legend {
+  position: absolute;
+  top: 0;
   padding: 0;
   color: var(--tn-quiet);
 }
-.tn-menu label {
-  clear: both;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
+.tn-choices legend span {
+  color: var(--tn-ivory);
+}
+.tn-choices label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.tn-choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
-.tn-menu input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
+.tn-choices label > svg {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.tn-choices label:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--tn-ivory);
+}
+.tn-choices label:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 @supports (position-area: block-end) {
   .tn-menu {

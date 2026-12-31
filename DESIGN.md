@@ -145,6 +145,9 @@ Dots when there is something left to do, a line once done, a thinner and paler o
 ### Valley
 Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. In the dark, only its shape shows. Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
 
+### Pictures of the menu
+The seasons and the colours are chosen among small round landscapes, five on a line: the same tree through the year, and a land painted with one colour. The automatic one is a slice of each. A ring marks the one that is chosen, and its name is written above. They are drawn in daylight and in flat facets, unlike the valley (`Vignette.tsx`).
+
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
 

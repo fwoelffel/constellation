@@ -77,6 +77,29 @@ test("the colour chosen in the menu stays, whatever the season, until it follows
   expect(await kept(page, "constellation:accent")).toBeNull();
 });
 
+test("the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, sky, "2027-01-09");
+  await button(page, "Menu").click();
+  for (const [group, automatic, before, other] of [["Season", "Automatic", "Summer", "Autumn"], ["Colour", "Like the season", "Forest", "Sand"]] as const) {
+    const line = page.getByRole("group", { name: group });
+    const choices = line.getByRole("radio");
+    await expect(choices).toHaveCount(5);
+    const boxes = await choices.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+    expect(new Set(boxes.map(({ y }) => y)).size).toBe(1);
+    for (const { width, height } of boxes) expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+    const name = line.locator("legend");
+    await expect(name).toHaveText(`${group}: ${automatic}`);
+    await line.getByRole("radio", { name: other }).hover();
+    await expect(name).toHaveText(`${group}: ${other}`);
+    await page.mouse.move(0, 0);
+    await expect(name).toHaveText(`${group}: ${automatic}`);
+    await line.getByRole("radio", { name: other }).click();
+    await line.getByRole("radio", { name: other }).press("ArrowLeft"); // the mouse stays on the last
+    await expect(name).toHaveText(`${group}: ${before}`);
+  }
+});
+
 test("only the reflections in view ripple, and none while the sky turns", async ({ page }) => {
   const lit = { done: true, doneOn: "2026-12-20", markedOn: "2026-12-20" };
   const lights = ["Piano", "Garden", "Marathon", "Japan"].map((title, i) => goal(`l${i}`, title, lit));
