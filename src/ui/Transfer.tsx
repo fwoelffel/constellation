@@ -2,7 +2,7 @@
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
-import { t } from "../language";
+import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { SEASONS, type Season } from "./season";
 import { sayReplace, type Told } from "./words";
@@ -24,11 +24,11 @@ type MenuProps = {
 type ChoiceProps = { of: "season" | "accent"; chosen: Season | null; onChoose(season: Season | null): void };
 const Choice = ({ of, chosen, onChoose }: ChoiceProps) => (
   <fieldset>
-    <legend>{t(`tonight.${of}.name`)}</legend>
+    <legend>{t(`${of}.name`)}</legend>
     {[null, ...SEASONS].map((season) => (
       <label key={season}>
         <input type="radio" name={`tn-${of}`} checked={chosen === season} onChange={() => onChoose(season)} />
-        {t(`tonight.${of}.${season ?? "automatic"}`)}
+        {t(`${of}.${season ?? "automatic"}`)}
       </label>
     ))}
   </fieldset>
@@ -102,12 +102,12 @@ export const Replace = ({ picked, state, hands, wrong, onReplace, onClose }: Rep
     <Wrong said={wrong} hands={hands} />
     <div className="tn-acts">
       <Path to="back" onPress={onClose}>
-        {picked ? t("tonight.replace.keep") : t("tonight.visit.backToSky")}
+        {picked ? t("replace.keep") : t("visit.backToSky")}
       </Path>
       {picked && (
         <Word kind="deed" onPress={() => onReplace(picked)}>
           <Mark of="cross" />
-          {t("tonight.replace.replace")}
+          {t("replace.replace")}
         </Word>
       )}
     </div>

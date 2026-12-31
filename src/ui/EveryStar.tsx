@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { SkyFormat } from "@/application/ports";
 import type { Galaxy } from "@/domain/galaxy";
 import type { Goal, GoalId } from "@/domain/goal";
-import { t } from "../language";
+import { t } from "./language";
 import type { Plan } from "./layout";
 import { Line, WriteLine } from "./Lines";
 import { withUndo, type Draft, type PageProps, type WritingProps } from "./pages";
@@ -62,7 +62,7 @@ export function EveryStar({
             state={state}
             goal={goal}
             id={parentId === (goal.parentIds[0] ?? null) ? `tn-row-${goal.id}` : undefined}
-            note={also.length > 0 ? t("tonight.index.alsoServes", { titles: also.map((g) => g.title).join(", ") }) : undefined}
+            note={also.length > 0 ? t("index.alsoServes", { titles: also.map((g) => g.title).join(", ") }) : undefined}
             open={open}
             onOpen={hands.onOpen}
             onMark={onMark}
@@ -94,9 +94,9 @@ export function EveryStar({
       aria-labelledby="tn-index-title"
     >
       <div className="tn-index-top">
-        <h2 id="tn-index-title">{t("tonight.index.title", { count: done, total: sky.length })}</h2>
+        <h2 id="tn-index-title">{t("index.title", { count: done, total: sky.length })}</h2>
         <Path to="back" onPress={onClose}>
-          {t("tonight.visit.backToSky")}
+          {t("visit.backToSky")}
         </Path>
       </div>
       {!isBeside && <Trouble state={state} file={file} />}
@@ -118,7 +118,7 @@ export function EveryStar({
       </ul>
       <Galaxies {...page} draftRef={drafts.name} onSpeak={onSpeak} />
       <button type="button" className="tn-do" onClick={() => onHold(!isHeld)}>
-        {t(isHeld ? "tonight.index.letMove" : "tonight.index.holdStill")}
+        {t(isHeld ? "index.letMove" : "index.holdStill")}
       </button>
       {!isBeside && (
         <div className="tn-index-said">
@@ -151,7 +151,7 @@ function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }:
     const outcome = change(
       null,
       () => session.renameGalaxy(named.id, name),
-      () => tell("tonight.index.renamed", { from: named.name, to: name.trim(), undo: UNDO }),
+      () => tell("index.renamed", { from: named.name, to: name.trim(), undo: UNDO }),
     );
     if (outcome.ok) return true;
     onWrong(null);
@@ -215,7 +215,7 @@ function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }:
                 {g.name}
               </Word>
             )}
-            {` ${t("tonight.index.galaxyOf", words)} `}
+            {` ${t("index.galaxyOf", words)} `}
             <Word
               kind="deed"
               about={g.name}
@@ -227,14 +227,14 @@ function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }:
                   change(
                     null,
                     () => session.removeGalaxy(g.id),
-                    () => tell("tonight.index.gone", { ...words, name: gone, undo: UNDO }),
+                    () => tell("index.gone", { ...words, name: gone, undo: UNDO }),
                   ).ok
                 )
                   onSpeak();
               }}
             >
               <Mark of="cross" />
-              {t("tonight.index.letGo")}
+              {t("index.letGo")}
             </Word>
             .
           </p>

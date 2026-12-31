@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SkyFormat } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
-import { t } from "../language";
+import { t } from "./language";
 import type { Written } from "./pages";
 import { Mark, Path, Word } from "./sentence";
 import { sayLost, sayTrouble, sayUnread } from "./words";
@@ -24,7 +24,7 @@ export const Trouble = ({ state, file, lost = [] }: TroubleProps) => (
       <>
         {" "}
         <Word kind="value" onPress={() => saveCopy(state, file)}>
-          {t("tonight.trouble.copy")}
+          {t("trouble.copy")}
         </Word>
         .
       </>
@@ -51,18 +51,18 @@ export function Unread({ session, state, isShared }: UnreadProps) {
     >
       <p className="tn-say" role="status" tabIndex={-1} data-speech>
         {isAsked
-          ? t("tonight.trouble.askEmpty")
+          ? t("trouble.askEmpty")
           : sayUnread(isOffline, isShared)}
       </p>
       <div className="tn-acts">
         {isAsked ? (
           <>
             <Path to="back" onPress={() => setAsking(false)}>
-              {t("tonight.replace.keep")}
+              {t("replace.keep")}
             </Path>
             <Word kind="deed" onPress={() => session.startOver()}>
               <Mark of="cross" />
-              {t("tonight.trouble.startEmpty")}
+              {t("trouble.startEmpty")}
             </Word>
           </>
         ) : (

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../language";
+import { setLanguage } from "./language";
 import { readLine } from "./written";
 
 const TODAY = "2027-05-15";

@@ -1,6 +1,6 @@
 // The season of the day that is shown: it only paints the valley, and changes nothing to the stars.
 import type { IsoDate } from "@/domain/goal";
-import { chance, seedOf } from "../chance";
+import { chance, seedOf } from "./chance";
 
 export const SEASONS = ["winter", "spring", "summer", "autumn"] as const;
 export type Season = (typeof SEASONS)[number];

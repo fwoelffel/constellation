@@ -1,9 +1,9 @@
 // The valley under the sky. All of it is always there, drawn in the dark: each lit star shows the part under it.
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
-import { chance, seedOf } from "../chance";
+import { chance, seedOf } from "./chance";
 import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
-import { t } from "../language";
+import { t } from "./language";
 import { companyOf, type Company } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
 import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
@@ -18,7 +18,7 @@ const kindOf = ({ id, parentIds }: Goal): Kind => {
   const pool = POOLS[parentIds.length === 0 ? "main" : "sub"];
   return pool[Math.floor(chance(seedOf(id) + LOT) * pool.length)]!;
 };
-export const foundOf = (goal: Goal): string => t(`tonight.found.${kindOf(goal)}`);
+export const foundOf = (goal: Goal): string => t(`found.${kindOf(goal)}`);
 
 /** For the paths: a tenth of a pixel is enough, and thousands of points stay light. */
 const n = (value: number) => value.toFixed(1);

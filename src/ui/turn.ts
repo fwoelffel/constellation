@@ -1,5 +1,5 @@
 // The sky turns around you, always sideways: a constellation leaves on one side while the next one comes from the other, or back.
-import { chance } from "../chance";
+import { chance } from "./chance";
 import type { Plan, Size, Spot } from "./layout";
 
 /** A part of the sky seen at once. `place`: where it is on the wheel, in steps from one constellation to the next; `cam`: where the view is centred in it. */

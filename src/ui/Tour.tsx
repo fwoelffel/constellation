@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { SkyState } from "@/application/sky-session";
 import { withDescendants, type Goal } from "@/domain/goal";
-import { t } from "../language";
+import { t } from "./language";
 import { isLone, type Size, type Stop } from "./layout";
 import { Line } from "./Lines";
 import { Say, type Hands } from "./sentence";
@@ -38,7 +38,7 @@ export function Screen({ state, root, hands, onMark, children, write }: ScreenPr
   const others = sayOthers(goals.filter((g) => !isRow(g)));
   return (
     <>
-      {isAlone ? <h2 tabIndex={-1}>{t("tonight.visit.alone")}</h2> : <h2 tabIndex={-1}>{line(root)}</h2>}
+      {isAlone ? <h2 tabIndex={-1}>{t("visit.alone")}</h2> : <h2 tabIndex={-1}>{line(root)}</h2>}
       {children}
       <ul>
         {goals
@@ -46,7 +46,7 @@ export function Screen({ state, root, hands, onMark, children, write }: ScreenPr
           .toSorted(byDay)
           .map((goal) => {
             const parent = helped(goal);
-            return <li key={goal.id}>{line(goal, parent && t("tonight.index.for", { title: parent.title }))}</li>;
+            return <li key={goal.id}>{line(goal, parent && t("index.for", { title: parent.title }))}</li>;
           })}
         {isAlone && <li>{write}</li>}
       </ul>
@@ -57,7 +57,7 @@ export function Screen({ state, root, hands, onMark, children, write }: ScreenPr
       )}
       {!isAlone && isDark(root) && (
         <button type="button" className="tn-do" onClick={() => hands.onSet({ set: "helpers", goal: root, words: "" })}>
-          {t("tonight.visit.addHere")}
+          {t("visit.addHere")}
         </button>
       )}
     </>
@@ -74,17 +74,17 @@ type DotsProps = {
 /** Where you are among the constellations, and the way to each. */
 export function Dots({ size, stops, aloneAt, at, onGo }: DotsProps) {
   const screens: { at: number | null; title: string; kind: string; isDone?: boolean }[] = [
-    { at: null, title: t("tonight.visit.wholeSky"), kind: "whole" },
+    { at: null, title: t("visit.wholeSky"), kind: "whole" },
     ...stops
       .slice(0, aloneAt < 0 ? stops.length : aloneAt)
       .map(({ root }, i) => ({ at: i, title: root.title, kind: "stop", isDone: root.done })),
-    ...(aloneAt < 0 ? [] : [{ at: aloneAt, title: t("tonight.visit.alone"), kind: "alone" }]),
+    ...(aloneAt < 0 ? [] : [{ at: aloneAt, title: t("visit.alone"), kind: "alone" }]),
   ];
   const here = screens.findLastIndex((screen) => at === screen.at || (at !== null && screen.at !== null && screen.at <= at));
   // Too many to press one: their page leads to each.
   if (screens.length > (size.w - 190) / 24) return <strong className="tn-count">{here === 0 ? "Constellation" : `${here} / ${screens.length - 1}`}</strong>;
   return (
-    <nav className="tn-dots" aria-label={t("tonight.visit.stops")}>
+    <nav className="tn-dots" aria-label={t("visit.stops")}>
       {screens.map((screen, i) => (
         <button
           key={screen.at}

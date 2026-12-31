@@ -1,7 +1,7 @@
 // Where everything stands. Height is time: a dated star sinks as its day comes, an undated one stays high.
 import { constellationOf } from "@/domain/galaxy";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
-import { chance } from "../chance";
+import { chance } from "./chance";
 
 export type Size = Readonly<{ w: number; h: number }>;
 export type Spot = Readonly<{ x: number; y: number }>;

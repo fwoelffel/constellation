@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { dueStatusOf, progressOf, type Goal, type GoalId, type Sky } from "@/domain/goal";
-import { t } from "../language";
+import { t } from "./language";
 import type { Change, Draft, WritingProps } from "./pages";
 import { sayAdded, sayDay, statusLine } from "./words";
 import { readLine } from "./written";
@@ -139,10 +139,10 @@ export function WriteLine({ session, state: { today }, change, draftRef, isWrong
       <input
         ref={field}
         value={text}
-        aria-label={t("tonight.wish.title")}
+        aria-label={t("wish.title")}
         aria-invalid={isInvalid}
         aria-describedby={isInvalid ? "tn-wrong" : undefined}
-        placeholder={t("tonight.index.write")}
+        placeholder={t("index.write")}
         enterKeyHint="done"
         onChange={(event) => {
           setText(event.target.value);

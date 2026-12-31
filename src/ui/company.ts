@@ -1,6 +1,6 @@
 // Who comes to the valley this evening: one scene at most under each constellation, so that it stays peaceful.
 import type { IsoDate } from "@/domain/goal";
-import { chance, seedOf } from "../chance";
+import { chance, seedOf } from "./chance";
 
 /** How often each scene is drawn, next to the others. */
 const SCENES = { skaters: 3, sledge: 2, snowman: 2, picnic: 3, bathers: 3, rower: 2, walkers: 3, jumper: 2, campfire: 1, kite: 1, passer: 2 };

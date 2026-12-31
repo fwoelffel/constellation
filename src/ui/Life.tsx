@@ -1,6 +1,6 @@
 // What moves in the valley: smoke, leaves and petals, somebody at a window. Each comes with the light of the star that shows its place.
 import type { CSSProperties } from "react";
-import { chance } from "../chance";
+import { chance } from "./chance";
 import { LAMPS, type Kind, type Tone } from "./motifs";
 import { FlyingHeron, type Flight } from "./Nature";
 import type { Season } from "./season";

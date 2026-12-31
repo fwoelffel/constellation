@@ -4,7 +4,7 @@ For people and coding agents alike. `CLAUDE.md` imports this file; it also holds
 
 ## Before you start
 - **A feature**: read `PRODUCT.md` first. Constellation is a personal tool, and "Lasting limits" lists what it will not do. From outside, open an issue before writing code.
-- **Anything visible**: read `DESIGN.md` first, and use the vocabulary of `PRODUCT.md` (star, galaxy, notebook…) in the interface and in the code.
+- **Anything visible**: read `DESIGN.md` first, and use the vocabulary of `PRODUCT.md` (star, galaxy, valley…) in the interface and in the code.
 
 ## Branches
 - Trunk-based: short branches from `main`, named `<type>/<topic>` with the types below, such as `feat/due-dates`.
@@ -41,7 +41,7 @@ feat(adapters)!: keep one file per galaxy
 
 ## Code
 - **Everything is in English**: code, documents, commit messages. The texts of the interface are in `src/ui/locales/en.json` and `fr.json`, never in a component: `t("common.cancel")`, of `src/ui/language.ts`. Call it while rendering, never in a constant of a module: the language can change.
-- **A text is a whole sentence**, with `{{names}}` for what varies and `_one` / `_other` for the plural, so that each language keeps its own word order. When something in it can be pressed, `tell` of `src/ui/tonight/words.ts` puts it in its place. A test checks that both files have the same keys and names.
+- **A text is a whole sentence**, with `{{names}}` for what varies and `_one` / `_other` for the plural, so that each language keeps its own word order. When something in it can be pressed, `tell` of `src/ui/words.ts` puts it in its place. A test checks that both files have the same keys and names.
 - **Rules of goals and links live in `src/domain/`**, as pure functions that return a `Result`. The interface shows the refusal; it does not decide it.
 - **Skies already saved must keep opening.** A new field is optional, `parseSky` checks it, and a test opens a sky without it.
 - **Sentences built from data** go in `src/ui/wording.ts`.
@@ -59,5 +59,5 @@ feat(adapters)!: keep one file per galaxy
 ## Before you merge
 1. `npm run check` and `npm run test:e2e` exit with 0. A change to documents only can leave out the second.
 2. Every document the change makes wrong is updated in the same commit: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CLAUDE.md`.
-3. If the interface no longer looks like the pictures of the README, retake them from `docs/demo-sky.json`: 1440 × 860 at double density, with the clock set to 15 May 2027. The animation, `docs/lighting.webp`, checks “Finish the beginner textbook” then “Have three friends read it” in the notebook: 1280 px wide, 15 frames a second, encoded with `img2webp -kmin 1 -kmax 4 -lossy -q 75` (with fewer key frames, the clouds smear).
+3. If the interface no longer looks like the pictures of the README, retake them from `docs/demo-sky.json`: 1440 × 860 at double density, with the clock set to 15 May 2027. The animation, `docs/lighting.webp`, lights “Have three friends read it” when the visit reaches “Publish a short story”: 1280 px wide, 15 frames a second, encoded with `img2webp -kmin 1 -kmax 4 -lossy -q 75`. `docs/goal.webp` shows “Run a half marathon” open during the visit.
 4. What was not checked is said in the pull request, or to the person who asked for the change.
