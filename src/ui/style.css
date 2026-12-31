@@ -170,7 +170,7 @@ body {
   visibility: hidden;
 }
 [data-light="day"] .tn-glow {
-  filter: brightness(2);
+  filter: brightness(0) invert(1); /* Safari does not stop at white when it only makes it brighter */
 }
 [data-light="day"] :is(#tn-halo, #tn-break) stop {
   stop-color: #ffc061;
