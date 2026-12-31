@@ -149,7 +149,7 @@ for (const [name, width, height] of [["a phone", 390, 844], ["a tablet", 1024, 7
     await expect.poll(bare).toBeLessThan(1); // it grows as it is shown
     const rest = (await alpha.boundingBox())!.x;
     await pull(near, far);
-    expect((await alpha.boundingBox())!.x).toBeGreaterThan(rest + width * 0.2);
+    await expect.poll(async () => (await alpha.boundingBox())!.x).toBeGreaterThan(rest + width * 0.2); // a slow device draws the finger late
     await touch("pointerup", near); // from further away, a phone goes back to the whole sky
     expect(await bare()).toBeLessThan(1);
     await expect(trails).toBeHidden();
