@@ -298,7 +298,8 @@ export function Pick({ value = "", words, options, onPick }: PickProps) {
 /** A finger is wider than a line of text: a press beside words goes to the nearest ones, so that each reach 44px without covering the letters of another. */
 export function pressNearest(event: MouseEvent) {
   const target = event.target as Element;
-  const page = target.closest(".tn-voice, .tn-index");
+  // Just above the first line, the finger is already over the sky.
+  const page = target.closest(".tn-voice, .tn-index") ?? target.closest(".tn-under")?.querySelector(".tn-voice");
   if (
     !page ||
     target.closest("button, select, input, [role], [contenteditable]:not([role=status])") ||
@@ -322,6 +323,7 @@ export function pressNearest(event: MouseEvent) {
     )
     .filter(({ isReached }) => isReached)
     .toSorted((a, b) => a.far - b.far)[0]?.word;
+  if (near) event.stopPropagation(); // or the sky would answer too
   if (near instanceof HTMLSelectElement) near.showPicker?.();
   else near?.click();
 }

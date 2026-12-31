@@ -790,7 +790,7 @@ export function Visit({
   return (
     <div
       className="tn-visit"
-      onClick={pressNearest}
+      onClickCapture={pressNearest}
       onKeyDownCapture={(event) => {
         event.currentTarget.dataset["keys"] = "";
       }}

@@ -107,7 +107,12 @@ test("a day nobody chose changes nothing: Safari writes today in an empty date",
 test("a finger just beside words presses them", async ({ page }) => {
   await open(page, orchard());
   await inSky(page, "Orchard").tap();
-  const { x, y, width } = (await button(page, "no date").boundingBox())!;
-  await page.touchscreen.tap(x + width / 2, y - 6);
+  const word = button(page, "no date");
+  await expect(word).toBeVisible();
+  // The words rise as they appear: once at rest, a finger just above them is over the sky.
+  await expect.poll(() => page.evaluate(() =>
+    document.getAnimations().some((one) => (one as CSSAnimation).animationName === "tn-speak" && one.playState === "running"))).toBe(false);
+  const { x, y, width } = (await word.boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y - 9);
   await expect(page.getByLabel("Its day", { exact: true })).toBeVisible();
 });
