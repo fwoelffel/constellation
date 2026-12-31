@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Goal, IsoDate, Sky } from "@/domain/goal";
 import { foundOf } from "@/ui/found";
 import { Land as Classic } from "./classic/Land";
+import { Land as Diorama } from "./diorama/Land";
 import { Land as Paper } from "./paper/Land";
 import { crest, planSky, type Size } from "@/ui/layout";
 import { timeOf, type Light, type Reveal } from "@/ui/season";
@@ -30,7 +31,7 @@ const far = (text: string) => [...text.matchAll(/--tn-far:(-?[\d.]+)px/g)].map((
 const isWalk = (scene: string) => scene.includes("skewY");
 const isSkating = (scene: string) => scene.includes("tn-fallen");
 
-describe.each([["classic", Classic], ["paper", Paper]] as const)("the valley of the %s style", (_, Land) => {
+describe.each([["classic", Classic], ["paper", Paper], ["diorama", Diorama]] as const)("the valley of the %s style", (_, Land) => {
   /** What the valley shows on this day: what the stars bring, and the drawing of each scene with people. */
   function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false, light: Light = "night", reveal: Reveal | null = null) {
     const plan = planSky(sky, size, whole);
