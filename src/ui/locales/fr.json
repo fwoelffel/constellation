@@ -11,6 +11,7 @@
     "add": "Ajouter",
     "and": "et",
     "close": "Fermer",
+    "chosen": " : {{one}}",
     "export": "Exporter",
     "import": "Importer",
     "undo": "Annuler"

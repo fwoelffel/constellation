@@ -1,11 +1,12 @@
 // What is not needed every evening, folded in a menu: the season and the light of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { LIGHTS, type Light } from "./palette";
 import { SEASONS, type Season } from "./season";
+import { VIGNETTES } from "./Vignette";
 import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
 
@@ -27,17 +28,45 @@ type MenuProps = {
   onAmbience(ambience: Light | null): void;
 };
 type ChoiceProps<T> = { of: "ambience" | "season" | "accent"; all: readonly T[]; chosen: T | null; onChoose(one: T | null): void };
+const nameOf = (of: ChoiceProps<unknown>["of"], one: Light | Season | null) => t(`${of}.${one ?? "automatic"}` as "season.automatic");
 const Choice = <T extends Light | Season>({ of, all, chosen, onChoose }: ChoiceProps<T>) => (
   <fieldset>
     <legend>{t(`${of}.name`)}</legend>
     {[null, ...all].map((one) => (
       <label key={one}>
         <input type="radio" name={`tn-${of}`} checked={chosen === one} onChange={() => onChoose(one)} />
-        {t(`${of}.${one ?? "automatic"}` as "season.automatic")}
+        {nameOf(of, one)}
       </label>
     ))}
   </fieldset>
 );
+/** The same in pictures, on one line: the name of the one that is chosen, or pointed at, is written above. */
+function Pictures({ of, all, chosen, onChoose }: ChoiceProps<Season> & { of: "season" | "accent" }) {
+  const [pointed, setPointed] = useState<Season | null>();
+  return (
+    <fieldset className="tn-pictures">
+      <legend>
+        {t(`${of}.name`)}
+        <span aria-hidden="true">{t("common.chosen", { one: nameOf(of, pointed === undefined ? chosen : pointed) })}</span>
+      </legend>
+      {[null, ...all].map((one) => (
+        <label key={one} onPointerEnter={() => setPointed(one)} onPointerLeave={() => setPointed(undefined)}>
+          <input
+            type="radio"
+            name={`tn-${of}`}
+            aria-label={nameOf(of, one)}
+            checked={chosen === one}
+            onChange={() => {
+              onChoose(one);
+              setPointed(undefined); // the keys can choose another one than the mouse is on
+            }}
+          />
+          {VIGNETTES[of][one ?? "automatic"]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 /** Which build this is, and where it comes from. */
 const About = () => {
   const { BUILD_NUMBER: number, BUILD_DAY: day } = import.meta.env;
@@ -100,8 +129,8 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
         </button>
         <div className="tn-choices">
           <Choice of="ambience" all={LIGHTS} chosen={ambience} onChoose={onAmbience} />
-          <Choice of="season" all={SEASONS} chosen={chosen} onChoose={onSeason} />
-          <Choice of="accent" all={SEASONS} chosen={accent} onChoose={onAccent} />
+          <Pictures of="season" all={SEASONS} chosen={chosen} onChoose={onSeason} />
+          <Pictures of="accent" all={SEASONS} chosen={accent} onChoose={onAccent} />
         </div>
         <button type="button" className="tn-do" popoverTarget="tn-about">
           {t("about.name")}
