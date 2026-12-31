@@ -1,7 +1,8 @@
-// The small round pictures of the menu: stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
+// The small round pictures of the menu: a valley in each style, stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
 import { LIGHTS, mix, SEASONS, type Light, type Reveal, type Season } from "./season";
+import type { StyleName } from "./styles";
 
 const P = ({ c, d }: { c: string; d: string }) => <path fill={c} d={d} />;
 const Dots = ({ c, d, w }: { c: string; d: string; w: number }) => <path stroke={c} strokeWidth={w} strokeLinecap="round" d={d} />;
@@ -244,6 +245,25 @@ function Vale({ reveal }: { reveal: Reveal | null }) {
   );
 }
 
+/** The classic style: smooth hills and round leaves, in the greens of a summer night. */
+const Smooth = () => (
+  <>
+    <P c="#0b3b38" d="M0 0H40V40H0z" />
+    <P c="#205a4c" d="M0 15H40V40H0z" />
+    <P c="#fff2d4" d="M12 4.5l1.2 3.3 3.3 1.2-3.3 1.2L12 13.5l-1.2-3.3L7.5 9l3.3-1.2z" />
+    <P c="#174a40" d="M0 21Q9 14 20 19T40 16V40H0z" />
+    <P c="#437a60" d="M0 28Q12 21 25 26T40 25V40H0z" />
+    <P c="#7a8769" d="M27.2 20h1.8v9h-1.8z" />
+    <g fill="#6f9f86">
+      <circle cx="28" cy="16.5" r="5.5" />
+      <circle cx="24.5" cy="19.5" r="3.6" />
+      <circle cx="32" cy="19.5" r="3.6" />
+    </g>
+    <circle cx="26.4" cy="14.6" r="2.8" fill="#b4c79a" />
+    <P c="#0a2a27" d="M0 34Q14 28 27 33T40 33V40H0z" />
+  </>
+);
+
 /** Stars over the hills at night, with something written under each, or nothing. */
 function Words({ isHidden }: { isHidden: boolean }) {
   const { sky, hills } = LAKES.night;
@@ -283,6 +303,7 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 };
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
+  style: { classic: framed(<Smooth />) } satisfies Record<StyleName, ReactNode>,
   goals: { automatic: framed(<Words isHidden={false} />), hidden: framed(<Words isHidden />) },
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
   valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },

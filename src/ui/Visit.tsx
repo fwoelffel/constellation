@@ -7,12 +7,13 @@ import { t } from "./language";
 import { Dust, Snow } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
-import { foundOf, Hill } from "./Land";
+import { foundOf } from "./found";
 import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
-import { between, greensIn, nameOf, paint, SEASONS, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
+import { nameOf, SEASONS, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
+import type { Dressing } from "./dressing";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
@@ -71,6 +72,7 @@ type VisitProps = WritingProps & {
   secret: Secret | null;
   onSecret(secret: Secret | null): void;
   light: Light;
+  dressing: Dressing;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
   onList: ((isOpen: boolean, then?: () => void) => void) | false; // `then`: once it is there, or gone; false: no room beside the sky, the page covers it
@@ -95,6 +97,7 @@ export function Visit({
   secret,
   onSecret,
   light,
+  dressing,
   plans: { near, whole },
   sheet,
   onList,
@@ -157,6 +160,8 @@ export function Visit({
   if (sheet > 0 && page === "index") setPage(null); // the window has grown: it has its place beside the sky
 
   const { size } = near;
+  const { dressed } = dressing;
+  const { Hill, skyIn, interfaceIn, hillIn, dust, snow } = dressed.style;
   const { w: W } = size;
   const phone = isPhone(size);
   // On a phone the visit stops everywhere, in the order of the sky: nothing is left to look around for.
@@ -784,7 +789,7 @@ export function Visit({
   const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
-  const scene = { sky, today, look, reveal, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
+  const scene = { sky, today, look, reveal, dressed, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
   // Nothing would move in a sky without dates.
   const days = (day > 0 || sky.some((g) => g.due && !g.done && !g.failed)) && (
@@ -825,12 +830,12 @@ export function Visit({
       data-page={page ?? undefined}
       style={
         {
-          ...greensIn(accent ? { time: SEASONS.indexOf(accent), light } : look),
+          ...interfaceIn(accent ? { time: SEASONS.indexOf(accent), light } : look),
           "--tn-horizon": `${near.horizon}px`,
           "--tn-sheet": `${sheet}px`,
           "--tn-voice": `${voiceTop(size, isLow)}px`,
           "--tn-rise": `${isLow ? voiceTop(size, true) - voiceTop(size, false) : 0}px`,
-          "--tn-night": paint(look, "hill", "#041715"), // the hill, under the words
+          "--tn-night": hillIn(look), // the hill, under the words
           "--tn-share": sky.filter((g) => g.done).length / Math.max(1, sky.length),
         } as CSSProperties
       }
@@ -859,17 +864,7 @@ export function Visit({
           </radialGradient>
         </defs>
       </svg>
-      <Turning of={look}>
-        {(of) => {
-          const [goes, comes, far] = between(of.time);
-          return (
-            <>
-              <div className="tn-sky" data-light={of.light} data-season={goes} />
-              {far > 0 && <div className="tn-sky" data-light={of.light} data-season={comes} style={{ opacity: far }} />}
-            </>
-          );
-        }}
-      </Turning>
+      <Turning of={look}>{(of) => <div className="tn-sky" style={{ background: skyIn(of) }} />}</Turning>
       <main className="tn-under" inert={page === "index"}>
         <div
           className="tn-voice"
@@ -1112,7 +1107,7 @@ export function Visit({
           onClick={onSky}
         >
           <div className="tn-low" aria-hidden="true" />
-          <Dust />
+          <Dust color={dust} />
           <Scene
             plan={whole}
             day={isWhole ? day : 0}
@@ -1134,7 +1129,7 @@ export function Visit({
             grip={grip}
             onReach={turnTo}
           />
-          <Snow today={today} look={look} />
+          <Snow today={today} look={look} colors={snow} />
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillNow}px` } as CSSProperties}>
             <Turning of={look}>
               {(of) =>
@@ -1204,6 +1199,7 @@ export function Visit({
               </>
             )}
             <Menu
+              dressing={dressing}
               chosen={chosen}
               onSeason={onSeason}
               accent={accent}

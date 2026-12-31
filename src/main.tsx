@@ -13,8 +13,9 @@ import { formatSky, parseSky } from "@/adapters/parse-sky";
 import { createServerSkyStore } from "@/adapters/server-sky-store";
 import type { Language, VisitStore } from "@/application/ports";
 import { createSkySession } from "@/application/sky-session";
-import { language, setLanguage } from "@/ui/language";
+import { language, setLanguage, t } from "@/ui/language";
 import { App } from "@/ui/App";
+import { openStyle, type Loaded } from "@/ui/styles";
 
 // ?sky=<path or URL> shows that file, and never touches the sky kept in this browser.
 const address = new URLSearchParams(location.search).get("sky");
@@ -37,19 +38,25 @@ const visitStore: VisitStore = address
 const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
 const listStore = createLocalStorageFlagStore("constellation:list", () => window.localStorage);
 const languageStore = createLocalStorageLanguageStore(() => window.localStorage, navigator.languages);
+const styleStore = createLocalStorageChoiceStore("constellation:style", () => window.localStorage);
 const seasonStore = createLocalStorageChoiceStore("constellation:season", () => window.localStorage);
 const accentStore = createLocalStorageChoiceStore("constellation:accent", () => window.localStorage);
 const ambienceStore = createLocalStorageChoiceStore("constellation:ambience", () => window.localStorage);
 const valleyStore = createLocalStorageChoiceStore("constellation:valley", () => window.localStorage);
 const goalsStore = createLocalStorageChoiceStore("constellation:goals", () => window.localStorage);
 
+const opening = openStyle(styleStore.load()); // on its way while the sky is read
 const session = createSkySession({ store: await createStore(), clock, ids: createBrowserIds() });
 const visits = visitStore.open(clock.today());
 const root = createRoot(document.getElementById("root")!);
+let style: Loaded | null = null;
 const draw = () =>
+  style &&
   root.render(
     <StrictMode>
       <App
+        opening={style}
+        styleStore={styleStore}
         session={session}
         visits={visits}
         visitStore={visitStore}
@@ -94,3 +101,12 @@ session.subscribe(() => {
   known = chosen;
   if (chosen && chosen !== language()) follow(chosen); // on another device, or in an imported file
 });
+
+// Never awaited here: the file of a style needs this one to be over, and each would wait for the other.
+opening.then(
+  (first) => {
+    style = first;
+    draw();
+  },
+  () => root.render(<p role="alert">{t("style.none")}</p>),
+);

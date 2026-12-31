@@ -17,8 +17,10 @@ test("the season turns with the days: the old one fades, then goes; “Reduce mo
   expect(await placesOf(page)).toHaveLength(1);
 
   // Between two seasons, the sky has some of both: 1 March is a little more than halfway.
+  const air = () => page.locator(".tn-season:not([data-gone]) > .tn-sky").evaluate((sky) => getComputedStyle(sky).backgroundImage);
+  const spring = await air();
   await days.fill("50");
-  await expect(page.locator(".tn-season:not([data-gone]) > .tn-sky")).toHaveCount(2);
+  await expect.poll(air).not.toBe(spring);
   await expect(season("spring")).toBeVisible();
   await expect(gone).toHaveCount(0);
 

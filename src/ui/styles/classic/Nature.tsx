@@ -1,6 +1,6 @@
 // The animals and the weather of the valley, on some evenings. They need no star, except the heron, who lives in the reeds of one.
 import type { CSSProperties } from "react";
-import { chance } from "./chance";
+import { chance } from "@/ui/chance";
 import type { Tone } from "./motifs";
 
 const vary = (values: Record<string, string | number>) => values as CSSProperties;

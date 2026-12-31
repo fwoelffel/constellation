@@ -52,15 +52,6 @@ body {
 }
 
 .tn-app {
-  --tn-ivory: #fff2d4;
-  --tn-text: #e9ecd9;
-  --tn-speech: #f6f1de;
-  --tn-bright: #fff;
-  --tn-wash: #fff2d424; /* behind a word that is held or written */
-  --tn-low: #ffe6bd;
-  --tn-star: #fff6df;
-  --tn-done: #f3e4b8;
-  --tn-refusal: #ffb199;
   --tn-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   position: relative;
   height: 100%;
@@ -75,17 +66,7 @@ body {
   color-scheme: dark;
   accent-color: var(--tn-ivory);
 }
-/* By day, the words are ink and the light of the stars a dark amber, to be seen on a pale sky. */
 .tn-app[data-light="day"] {
-  --tn-ivory: #17332d;
-  --tn-text: #264039;
-  --tn-speech: #17332d;
-  --tn-bright: #04201b;
-  --tn-wash: #17332d17;
-  --tn-low: #8a3a1c;
-  --tn-star: #a8500c;
-  --tn-done: #a8500c;
-  --tn-refusal: #9c2f1a;
   color-scheme: light;
 }
 /* A drawing, which keeps its colours whatever the theme: so do the words on it, or black would be on black. */
@@ -93,102 +74,6 @@ body {
   .tn-app {
     forced-color-adjust: none;
   }
-}
-/* The sky takes the air of the season. */
-.tn-app,
-.tn-sky {
-  background: linear-gradient(
-    #031a1c 0,
-    #06292a 18%,
-    #0b3b38 34%,
-    #134b44 46%,
-    #205a4c 54%,
-    #296050 58%,
-    #0a2a27 62%,
-    #031110 100%
-  );
-}
-.tn-app[data-season="winter"],
-.tn-sky[data-season="winter"] {
-  background: linear-gradient(
-    #020c1a 0,
-    #06182c 18%,
-    #0d2d47 34%,
-    #17435f 46%,
-    #245873 54%,
-    #2f667f 58%,
-    #0c2536 62%,
-    #020a12 100%
-  );
-}
-.tn-app[data-season="spring"],
-.tn-sky[data-season="spring"] {
-  background: linear-gradient(
-    #04151f 0,
-    #0a2532 18%,
-    #123c47 34%,
-    #22525a 46%,
-    #335a5d 54%,
-    #43635f 58%,
-    #0d2b2c 62%,
-    #020d0c 100%
-  );
-}
-.tn-app[data-light="night"]:has(.tn-visit[data-season="autumn"]) :is(.tn-glow, .tn-low) {
-  filter: hue-rotate(-75deg); /* the green of the air turns to amber */
-}
-.tn-app[data-season="autumn"],
-.tn-sky[data-season="autumn"] {
-  background: linear-gradient(
-    #0b1318 0,
-    #131f24 18%,
-    #24302f 34%,
-    #3d4236 46%,
-    #58523a 54%,
-    #66593c 58%,
-    #23251c 62%,
-    #090a09 100%
-  );
-}
-/* By day, pale at the horizon. */
-:is(.tn-app, .tn-sky)[data-light="day"][data-season="winter"] {
-  background: linear-gradient(#b3cbe8 0, #c3d6ed 18%, #d5e1f1 34%, #e3e8f2 46%, #efecf0 54%, #f7efec 58%, #edf2f8 62%);
-}
-:is(.tn-app, .tn-sky)[data-light="day"][data-season="spring"] {
-  background: linear-gradient(#a9d2ee 0, #bcdcf0 18%, #d0e5ef 34%, #e2ebe9 46%, #f3ecdf 54%, #fbecda 58%, #eef4ef 62%);
-}
-:is(.tn-app, .tn-sky)[data-light="day"][data-season="summer"] {
-  background: linear-gradient(#9fd0ee 0, #b5dbf0 18%, #cbe5f0 34%, #dfece9 46%, #f1eedf 54%, #fbeed6 58%, #ecf3ee 62%);
-}
-:is(.tn-app, .tn-sky)[data-light="day"][data-season="autumn"] {
-  background: linear-gradient(#b9cfe2 0, #cad6df 18%, #dcdcd8 34%, #eddfcd 46%, #f7e0c1 54%, #fde3b8 58%, #f5efe6 62%);
-}
-/* The only stars of the day are goals. The glow stays, white: without it, Firefox paints the valley again with each flake of snow. */
-[data-light="day"] :is(.tn-dust, .tn-river, .tn-low) {
-  visibility: hidden;
-}
-[data-light="day"] .tn-glow {
-  filter: brightness(0) invert(1); /* Safari does not stop at white when it only makes it brighter */
-}
-[data-light="day"] :is(#tn-halo, #tn-break) stop {
-  stop-color: #ffc061;
-}
-/* All lit stars are of one amber: a paler one would be lost. What waits is in a white mist. */
-[data-light="day"] :is(.tn-core, .tn-rays) {
-  --tn-tint: var(--tn-star);
-}
-[data-light="day"] #tn-aura stop {
-  stop-color: #fff;
-}
-[data-light="day"] .tn-link[data-state="done"] {
-  stroke-width: 1.4;
-}
-/* Nobody needs a lamp: only its window is seen. */
-[data-light="day"] .tn-lamp circle {
-  display: none;
-}
-[data-light="day"] .tn-mirror ellipse {
-  fill: #fffdf0;
 }
 ::selection {
   background: var(--tn-ivory);
@@ -385,12 +270,6 @@ h2:focus-visible,
   background-position: 50% 0;
   mask-image: linear-gradient(#000 60%, transparent);
 }
-/* The gradient is a picture: drawn as a gradient under everything else that moves, it halves the frames of Firefox. */
-.tn-low {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='500' preserveAspectRatio='none'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%239fd3a2' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%239fd3a2' stop-opacity='.227'/%3E%3C/linearGradient%3E%3Cpath d='M0 0h8v500H0z' fill='url(%23a)'/%3E%3C/svg%3E")
-    0 0 / 100% 100%;
-}
-
 /* Stars */
 .tn-way {
   fill: none;
@@ -428,13 +307,6 @@ h2:focus-visible,
   stroke: var(--tn-rim);
   stroke-width: 0.8;
   opacity: 0.75;
-}
-/* Never warm, even in the colours of autumn: warm is for what is lit. */
-[data-light="night"] .tn-cold {
-  fill: #c3d8c8;
-}
-[data-light="night"] .tn-cool stop {
-  stop-color: #c3d8c8;
 }
 .tn-core,
 .tn-rays {
@@ -706,14 +578,6 @@ h2:focus-visible,
   stroke-width: 1.1px;
   stroke-linejoin: round;
 }
-/* Leaves are many dabs in one path: the paper covers the lines between them, and only the edge is left. */
-.tn-sketch .tn-mass {
-  paint-order: stroke;
-  stroke-width: 2.2px;
-}
-.tn-sketch .tn-dabs {
-  display: none;
-}
 .tn-find[data-shown] .tn-sketch {
   opacity: 0;
 }
@@ -729,7 +593,6 @@ h2:focus-visible,
   transition: transform 1.1s var(--tn-ease);
 }
 .tn-mirror ellipse {
-  fill: #fbeec6;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
@@ -1097,6 +960,9 @@ h2:focus-visible,
 .tn-choices label:has(:focus-visible) {
   outline: 2px solid var(--tn-bright);
   outline-offset: 2px;
+}
+.tn-choices .tn-wrong {
+  margin: 0 0 12px;
 }
 @supports (position-area: block-end) {
   .tn-menu {
