@@ -14,7 +14,7 @@ They open it at the big moments: mostly at the start of the year to set their go
 
 ## Product Purpose
 
-Set goals, for example those of the year, and see at a glance how they connect and move forward. Every goal is a star, which lights up once it is achieved.
+Set goals, for example those of the year, and see at a glance how they connect and move forward. Every goal is a star, which lights up once it is achieved, above a valley that comes out of the dark with it.
 
 **Success:** a year later, they still open it. They come back because they enjoy it, and their goals were not forgotten in February.
 
@@ -31,13 +31,15 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 ## Capabilities and Constraints
 
 **What the app does**
-- Create, edit, link, check and delete goals, from the sky or from their card.
-- Give a goal the day it was achieved, or failed, if it has one: it stays optional, as some goals cannot be dated. The day of the check or of the failure is noted apart, in the saved sky only.
+- Tell the sky in sentences: what has changed since the last visit, what is near, then one constellation after the other. The words are the controls.
+- Create, edit, link, light and delete goals, from those sentences.
+- Show every star in writing on one page, with the galaxies. A goal can be in several.
+- Bring out due dates that have passed or are 30 days away or less. The height of a star tells how near its day is, and the days can be made to pass, to see what comes.
+- Give a goal the day it was achieved, or failed, if it has one: it stays optional, as some goals cannot be dated. The day of the light or of the failure is noted apart, with the sky: the return uses it to tell what lit up since the last visit.
 - Mark a goal as failed: it keeps its place and its links, is no longer due, can carry the day it failed, and can be tried again. It still counts in the progress of its parents, and never lights them.
 - Keep a journal of the goals: when each one was created, changed or linked. It is not shown, and it goes with the sky, in the saved file as in the export. A change taken back within ten minutes is not noted, and a deleted goal takes its history with it. Damaged, it never keeps the sky from opening.
-- Place the stars automatically, and tidy the sky on request.
-- Group goals in galaxies; a goal can be in several.
-- Bring out due dates that have passed or are less than 30 days away, in the sky and in the notebook.
+- Place the stars by itself. Nobody moves them.
+- Show in the valley what each lit star brings: a tree, a boat, a house for a main star.
 
 **Lasting limits**
 - No reminders or notifications: the app never nags, its user comes to it.
@@ -45,17 +47,21 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - Computers first: a phone must remain usable, but the experience is designed for a large screen.
 
 **Current state, not final**
+- All the galaxies are shown together. Looking at one at a time is for later.
 - No account. The goals stay in the browser or, chosen at installation, in a file on one's own server.
 - The interface is in English and in French. It follows the browser until one is chosen in the menu. That choice goes with the sky, in the saved file as in the export, so every device of a server shares it. A sky opened with `?sky=` never chooses for the person looking at it. The name and description on the home screen of a phone stay in English.
 
 **Vocabulary**
 - **Star**: a goal. **Main star**: without a parent. **Parent star**: with at least one sub-goal.
 - **Constellation**: all the goals linked together. **Galaxy**: a named group of goals, linked or not.
-- **Notebook**: the list of what is overdue, due soon or to do next.
+- **Visit**: the way through the sky, one constellation after the other. **Every star**: the whole sky in writing.
+- **Valley**: the land under the sky, which shows what each lit star brings.
+- **To light** a star: to say its goal is achieved.
+- **To help**: what a sub-goal does for its parent.
 - **Failed**: a goal given up, kept in the sky. A deleted goal leaves it.
-- **Free** or **synced**: a parent goal is checked on its own, or only with its sub-goals.
+- **Free** or **synced**: a parent goal can be lit on its own, or only with its sub-goals.
 
-In French: goal, *objectif*; sub-goal, *sous-objectif*; star, *étoile*; galaxy, *galaxie*; notebook, *carnet*; due date, *échéance*; failed, *échoué*; free, *libre*; synced, *synchronisé*.
+In French: goal, *objectif*; sub-goal, *sous-objectif*; star, *étoile*; galaxy, *galaxie*; visit, *visite*; valley, *vallée*; due date, *échéance*; failed, *échoué*; free, *libre*; synced, *synchronisé*.
 
 ## Brand Commitments
 
@@ -71,11 +77,11 @@ No testimonial, usage figure, customer or outside signal: do not make any up.
 1. **You find your way back after weeks.** The state of the sky can be understood without remembering the last visit.
 2. **A pleasure, never a debt.** You come back because it is pleasant, not because the app asks for it.
 3. **See before managing.** Links and progress are read at a glance; there is as little to enter as possible.
-4. **Nothing is lost in silence.** A refused entry stays in its field, a deletion is confirmed, and a save that fails is reported.
+4. **Nothing is lost in silence.** A refused entry stays in its field, taking out a star or replacing the sky asks first, any change can be undone until the next one, and a save that fails is reported.
 
 ## Accessibility & Inclusion
 
 - Everything can be done with the keyboard, with a focus that is always visible.
 - The state of a star is never given by colour alone.
-- "Reduce motion" removes all movement; a button can also pause the sky.
+- "Reduce motion" removes all movement; “Hold the valley still”, in “Every star”, pauses it.
 - Refusals are tied to their field for screen readers. It has not been tried with a real screen reader yet.

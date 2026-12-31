@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="196" height="52" viewBox="0 0 196 52" role="img" aria-label="Try the demo">
-  <linearGradient id="key" x2="0" y2="1"><stop stop-color="#2a3a74"/><stop offset="1" stop-color="#1c2856"/></linearGradient>
-  <radialGradient id="glow" cx=".5" cy="1" r=".6"><stop stop-color="#a9c4ff" stop-opacity=".35"/><stop offset="1" stop-color="#a9c4ff" stop-opacity="0"/></radialGradient>
-  <rect x=".5" y=".5" width="195" height="51" rx="8" fill="url(#key)" stroke="#a9c4ff" stroke-opacity=".6"/>
+  <linearGradient id="key" x2="0" y2="1"><stop stop-color="#134b44"/><stop offset="1" stop-color="#06292a"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy="1" r=".6"><stop stop-color="#ffe6bd" stop-opacity=".35"/><stop offset="1" stop-color="#ffe6bd" stop-opacity="0"/></radialGradient>
+  <rect x=".5" y=".5" width="195" height="51" rx="8" fill="url(#key)" stroke="#ffe6bd" stroke-opacity=".6"/>
   <rect x="1" y="1" width="194" height="50" rx="7.500" fill="url(#glow)"/>
-  <path fill="#fbf8ef" transform="translate(37 23) scale(.75)" d="M0-13C.8-4.500 1.600-3 3.600-3.600 3-1.600 4.500-.8 13 0 4.500.8 3 1.600 3.600 3.600 1.600 3 .8 4.500 0 13-.8 4.500-1.600 3-3.600 3.600-3 1.600-4.500.8-13 0-4.500-.8-3-1.600-3.600-3.600-1.600-3-.8-4.500 0-13Z"/>
-  <text x="56" y="29" fill="#fbf8ef" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="600" textLength="106" lengthAdjust="spacingAndGlyphs">Try the demo</text>
-  <path stroke="#a9c4ff" stroke-width="1.500" d="M20 42h156"/>
-  <circle cx="20" cy="42" r="2.500" fill="#a9c4ff"/><circle cx="176" cy="42" r="2.500" fill="#a9c4ff"/>
+  <path fill="#fff2d4" transform="translate(37 23) scale(.75)" d="M0-13C.8-4.500 1.600-3 3.600-3.600 3-1.600 4.500-.8 13 0 4.500.8 3 1.600 3.600 3.600 1.600 3 .8 4.500 0 13-.8 4.500-1.600 3-3.600 3.600-3 1.600-4.500.8-13 0-4.500-.8-3-1.600-3.600-3.600-1.600-3-.8-4.500 0-13Z"/>
+  <text x="56" y="29" fill="#fff2d4" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="600" textLength="106" lengthAdjust="spacingAndGlyphs">Try the demo</text>
+  <path stroke="#ffe6bd" stroke-width="1.500" d="M20 42h156"/>
+  <circle cx="20" cy="42" r="2.500" fill="#ffe6bd"/><circle cx="176" cy="42" r="2.500" fill="#ffe6bd"/>
 </svg>

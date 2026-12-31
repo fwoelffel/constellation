@@ -67,8 +67,6 @@ type VisitProps = WritingProps & {
   pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean;
-  isSwitched: boolean;
-  onSwitch(): void;
   onNewDay(today: IsoDate): void;
   onLanguage(): void;
   lost: readonly Written[];
@@ -86,8 +84,6 @@ export function Visit({
   pauseStore,
   file,
   isShared,
-  isSwitched,
-  onSwitch,
   onNewDay,
   onLanguage,
   lost,
@@ -543,10 +539,10 @@ export function Visit({
     document.addEventListener("visibilitychange", onSeen);
     return () => document.removeEventListener("visibilitychange", onSeen);
   });
-  // The evening before had the focus, or the menu of the current interface, and so may a star taken out by another device, or an answer the server did not keep.
+  // The evening before had the focus, and so may a star taken out by another device, or an answer the server did not keep.
   useEffect(() => {
-    if (gone > 0 || state.notice || evening.n > 0 || isSwitched) speakIfLost();
-  }, [gone, state.notice, evening.n, isSwitched]);
+    if (gone > 0 || state.notice || evening.n > 0) speakIfLost();
+  }, [gone, state.notice, evening.n]);
 
   const nearest = (x: number) =>
     near.stops.reduce(
@@ -1162,7 +1158,6 @@ export function Visit({
               leave={leave}
               onPick={!isShared && state.storage !== "offline" && pick}
               onExport={!isUnread && (() => saveCopy(session.getState(), file))}
-              onSwitch={onSwitch}
               onLanguage={onLanguage}
             />
           </span>
