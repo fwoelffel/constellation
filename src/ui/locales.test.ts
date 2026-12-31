@@ -22,10 +22,10 @@ it("has the same sentences in both languages, open to the same names", () => {
 });
 
 it("changes language at once, with the spaces French does not break", () => {
-  expect(t("goal.dueOn", { day: "x" })).toBe("Due: x");
+  expect(t("goal.title")).toBe("Title");
   setLanguage("fr");
   expect(language()).toBe("fr");
-  expect(t("link.remove", { child: "a", parent: "b" })).toBe("Retirer «\u00a0a\u00a0» de «\u00a0b\u00a0»\u00a0?");
+  expect(t("tonight.takeOut.ask", { title: "a" })).toBe("Retirer «\u00a0a\u00a0» du ciel\u00a0?");
 });
 
 it("leaves a title as it was written, whatever is in it", () => {

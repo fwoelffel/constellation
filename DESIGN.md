@@ -2,321 +2,176 @@
 name: Constellation
 description: A starry sky where every star is a goal, which lights up once it is achieved.
 colors:
-  warm: "#fff3d6"
-  glow: "#ffe9b8"
-  gold: "#ffd98a"
-  white-hot: "#fffaea"
-  beam: "#a9c4ff"
-  todo: "#9db0ea"
-  cold: "#8495c4"
-  focus: "#8fd0ff"
-  amber: "#f5bd5c"
-  coral: "#ff8a73"
-  ember: "#d14f3b"
-  sky-top: "#04060f"
-  sky-middle: "#0b1231"
-  sky-horizon: "#222c5e"
-  panel-top: "#141d3e"
-  panel-bottom: "#0f1632"
-  list: "#0c1330"
-  field: "#0a1026"
-  key-top: "#202b56"
-  key-bottom: "#161f42"
-  edge: "#35427a"
-  border: "#2e3a66"
-  outline: "#6f80b3"
-  text: "#dfe5f7"
-  text-bright: "#fbf8ef"
-  text-muted: "#a3afd2"
+  ivory: "#fff2d4"
+  starlight: "#fff6df"
+  link-done: "#f3e4b8"
+  low: "#ffe6bd"
+  ember: "#f79274"
+  refusal: "#ffb199"
+  text: "#e9ecd9"
+  speech: "#f6f1de"
+  act: "#dbe4d0"
+  soft: "#c3d2be"
+  quiet: "#a9bfae"
+  rim: "#c3d8c8"
+  dots: "#a5c3b3"
+  line: "#7ba491"
+  well: "#0b3532"
+  panel: "#06292a"
+  deep: "#031a1c"
+  night: "#041715"
 typography:
-  tally:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "22px"
-    fontWeight: 600
-  title:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-  brand:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-    letterSpacing: "0.08em"
+  speech:
+    fontFamily: "Averia Serif Libre, Georgia, serif"
+    fontSize: "clamp(21px, 1.86cqw, 30px)"
+    fontWeight: 300
+    lineHeight: 1.32
+  act:
+    fontFamily: "Averia Serif Libre, Georgia, serif"
+    fontSize: "20px"
+    fontWeight: 300
   body:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-  label:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
+    fontFamily: "Averia Serif Libre, Georgia, serif"
+    fontSize: "17px"
+    fontWeight: 300
+    lineHeight: 1.5
   star-title:
-    fontFamily: "system-ui, sans-serif"
+    fontFamily: "Averia Serif Libre, Georgia, serif"
+    fontSize: "15px"
+  star-note:
+    fontFamily: "Averia Serif Libre, Georgia, serif"
     fontSize: "13px"
-    lineHeight: "14px"
-  note:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-  badge:
-    fontFamily: "system-ui, sans-serif"
-    fontSize: "11px"
-    fontWeight: 650
-    lineHeight: "15px"
 rounded:
-  corner: "6px"
-  group: "8px"
-  dialog: "10px"
-  pill: "999px"
-spacing:
-  tight: "8px"
-  stack: "12px"
-  block: "14px"
-  section: "18px"
-components:
-  key:
-    backgroundColor: "{colors.key-top}"
-    textColor: "{colors.text}"
-    typography: "{typography.body}"
-    rounded: "{rounded.corner}"
-    padding: "7px 13px 11px"
-  key-hover:
-    textColor: "{colors.text-bright}"
-  key-primary:
-    backgroundColor: "#2a3a74"
-    textColor: "{colors.text-bright}"
-    rounded: "{rounded.corner}"
-    padding: "7px 13px 11px"
-  key-danger:
-    backgroundColor: "{colors.key-top}"
-    textColor: "{colors.coral}"
-    rounded: "{rounded.corner}"
-    padding: "7px 13px 11px"
-  field:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.text-bright}"
-    typography: "{typography.body}"
-    rounded: "{rounded.corner}"
-    padding: "7px 9px"
-  list:
-    backgroundColor: "{colors.list}"
-    textColor: "{colors.text}"
-    typography: "{typography.label}"
-    rounded: "{rounded.group}"
-  badge-soon:
-    backgroundColor: "{colors.sky-top}"
-    textColor: "{colors.amber}"
-    typography: "{typography.badge}"
-    rounded: "{rounded.pill}"
-    padding: "0 6px"
-  badge-overdue:
-    backgroundColor: "{colors.coral}"
-    textColor: "#2a0a04"
-    typography: "{typography.badge}"
-    padding: "1px 6px 1px 10px"
-  dialog:
-    backgroundColor: "#18214a"
-    textColor: "{colors.text}"
-    rounded: "{rounded.dialog}"
-    padding: "20px"
-    width: "490px"
+  corner: "3px"
 ---
 
 # Design System: Constellation
 
 ## Overview
 
-**Creative North Star: "The night observatory"**
+**Creative North Star: "An evening on the hill"**
 
-The sky is the subject. Around it are discreet instruments, set in the dark: a bar, a panel, a few backlit keys. They stay unlit until they are pointed at, to leave the night to the stars.
+You sit on a hill at night, with a lantern, above a valley and its lake. The sky holds your goals, the valley shows what they have brought, and a voice tells you where they stand. It is a place to come back to, not a tool to operate.
 
-Light carries the meaning. A cold, hollow star is waiting; a warm, full star is a goal achieved. A dotted link says there is something left to do, a bright line that it is done. Nothing shines to decorate: if something lights up, it has changed state or it is answering a gesture.
-
-The spirit is retro-futuristic, with very light neon. The effect comes from small lamps and thin lines, never from large bright areas. The interface is always dark, whatever the theme of the system.
+Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp.
 
 **Key Characteristics:**
-- A living, night-blue sky, which takes all the room there is.
-- Two lights: cold for what is possible, warm for what is accomplished.
-- Keys in slight relief, whose lamp opens into two linked stars.
-- A single typeface, the one of the system, in small sizes.
-- Slow, smooth movements, which can be paused.
+- A drawn landscape, always at night, whatever the theme of the system.
+- Sentences instead of controls: the words that tell a goal are the way to change it.
+- Height is time: the lower a star hangs, the sooner its day.
+- One warm light, that of the stars and the lamps, over the greens of the season.
+- A single typeface, a soft serif, at the size of a book.
+- Slow movements, which can be held still.
 
 ## Colors
 
-A deep blue night, lit by a warm light and a cold one. The tokens are named after the CSS variables of `:root`, except `panel-*`, `list` and `key-*`, which name values written in the gradients.
+The variables are named after these tokens, `--tn-ivory` and so on, except `starlight`, `link-done`, `speech` and `refusal`, written in full in `style.css`. The values here are those of summer.
 
-### Primary
-The warm light: what is accomplished.
-- **Starlight** (`warm`, #fff3d6): the star of a checked box, the links and titles of done goals, the total of the notebook.
-- **Glow** (`glow`, #ffe9b8): the heart of a star's halo, the shards of its explosion.
-- **Golden halo** (`gold`, #ffd98a): the edge of the halos, the aura of a finished constellation.
-- **White-hot** (`white-hot`, #fffaea): the brightest point, at the heart of a star, a lit satellite or a pulse.
+### Warm: the light
+- **Ivory** (`ivory`): the words that can be pressed, the actions.
+- **Starlight** (`starlight`, `link-done`): lit stars, the light that climbs, the links it has followed.
+- **Low** (`low`): a date that is near or has passed.
 
-### Secondary
-The cold light: what can be done.
-- **Beam** (`beam`, #a9c4ff): the lamp of the keys, the edge of a key that is pointed at, the selected choice.
-- **Dots** (`todo`, #9db0ea): the dots of the links to do, the outline of unlit satellites.
-- **Cold steel** (`cold`, #8495c4): the ring of a star to do, orbits, underlines.
-- **Focus mark** (`focus`, #8fd0ff): the outline of the keyboard focus, and nothing else.
-
-### Tertiary
-The signals, kept for time and danger.
-- **Amber** (`amber`, #f5bd5c): a due date that is close, status messages.
-- **Coral** (`coral`, #ff8a73): overdue, refused, deleted.
+### Green: the night
+- **Text** (`text`, `speech`, `act`, `soft`, `quiet`): from the sentence that is told to the detail beside it.
+- **Outlines** (`rim`, `dots`, `line`): the ring of a star to light, the dots of a link to do, the line under a word.
+- **Grounds** (`well`, `panel`, `deep`, `night`): fields and hollow stars, the menu, the back of the page, the hill under the words.
 
 ### Ember
-- **Ember** (`ember`, #d14f3b): the heart of a failed star, its satellite and its “Failed” box, and nothing else. Darker than coral, because a failure asks for nothing; no darker, to keep 3:1.
-
-### Neutral
-- **Zenith, night, horizon** (`sky-top` #04060f, `sky-middle` #0b1231, `sky-horizon` #222c5e): the gradient of the sky, from top to bottom.
-- **Panel** (`panel-top` #141d3e, `panel-bottom` #0f1632): the background of the open card.
-- **Hollow** (`field` #0a1026, `list` #0c1330): fields and lists, darker than the panel.
-- **Key** (`key-top` #202b56, `key-bottom` #161f42, `edge` #35427a): the gradient and edge of the keys.
-- **Hairline** (`border`, #2e3a66): separators, the edge of dialogs.
-- **Field outline** (`outline`, #6f80b3): the edge of fields and drop-down lists.
-- **Text** (`text` #dfe5f7, `text-bright` #fbf8ef, `text-muted` #a3afd2): regular, emphasised, secondary.
+- **Ember** (`ember`): the heart of a failed star and the mark of “mark it as failed”, and nothing else.
+- **Refusal** (`refusal`): the message that says what is wrong.
 
 ### Named Rules
-**The Two Lights Rule.** Warm says "done", cold says "possible". A button is never golden, a goal to do is never warm.
+**The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
-**The Own Light Rule.** Only its own check fully lights a star. The halo of a parent grows with its sub-goals, but stops at half (0.5) until the parent is checked.
+**The One Light Rule.** Warm light says “achieved”, or “you can act here”. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
 
-**The Readable at Night Rule.** Text keeps at least 4.5:1 against its background; an outline or a dot that carries meaning, at least 3:1. `todo` stays opaque to meet this over the lightest part of the sky.
+**The Readable at Night Rule.** Text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
 
 ## Typography
 
-**Body Font:** system-ui (with sans-serif)
+**Font:** Averia Serif Libre, in 300, 400 and 700, served by the app. Titles are measured to be placed, so the sky waits for the typeface, 1.5 s at most.
 
-**Character:** A single typeface, neutral and familiar, so that the sky keeps the character. Hierarchy comes from weight and colour more than from size.
+- **Speech** (300, 21 to 30px): what the voice says. One or two sentences.
+- **Act** (20px): the way forward, with its arrow.
+- **Body** (300, 17px): what comes after the speech, the words at the top, the other actions.
+- **Star title** (15px, bold for a main star) and its **note** (13px): under, over or beside the star.
 
-### Hierarchy
-- **Tally** (600, 22px): the number of goals done, at the top of the notebook. The only large figure.
-- **Brand** (600, 15px, 0.08em; 0.04em on a narrow screen): the name "Constellation" in the bar. On a phone held upright, only screen readers get it.
-- **Title** (600, 15px): the title of a card.
-- **Body** (400, 14px): regular text, fields, keys, choices. This is the base, `1rem`.
-- **Label** (400, 13px): secondary text (`--small`), in `text-muted`: labels, section headings, notes. The rows of a list have the same size, in `text`.
-- **Star title** (13px, line-height 14px): the name under the star, three lines at most; 650 for a main goal. It keeps its size on screen when zooming out.
-- **Note** (400, 12px): a detail under a row or a choice.
-- **Badge** (650, 11px, line-height 15px): the due date beside a star.
+Below 640px, the speech is 20px, the body 16px and the title of a star 13px.
 
-### Named Rules
-**The Sixteen for Fingers Rule.** On touch screens, the text of fields and drop-down lists goes up to 16px, or Safari zooms the page.
+Weight and colour make the hierarchy more than size. The text of a field is at least 16px, or Safari zooms the page.
 
 ## Layout
 
-A top bar of at least 56px, then the sky, which takes all the rest. One card at a time opens in a 320px panel on the right. The controls of the sky (pause, zoom) sit in its bottom corners, 12px from the edges.
+The sky takes the top of the page, the lake and the valley its middle, and the hill rises under the words. The name and three words (“Every star”, “New star”, “Menu”) stand on the top edge. The voice speaks at the bottom left, over the dark of the hill, 880px wide at most.
 
-The rhythm is tight: 8px between related elements, 12px between the fields of a form, 14px before a block, 18px before a section. A card has a margin of 14px at the top, 18px on the sides and 24px at the bottom.
-
-- **1180px and below:** the messages go under the buttons of the bar.
-- **760px and below:** the buttons of the bar keep only their icon, except "New goal", and "Galaxies" joins the menu.
-- **760px and below held upright, or 559px and below:** the panel goes under the sky and takes at most 55% of the height. A phone on its side keeps it on the right: it lacks height, not width.
-- **520px and below:** the bar loses the name of the app, and fits on one row.
-- **Low window** (340px high and below, or 480px on a narrow screen): the page scrolls. On a narrow screen, the sky keeps at least 140px. The messages stay at the bottom of the screen.
+- **Arrival, rest and end** show the whole sky. The **visit** turns towards one constellation at a time.
+- **Every star** is a page of its own. From 1000px, it stays beside the sky and takes up to 42% of the width.
+- **Below 640px**, a phone: one constellation per screen, whose stars are also written under it.
 
 ### Named Rules
-**The Forty-Four Rule.** On touch screens, everything that can be touched offers at least 44px, even if the sensitive area has to extend around a smaller drawing. In the sky, a tap goes to the nearest star within 24px.
+**The Forty-Four Rule.** What can be touched offers 44px. Where stars are close, each keeps the place around it, so that a press on one never opens another.
 
-**The Whole Sky First Rule.** On touch screens, the sky opens on all its stars and stays framed when the room changes, until the hand moves it. A finger pulls a star by its light alone: anywhere else, it moves the sky.
+**The Name Rule.** A name never covers a star or another name if there is room elsewhere, and stays off the shore. From afar, only the main stars, and those whose day is near, keep theirs.
 
-**The Quiet Keyboard Rule.** On touch screens, opening something to read it puts the focus on its heading, not in a field: the keyboard would hide it. Only what starts by typing, such as a new goal, opens it.
+**The Whole Valley Rule.** The landscape slides or fades as one piece. It is never stretched.
 
 ## Elevation & Depth
 
-Depth comes from tones first: the sky at the back, the panel a little lighter, the fields and lists sunk into it. Shadows are short and kept for what can be handled.
-
-### Shadow Vocabulary
-- **Key** (`inset 0 1px #ffffff14, 0 2px 4px #02041080`): a light edge at the top, a short shadow below.
-- **Pressed key** (`inset 0 2px 5px #020410b3`, moved down by 1px): while pressed.
-- **Sunken field** (`inset 0 2px 5px #02041099`): every input of a card.
-- **Lit lamp** (`drop-shadow(0 0 3px var(--beam))`): on the lamp alone, never on the whole key.
-
-In the sky, depth is that of a photograph. The open goal and what is linked to it stay sharp; the rest falls back into a blur (2px then 4.5px) and darkens.
-
-### Named Rules
-**The Useful Relief Rule.** Only what can be pressed or filled in has relief. Panels, lists and dialogs have no drop shadow.
-
-## Shapes
-
-Everything starts from the circle and the thin line: stars, satellites, boxes and lamps are round, linked by lines. A done star takes four tapered branches; the same shape is used as a check mark.
-
-Corners are slightly rounded: 6px for what is clicked or filled in (`--corner`), 8px for what groups (lists, controls of the sky), 10px for dialogs. Borders are 1px, except the rings of the boxes (1.5px).
-
-Icons are drawn on a 16px grid, with a single 1.5px line with round ends, unfilled. A parent that is checked with its sub-goals is a diamond instead of a circle.
+Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There are no shadows under controls and no raised surfaces. Names have a soft dark halo, to be read over the sky. The menu is the only panel, with a 1px line around it.
 
 ## Components
 
-### Buttons
-Backlit keys: unlit at rest, they light up when pointed at.
-- **Shape:** 6px corners, `edge` border, gradient from `key-top` to `key-bottom`, padding of 7px 13px 11px. The thicker bottom holds the lamp.
-- **Lamp:** a 5px `beam` dot. On hover and focus, it opens into two linked stars over almost the whole width, and stays so while its menu is open.
-- **Hover / Focus:** the edge lightens towards `beam` and the text becomes `text-bright`, in 180ms (`--quick`). The keyboard adds a 2px `focus` outline, 2px away. Hover styles go under `(hover: hover)`: after a tap, a phone would leave them on.
-- **Active:** the key goes down by 1px.
-- **Disabled:** 0.45 opacity, lamp closed.
-- **Primary:** a lighter gradient, a glow from below, text at 600, the lamp always open. Only one per area: the bar, the open card, the empty sky.
-- **Danger:** text and lamp in `coral`, on the same background as the others.
-- **Icon alone:** an accessible name and a tooltip are required. In a list, the key has no background or lamp until it is hovered.
+### Words
+Three shapes in a sentence, and no button around them:
+- **A star**, in its quotes, on a thin line: opens it.
+- **A value**, on dots: a date, a title, a link. Pressed, it becomes a field where it stands.
+- **A deed**, after its mark, in 400: “Light it”, “Undo”.
 
-### Chips
-Due dates, beside the star.
-- **Soon:** a pill with an `amber` outline, on `sky-top`.
-- **Overdue:** a solid `coral` tag, pointed on the left, with dark text. The shape changes with the colour, which is therefore never alone in saying it.
-
-### Cards / Containers
-- **Card:** it fills the panel, without a frame or shadow of its own. Title and "Close" button at the top, where they stay on touch screens while the card scrolls.
-- **List:** `list` background, 1px border, 8px corners, rows of at least 42px (46px on touch screens). A hairline separates the rows; a warm glow comes from the left when a row is done.
-- **Sub-goals:** a vertical line links their boxes, like the links of the sky, and takes the light of the checked ones.
-- **Separator:** a hairline ending in two dots, like two linked stars.
-
-### Inputs / Fields
-- **Style:** sunk into the panel, `field` background, 1px `outline` border, 6px corners. The label is always visible above.
-- **Focus:** a 2px `focus` outline.
-- **Error:** a `coral` border and a `coral` message under the field, tied to it for screen readers (`Refusal`). The focus goes to the field to correct.
-- **Boxes:** a 20px ring. Once checked, it gives way to a warm star that turns as it appears. A single choice keeps the ring and gets a `beam` dot, and the “Failed” box an `ember` one.
-- **Adding to a list:** a field and its "+" key (`AddField`).
-
-### Navigation
-The bar holds the name, the choice of the galaxy, the messages and the actions of the sky. Those that are not needed every time (tidy, import, export, read only, language, the other interface) fold into a menu at its end, where their names are written. The lamp of the notebook stays open as long as it is shown.
-
-### Dialogs
-For deletions and replacements only. 490px wide, to hold three keys on one line. "Cancel" comes first and gets the focus; the dangerous action is last.
+The way on is a **path**: a word and an arrow, which moves a little when it is pointed at. The keyboard focus is a 2px white outline, 3px away; inside a sentence, a 3px white underline on a light ground.
 
 ### Stars
-A cold, hollow ring as long as the goal is to do, a four-branched star with a warm halo once it is done. A failed star is a small, full `ember` dot, without a halo. A star grows with the number of its sub-goals, up to three times.
+- **To light:** a hollow ring. A main star has a second, thinner one around it.
+- **Lit:** four branches and a halo.
+- **Failed:** an ember, without a halo.
+- **Shared** with another constellation: shown there again, in a dashed ring.
+- **Open:** a dashed orbit, with one satellite for each star that helps it.
 
-### Satellites
-One per sub-goal, each on its own tilted orbit. Unlit, it is a small ring; lit, a bright dot followed by a trail, without a halo; failed, a plain `ember` dot.
+A star grows with the number of its sub-goals, up to about twice its size.
 
 ### Links
-They go from the centre of one star to the centre of the other, and the light always climbs from the sub-goal to its parent.
-- **To do:** dots that drift slowly, sometimes overtaken by a messenger.
-- **Done:** a `warm` line with a slow swell running along it.
-- **Failed:** a thin, still `cold` line. Nothing climbs any more.
+Dots when there is something left to do, a line once done, a thinner and paler one when failed. The light always climbs from the sub-goal to its parent.
 
-### Motion
-One idea: the light climbs. A checked star flares up and sends a pulse along its links; its parent answers when the pulse arrives.
-- **Answer to a gesture:** 180ms (`--quick`).
-- **Arrival:** `cubic-bezier(0.16, 1, 0.3, 1)` (`--arrive`), without a bounce.
-- **Death of a star:** 2.2s, once, when a goal fails. It swells into a red giant, sheds its envelope and leaves its heart to cool. No shards and no pulse: only a deleted star explodes.
-- **Trip of a pulse:** 620ms (`--travel`), `cubic-bezier(0.4, 0, 0.6, 1)` (`--run`).
+### Valley
+Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. In the dark, only its shape shows. Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
+
+### Refusals and troubles
+A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
+
+## Motion
+
+One idea: the light climbs. A star flares, its light runs along the link, its parent answers when it arrives, then the ground lights up.
+
+- **A turn of the sky:** 1.7s, `cubic-bezier(0.45, 0.02, 0.15, 1)`, the valley along with it. Let go by a hand, the sky keeps its speed, then slows down.
+- **Light along a link:** 0.9s. **A star that lights up:** 1.9s, 3.4s for a main one.
+- **What arrives or answers:** `--tn-ease`, without a bounce.
 
 ### Named Rules
-**The Rest Rule.** What moves without being asked to only animates `transform` and `opacity`, in loops of at least 17s for the turn of a satellite and one minute for the dots. It only moves in view: hidden, an animation costs as much. The pause button stops it, `prefers-reduced-motion` removes it.
+**The Rest Rule.** What moves without being asked to animates `transform` and `opacity`, and only in view: out of it, things are not even painted. “Hold the valley still” stops it, `prefers-reduced-motion` removes it.
+
+**The Safari Rule.** Masks and gradients that change are slow to paint in Safari and Firefox. What fades keeps its own layer, and is painted once.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the sky in the foreground: the controls stay dark and on its edges.
-- **Do** use `warm`, `glow`, `gold` and `white-hot` only for what is accomplished.
-- **Do** use the variables of `:root` for any colour that already has a name.
-- **Do** back up every colour that carries meaning with a shape, a text or an icon.
-- **Do** give 44px to every touch target and a 2px `focus` outline to every keyboard target.
-- **Do** reuse `AddField`, `Refusal`, `Icon`, `Card` and `ConfirmDialog` before writing a new element.
+- **Do** write a sentence before drawing a control. It gives a fact or offers an action.
+- **Do** back up every colour that carries meaning with a shape or a word.
+- **Do** check a change of the landscape in the four seasons, on a phone, and in Safari and Firefox.
+- **Do** reuse the words of `sentence.tsx` and the drawings of `motifs.tsx` before making new ones.
 
 ### Don't:
-- **Don't** turn the app into a game of rewards: no badges to earn, no points, no confetti, no streaks to keep.
-- **Don't** add space scenery: no photo of a galaxy, no planet, no rocket. Everything that looks like a star is a goal; the dust in the background stays too small to be mistaken for one.
-- **Don't** put a halo around a key, a card or a satellite.
-- **Don't** enlarge a text to draw attention to it: use weight or `text-bright`.
-- **Don't** place more than one primary key per area.
-- **Don't** use `coral` or `amber` to decorate.
+- **Don't** turn the app into a game of rewards: no badges, no points, no confetti, no streaks to keep.
+- **Don't** congratulate, and don't give feelings to the stars: the landscape holds the poetry.
+- **Don't** draw anything that could be taken for a star: the dust, the snow and the lamps stay apart.
+- **Don't** use `ember` to decorate.
+- **Don't** add a card, a panel or a drop shadow.

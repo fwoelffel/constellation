@@ -17,7 +17,7 @@ describe("local storage flag store", () => {
     expect(store.load()).toBe(false);
     store.save(true);
     expect(createLocalStorageFlagStore("paused", () => storage).load()).toBe(true);
-    expect(createLocalStorageFlagStore("tonight", () => storage).load()).toBe(false);
+    expect(createLocalStorageFlagStore("list", () => storage).load()).toBe(false);
     store.save(false);
     expect(createLocalStorageFlagStore("paused", () => storage).load()).toBe(false);
   });

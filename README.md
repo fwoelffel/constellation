@@ -13,7 +13,7 @@ Nothing to install, no account. Or [start your own sky](https://constellation.fw
 <a href="https://constellation.fwoelffel.me/?sky=demo-sky.json">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/sky.webp">
-    <img src="docs/lighting.webp" alt="Two goals are checked in the notebook. Each star lights up and sends its light to the goal above, until a whole constellation shines.">
+    <img src="docs/lighting.webp" alt="Night over a valley and its lake. A star is lit: its light climbs to the goal above, which lights up in turn, and a farm and an orchard come out of the dark on the ground.">
   </picture>
 </a>
 
@@ -22,26 +22,33 @@ Nothing to install, no account. Or [start your own sky](https://constellation.fw
 ## Why
 Goals set in January are easily forgotten by February. A list shows what is left to do, but not how it fits together, nor how far you have come.
 
-Constellation is made for the few times a year when you look up: set your goals, link them, then come back when you feel like it. One glance tells you where you are. It never nags: no reminders, no notifications.
+Constellation is made for the few times a year when you look up: set your goals, link them, then come back when you feel like it. It never nags: no reminders, no notifications.
+
+## An evening under your sky
+You arrive on a hill, above a valley and its lake. A few sentences tell you what has changed since your last visit, and which dates are drawing near. The lower a star hangs, the sooner its day.
+
+Then the visit goes from one constellation to the next, and asks about what matters now. Is it done? Light the star. Its light climbs to the goals it serves, and something comes out of the dark in the valley: an old oak, a jetty on the lake, a windmill with a lamp at its door. By the time every star is lit, you can see the whole valley.
+
+![The sky turned to one constellation. Below it, sentences tell the date of the open star, what it helps and which stars help it; the words that can be pressed are underlined.](docs/goal.webp)
 
 ## What it does
-- **Goals that connect.** Break a goal into sub-goals, as deep as you like. One sub-goal can serve several goals: cooking at home helps you run a marathon *and* pay for the trip.
-- **Progress without data entry.** Check a star and it lights up. When the last sub-goal is done, the goal above it lights up too, and so on up the sky. Finish a whole constellation, and all of it shines at once.
-- **Failure has its place.** Mark a goal as failed: its star dies quietly and leaves an ember, with its links intact. You can always try again.
-- **What matters now.** The notebook lists what is overdue, what is due within 30 days and what you can do next.
-- **Galaxies.** Group goals by theme, such as health or travel, and look at one at a time.
-- **A sky that tidies itself.** Stars find their own place, and one button lays everything out again.
+- **Sentences, not forms.** The words that tell your goals are also the way to change them: press a date, a title or a link, right where you read it.
+- **Goals that connect.** Break a goal into smaller ones, as deep as you like. One star can help several: cooking at home helps you run a marathon *and* pay for the trip.
+- **Progress without data entry.** When the last star that helps a goal is lit, the goal lights up too, and so on up the sky.
+- **Failure has its place.** A star that failed leaves an ember, and keeps its links. You can always try again.
+- **Every star, in writing.** The whole sky on one page, beside the landscape on a large screen. It is also the quickest place to write many at once.
+- **Galaxies.** Gather goals by theme, such as health or travel: put a star in one from its own page.
+- **A look ahead.** Let the days pass, and see which stars touch the horizon, and when.
+- **A living valley.** It follows the seasons: skaters on the frozen lake, picnics in spring, fireflies and swallows on some evenings.
 - **Yours.** No account and no tracking. Your sky stays in your browser, or in one file on your own server. Export it whenever you want.
 - **In English and in French.** It follows your browser, and the menu changes it.
-- **Calm.** One button pauses the sky, “Reduce motion” is respected, and everything works with the keyboard.
-
-![The card of a goal: its due date, its progress, the goal it serves and its sub-goals, while the rest of the sky fades](docs/goal.webp)
+- **Calm.** You can hold the valley still, “Reduce motion” is respected, and everything works with the keyboard.
 
 ## What people can use it for
 - **The goals of a year.** Set them in January, light them up as you go, and see in December what the year looked like.
 - **A big project.** Moving abroad, writing a book, changing careers: start from the dream, and split it until the next step is obvious.
 - **Learning something.** Map a skill as smaller ones, and see which of them unlock the next.
-- **Showing where you stand.** Export a sky, put the file next to the app, and open it in read-only mode: `?sky=<address of the file>&readonly=true`. On another site, the file must allow it to be read (CORS). The file also holds the history of your goals, such as old titles and past failures: remove `journal` from it if you would rather not share that.
+- **Showing where you stand.** Export your sky, publish the file on a site that lets others read it (CORS), and share `https://constellation.fwoelffel.me/?sky=<address of the file>`. Whoever opens it can try things out, but nothing they change is kept. The file also holds the history of your goals, such as old titles and past failures: open it in a text editor and delete its `journal` entry if you would rather not share that.
 
 ## On a phone
 Open the address in the browser of the phone. Added to the home screen, it opens like an app, without the bars of the browser. The icon always opens your own sky, even if you add it from the address of a shared one.

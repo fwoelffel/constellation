@@ -1,4 +1,4 @@
-// The next interface: the size of the page, its typeface, and the evening.
+// The size of the page, its typeface, and the evening.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { FlagStore, SeasonStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
@@ -22,8 +22,6 @@ type Props = {
   listStore: FlagStore; // every star, beside the sky
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
-  isSwitched: boolean; // the current interface was just left for this one
-  onSwitch(): void;
   onLanguage(): void; // the other one
 };
 

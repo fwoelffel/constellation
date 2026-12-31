@@ -1,4 +1,4 @@
-// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the sky in a file, and the way to the current interface.
+// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the language, and the sky in a file.
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
@@ -13,7 +13,6 @@ type MenuProps = {
   leave(): boolean;
   onPick: ((stored: StoredSky | null) => void) | false; // null: not a sky
   onExport: (() => void) | false;
-  onSwitch(): void;
   onLanguage(): void;
   /** The season chosen; null: the one of the date. */
   chosen: Season | null;
@@ -34,7 +33,7 @@ const Choice = ({ of, chosen, onChoose }: ChoiceProps) => (
     ))}
   </fieldset>
 );
-export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -76,9 +75,6 @@ export function Menu({ file, leave, onPick, onExport, onSwitch, onLanguage, chos
         )}
         <button type="button" className="tn-do" lang={t("language.other")} onClick={() => leave() && onLanguage()}>
           {t("language.otherName")}
-        </button>
-        <button type="button" className="tn-do" onClick={() => leave() && onSwitch()}>
-          {t("sky.classicView")}
         </button>
         <div className="tn-choices">
           <Choice of="season" chosen={chosen} onChoose={onSeason} />
