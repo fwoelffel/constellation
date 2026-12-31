@@ -1,4 +1,4 @@
-// The small round pictures of the menu: a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
+// The small round pictures of the menu: stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
 import { LIGHTS, mix, SEASONS, type Light, type Reveal, type Season } from "./season";
@@ -244,6 +244,21 @@ function Vale({ reveal }: { reveal: Reveal | null }) {
   );
 }
 
+/** Stars over the hills at night, with something written under each, or nothing. */
+function Words({ isHidden }: { isHidden: boolean }) {
+  const { sky, hills } = LAKES.night;
+  return (
+    <>
+      <P c={sky[0]} d="M0 0H40V40H0z" />
+      <P c={sky[1]} d="M0 22L40 14V40H0z" />
+      <P c={hills[0]} d="M0 34L10 30 20 33 31 28 40 32V40H0z" />
+      <P c={hills[1]} d="M10 30L20 33 17 40H6zM31 28L40 32V40H34z" />
+      <P c="#ffe9b0" d="M13 5l1.6 4.4 4.4 1.6-4.4 1.6L13 17l-1.6-4.4L7 11l4.4-1.6zM28 12l1.3 3.7 3.7 1.3-3.7 1.3L28 22l-1.3-3.7L23 17l3.7-1.3z" />
+      {!isHidden && <path stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" d="M7 20.5H19M9.5 24H16.5M22.5 25.5H33.5" />}
+    </>
+  );
+}
+
 const framed = (inner: ReactNode) => (
   <svg viewBox="0 0 40 40" aria-hidden="true">
     {inner}
@@ -268,6 +283,7 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 };
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
+  goals: { automatic: framed(<Words isHidden={false} />), hidden: framed(<Words isHidden />) },
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
   valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },
   season: setOf(SEASONS, (season) => <Tree season={season} />),

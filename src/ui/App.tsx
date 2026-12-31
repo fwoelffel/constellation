@@ -8,7 +8,7 @@ import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
 import { isStill } from "./Scene";
-import { LIGHTS, nameOf, REVEALS, SEASONS, timeIn, type Light } from "./season";
+import { LIGHTS, nameOf, REVEALS, SEASONS, SECRETS, timeIn, type Light } from "./season";
 import { Visit } from "./Visit";
 import "./style.css";
 
@@ -21,6 +21,7 @@ type Props = {
   accentStore: ChoiceStore;
   ambienceStore: ChoiceStore;
   valleyStore: ChoiceStore;
+  goalsStore: ChoiceStore;
   listStore: FlagStore; // every star, beside the sky
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
@@ -43,12 +44,13 @@ const onTheme = (onChange: () => void) => {
 /** Night with the dark theme of the system, day with the light one. It may change while the page is open. */
 const useTheme = () => useSyncExternalStore(onTheme, (): Light => (darkTheme.matches ? "night" : "day"));
 
-export function App({ session, visits, visitStore, seasonStore, accentStore, ambienceStore, valleyStore, listStore, ...given }: Props) {
+export function App({ session, visits, visitStore, seasonStore, accentStore, ambienceStore, valleyStore, goalsStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
   const [chosen, choose] = useChoice(SEASONS, seasonStore);
   const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
   const [ambience, chooseAmbience] = useChoice(LIGHTS, ambienceStore);
   const [reveal, chooseReveal] = useChoice(REVEALS, valleyStore);
+  const [secret, chooseSecret] = useChoice(SECRETS, goalsStore);
   const ofSystem = useTheme();
   const light = ambience ?? ofSystem;
   const [evening, begin] = useEvening(session, visits);
@@ -85,7 +87,7 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, amb
 
   const [isListed, setListed] = useState(() => listStore.load());
   const room = size ? sheetOf(size) : 0;
-  const sheet = isListed && evening.isKnown ? room : 0;
+  const sheet = isListed && evening.isKnown && !secret ? room : 0;
   /** Every star slides in beside the sky, or out. The browser moves pictures of them: the valley, slow to draw, is only drawn once, where it will be. */
   const slide = (isOpen: boolean, then?: () => void) => {
     if (!size) return;
@@ -139,6 +141,8 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, amb
           onAmbience={chooseAmbience}
           reveal={reveal}
           onReveal={chooseReveal}
+          secret={secret}
+          onSecret={chooseSecret}
           light={light}
           plans={plans}
           sheet={sheet}
