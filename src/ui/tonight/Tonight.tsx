@@ -1,11 +1,13 @@
 // The next interface: the size of the page, its typeface, and the evening.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { FlagStore, SeasonStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
+import { isStill } from "./Scene";
 import { nameOf, SEASONS, timeIn, type Season } from "./season";
 import { Visit } from "./Visit";
 import "./style.css";
@@ -73,6 +75,20 @@ export function Tonight({ session, visits, visitStore, seasonStore, accentStore,
   const [isListed, setListed] = useState(() => listStore.load());
   const room = size ? sheetOf(size) : 0;
   const sheet = isListed && evening.isKnown ? room : 0;
+  /** Every star slides in beside the sky, or out. The browser moves pictures of them: the valley, slow to draw, is only drawn once, where it will be. */
+  const slide = (isOpen: boolean, then?: () => void) => {
+    if (!size) return;
+    listStore.save(isOpen);
+    const draw = () => {
+      flushSync(() => setListed(isOpen));
+      then?.();
+    };
+    if (isOpen === isListed || !("startViewTransition" in document) || isStill()) return draw();
+    const { style } = document.documentElement;
+    style.setProperty("--tn-slide", `${isOpen ? -room : room}px`);
+    style.setProperty("--tn-fade", isOpen ? "0.5s" : "0s");
+    document.startViewTransition(draw).ready.catch(() => {}); // another one took its place, or the page is hidden: it is drawn all the same
+  };
   // `hasFont` counts: the widths of the titles depend on it.
   const plans = useMemo(
     () => {
@@ -96,13 +112,7 @@ export function Tonight({ session, visits, visitStore, seasonStore, accentStore,
           onAccent={chooseAccent}
           plans={plans}
           sheet={sheet}
-          onList={
-            room > 0 &&
-            ((isOpen) => {
-              setListed(isOpen);
-              listStore.save(isOpen);
-            })
-          }
+          onList={room > 0 && slide}
           onNewDay={(today) => begin(today, visitStore.open(today))}
           lost={lost}
           setLost={setLost}
