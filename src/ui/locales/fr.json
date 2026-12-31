@@ -10,6 +10,7 @@
   "common": {
     "add": "Ajouter",
     "and": "et",
+    "chosen": " : {{one}}",
     "export": "Exporter",
     "import": "Importer",
     "undo": "Annuler"

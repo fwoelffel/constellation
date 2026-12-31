@@ -15,6 +15,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/ui/` — React components; does not know the adapters. The sky is told in sentences, whose words are the controls. A phone shows one constellation per screen; “Every star” writes them all on one page, which stays beside the sky from 1000px wide.
   - `App.tsx` measures the page, `Visit.tsx` leads the evening, `Scene.tsx` draws the sky and `Land.tsx` the valley. `layout.ts` says where everything stands, `turn.ts` how the sky turns.
   - `words.ts` writes the sentences, `sentence.tsx` makes their words work. `language.ts` holds the language of the interface, `locales/` its texts.
+  - `Vignette.tsx` draws the small landscapes of the menu, for the seasons and the colours.
   - The valley is drawn at one scale, ten units a metre (`motifs.tsx`). What moves there (`Life.tsx`) comes with the light of a star, and the weather for every sky. `company.ts` draws one scene with people an evening under each constellation, drawn in `People.tsx`: skaters, a sledge or a snowman while the lake is frozen, from 11 December to 18 February, a picnic or a kite in spring, bathers, a rowing boat, a jump from the jetty or a campfire in summer, walkers in autumn. `Nature.tsx` draws the animals and the weather, on some evenings: swallows, geese, fireflies, mist, the flight of the heron and a cat on the bench.
 - `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
 - `src/main.tsx` — assembly.
