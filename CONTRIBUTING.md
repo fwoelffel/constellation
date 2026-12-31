@@ -8,7 +8,6 @@ For people and coding agents alike. `CLAUDE.md` imports this file; it also holds
 
 ## Branches
 - Trunk-based: short branches from `main`, named `<type>/<topic>` with the types below, such as `feat/due-dates`.
-- A branch pushed to the repository can be tried at `https://constellation.fwoelffel.me/branches/<name>/`, `?sky=demo-sky.json` for the demo, until it is deleted. Dependabot’s are left out.
 - The history is linear: rebase on `main`, then fast-forward. Outside contributions go through a pull request.
 
 ## Commits
