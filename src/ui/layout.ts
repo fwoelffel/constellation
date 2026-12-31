@@ -421,24 +421,24 @@ export function placeNames(plan: Plan, items: readonly Named[], links: readonly 
           [left, near + row * 30, "center", 3.5 + row, [near, row * 30]],
         ]),
       ];
+      // Only what stands across one of these places can be in the way.
+      const [least, most] = [x + Math.min(...options.map(([dx]) => dx)), x + Math.max(...options.map(([dx]) => dx)) + w];
+      const isNear = (from: number, to: number) => to >= least && from <= most;
+      const nearLinks = links.filter(([a, b]) => isNear(Math.min(a.x, b.x), Math.max(a.x, b.x)));
+      const inTheWay = items.flatMap((other): Box[] => {
+        if (other.key === key) return [];
+        const star = { x: other.x - 10, y: other.y - 10, w: 20, h: 20 }; // a name would take the press meant for it
+        const name = other.isNamed || !isNamed ? boxes.get(other.key) : undefined;
+        return [star, ...(name ? [{ ...name, x: name.x - 6, w: name.w + 12 }] : [])].filter((box) => isNear(box.x, box.x + box.w));
+      });
       let best = Infinity;
       for (const [dx, dy, align, taste, lead] of options) {
         if (taste >= best) continue; // the rest only adds to it
         const box = { x: x + dx, y: y + dy, w, h };
         let cost = taste;
-        for (const [a, b] of links) if (crosses(a, b, box)) cost += whole ? 1.5 : 3;
-        for (const other of items)
-          if (other.key !== key && overlap(box, { x: other.x - 10, y: other.y - 10, w: 20, h: 20 })) cost += 40; // a name would take the press meant for a star
-        for (const other of items) {
-          const taken = boxes.get(other.key);
-          if (
-            taken &&
-            other.key !== key &&
-            (other.isNamed || !isNamed) &&
-            overlap(box, { ...taken, x: taken.x - 6, w: taken.w + 12 })
-          )
-            cost += 40;
-        }
+        for (const [a, b] of nearLinks) if (crosses(a, b, box)) cost += whole ? 1.5 : 3;
+        if (cost >= best) continue;
+        for (const other of inTheWay) if (overlap(box, other)) cost += 40;
         if (
           box.x < from - 4 ||
           box.x + w > to + 4 ||

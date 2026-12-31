@@ -50,9 +50,12 @@ function paintSnow(count: number, size: number) {
 
 /** Snow, a little more than one evening of winter in two. It thins out towards the stars, which it must not be taken for. */
 export function Snow({ today, time }: { today: IsoDate; time: Time }) {
-  const [tiles] = useState(() => [paintSnow(70, 1.1), paintSnow(38, 1.7), paintSnow(16, 2.5)]);
   const share = shareOf(time, "winter");
-  if (share === 0 || !comesOn(today, "snowfall", 0.6)) return null;
+  return share > 0 && comesOn(today, "snowfall", 0.6) && <Flakes share={share} />;
+}
+
+function Flakes({ share }: { share: number }) {
+  const [tiles] = useState(() => [paintSnow(70, 1.1), paintSnow(38, 1.7), paintSnow(16, 2.5)]);
   return (
     <div className="tn-snow" style={{ opacity: share }} aria-hidden="true">
       {tiles.map((tile, i) => (

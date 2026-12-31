@@ -26,8 +26,15 @@ function dueSentence(due: IsoDate, today: IsoDate): string {
   return days === 0 ? t("star.dueToday") : t("star.dueIn", { count: days });
 }
 
-export const longDate = (day: IsoDate) =>
-  firstOfMonth(new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: "UTC" }).format(new Date(day)));
+// Making one takes longer than the rest of a sentence, and a sky asks for hundreds of dates.
+const formats = new Map<string, Intl.DateTimeFormat>();
+export function dayText(day: IsoDate, options: Intl.DateTimeFormatOptions): string {
+  const key = locale() + JSON.stringify(options);
+  const format = formats.get(key) ?? new Intl.DateTimeFormat(locale(), { ...options, timeZone: "UTC" });
+  formats.set(key, format);
+  return firstOfMonth(format.format(new Date(day)));
+}
+export const longDate = (day: IsoDate) => dayText(day, { dateStyle: "long" });
 
 /** How far a due date is. */
 export function dueLine(due: IsoDate, today: IsoDate): string {

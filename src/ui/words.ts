@@ -18,8 +18,8 @@ import {
   type Sky,
 } from "@/domain/goal";
 import type { Galaxy } from "@/domain/galaxy";
-import { firstOfMonth, locale, quote, t } from "./language";
-import { droppedText, dueLine, errorText, quoted } from "./wording";
+import { quote, t } from "./language";
+import { dayText, droppedText, dueLine, errorText, quoted } from "./wording";
 import type { Visits } from "@/application/ports";
 
 export const dayAfter = (day: IsoDate, count: number): IsoDate =>
@@ -27,14 +27,7 @@ export const dayAfter = (day: IsoDate, count: number): IsoDate =>
 
 /** Without the year when it is this one. */
 export const sayDay = (day: IsoDate, today: IsoDate) =>
-  firstOfMonth(
-    new Intl.DateTimeFormat(locale(), {
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-      ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }),
-    }).format(new Date(day)),
-  ).replaceAll(" ", "\u00a0");
+  dayText(day, { day: "numeric", month: "long", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "numeric" }) }).replaceAll(" ", "\u00a0");
 
 /** In small letters. Of stars, which are feminine in French: days, months and years are counted in `span`. */
 export const low = (n: number) => t("numbers", { returnObjects: true })[n] ?? String(n);
