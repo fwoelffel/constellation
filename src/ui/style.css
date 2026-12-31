@@ -894,11 +894,34 @@ h2:focus-visible,
   max-height: calc(100dvh - 64px);
   overflow: auto;
   padding: 6px 20px;
+}
+.tn-menu,
+.tn-about {
   border: 1px solid var(--tn-line);
   border-radius: 3px;
   background: var(--tn-panel);
 }
-.tn-menu .tn-do {
+.tn-about {
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 16px 24px 8px;
+  color: var(--tn-text);
+  font-size: 17px;
+  white-space: normal;
+}
+.tn-about h2 {
+  margin: 0;
+  font-weight: 400;
+  font-size: 20px;
+}
+.tn-about p {
+  margin: 6px 0;
+}
+.tn-about a {
+  width: fit-content;
+  line-height: 44px;
+}
+.tn-menu .tn-do,
+.tn-about .tn-do {
   display: block;
 }
 .tn-menu fieldset {
@@ -910,9 +933,9 @@ h2:focus-visible,
   display: flex;
   gap: 24px;
   white-space: normal;
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 1px solid rgb(from var(--tn-line) r g b / 40%);
+  margin-block: 6px;
+  padding-block: 10px 6px;
+  border-block: 1px solid rgb(from var(--tn-line) r g b / 40%);
 }
 .tn-menu legend {
   float: left; /* or it would sit on the line above */

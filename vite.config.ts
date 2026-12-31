@@ -18,5 +18,9 @@ const skyApi: Plugin = {
 
 export default defineConfig({
   plugins: [react(), skyApi],
+  define: {
+    "import.meta.env.BUILD_NUMBER": JSON.stringify(process.env.GITHUB_RUN_NUMBER ?? ""), // of the CI; none elsewhere
+    "import.meta.env.BUILD_DAY": JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
 });

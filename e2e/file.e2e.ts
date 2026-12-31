@@ -208,3 +208,23 @@ test("the address of a file that cannot be opened is told, and offers nothing in
   await expect(page.getByRole("group", { name: "Season" })).toBeVisible();
   for (const name of ["Export", "Import"]) await expect(button(page, name)).toHaveCount(0);
 });
+
+test("the menu says which build this is and where its code lives, and Escape closes only that", async ({ page }) => {
+  await open(page, sky);
+  await button(page, "New star").click();
+  await press(page, button(page, "Menu")); // by keyboard: Safari gives no focus to a button that is clicked
+  await press(page, button(page, "About"));
+  const about = page.getByRole("dialog", { name: "Constellation" });
+  const source = about.getByRole("link", { name: "Source code on GitHub" });
+  await expect(about).toContainText(/(Build \d+, of|Built outside the CI, on) \d+ \w+ \d{4}\./);
+  await expect(source).toHaveAttribute("href", "https://github.com/fwoelffel/constellation");
+  await expect(source).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(about).toBeHidden();
+  await expect(button(page, "Menu")).toBeFocused();
+  await expect(ink(page, "New star")).toBeVisible(); // the page behind stays
+
+  await pickInMenu(page, "About");
+  await about.getByRole("button", { name: "Close" }).click();
+  await expect(about).toBeHidden();
+});

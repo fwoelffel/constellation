@@ -1,10 +1,11 @@
-// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the language, and the sky in a file.
+// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { SEASONS, type Season } from "./season";
+import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
 
 type MenuProps = {
@@ -33,6 +34,23 @@ const Choice = ({ of, chosen, onChoose }: ChoiceProps) => (
     ))}
   </fieldset>
 );
+/** Which build this is, and where it comes from. */
+const About = () => {
+  const { BUILD_NUMBER: number, BUILD_DAY: day } = import.meta.env;
+  const date = longDate(day);
+  return (
+    <dialog id="tn-about" className="tn-about" popover="auto" aria-labelledby="tn-about-title">
+      <h2 id="tn-about-title">Constellation</h2>
+      <p>{number ? t("about.build", { number, date }) : t("about.local", { date })}</p>
+      <a className="tn-do" href="https://github.com/fwoelffel/constellation" target="_blank" rel="noreferrer">
+        {t("about.source")}
+      </a>
+      <button type="button" className="tn-do" popoverTarget="tn-about" popoverTargetAction="hide">
+        {t("common.close")}
+      </button>
+    </dialog>
+  );
+};
 export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
@@ -80,7 +98,11 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
           <Choice of="season" chosen={chosen} onChoose={onSeason} />
           <Choice of="accent" chosen={accent} onChoose={onAccent} />
         </div>
+        <button type="button" className="tn-do" popoverTarget="tn-about">
+          {t("about.name")}
+        </button>
       </div>
+      <About />
     </>
   );
 }

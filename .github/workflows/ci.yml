@@ -55,6 +55,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           outputs: type=docker,dest=image.tar
+          build-args: GITHUB_RUN_NUMBER=${{ github.run_number }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
       - uses: actions/upload-artifact@v7
