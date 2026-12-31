@@ -160,7 +160,7 @@ A star grows with the number of its sub-goals, up to about twice its size.
 Dots when there is something left to do, a line once done, a thinner and paler one when failed. The light always climbs from the sub-goal to its parent.
 
 ### Valley
-Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Everything is made of flat facets without an outline, the left side lighter than the right (`facets.ts` cuts the ground and the crowns of the trees). Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
+Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Everything is made of flat facets without an outline, the left side lighter than the right (`facets.ts` cuts the ground and the crowns of the trees, small facets along larger folds). Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
 
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.

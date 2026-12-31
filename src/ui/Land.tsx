@@ -5,7 +5,7 @@ import { chance, seedOf } from "./chance";
 import { crest, hasRoom, isPhone, ridge, type Plan, type Size, type Spot } from "./layout";
 import { t } from "./language";
 import { companyOf, type Company } from "./company";
-import { crown, crownShades, shadesOf, skin, type Skin } from "./facets";
+import { crown, crownShades, SHADES, shadesOf, skin, type Skin } from "./facets";
 import { FALLING, hasWindow, Life } from "./Life";
 import { isByWater, LAMPS, Motif, POOLS, type Kind } from "./motifs";
 import { airIn, bareGround, bareThing, bright, groundTone, hillIn, mix, paintsIn, shaded, thingTone, type Look, type Tone } from "./palette";
@@ -510,10 +510,10 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   /** A surface in facets, down to `foot`. Each has a thin line of its own colour, for no gap to show between two. */
   const faceted = ({ paths, edge }: Skin, shades: readonly string[], tone: Tone, foot: number) => (
     <>
-      <path d={`M${edge}V${n(foot)}H0z`} fill={tone(shades[2]!)} />
+      <path d={`M${edge}V${n(foot)}H0z`} fill={tone(shades[Math.floor(SHADES / 3)]!)} />
       {paths.map((d, i) => {
         const color = tone(shades[i]!);
-        return <path key={i} d={d} fill={color} stroke={color} strokeWidth=".7" strokeLinejoin="round" />;
+        return <path key={i} d={d} fill={color} />;
       })}
     </>
   );
@@ -1018,9 +1018,9 @@ export const Hill = memo(function Hill({ size, index, period, look, today }: Hil
         })}
         fill={green(0.35)}
       />
-      <path d={`M${slope.edge}V${deep}H0z`} fill={shades[2]} />
+      <path d={`M${slope.edge}V${deep}H0z`} fill={shades[Math.floor(SHADES / 3)]} />
       {slope.paths.map((d, i) => (
-        <path key={i} d={d} fill={shades[i]} stroke={shades[i]} strokeWidth=".7" strokeLinejoin="round" />
+        <path key={i} d={d} fill={shades[i]} />
       ))}
       <path d={`M${slope.edge}`} fill="none" stroke={snow > 0 ? on(mix(high, "#ffffff", snow)) : high} strokeWidth={1.4 + 3 * snow} strokeLinejoin="round" />
       <g transform={`translate(${n(pad + lamp)} ${n(crest(size, lamp) + 3)}) scale(${small})`}>

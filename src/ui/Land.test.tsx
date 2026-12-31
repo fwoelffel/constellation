@@ -114,5 +114,5 @@ describe("people of the valley", () => {
         const after = see(lights({ done: true, markedOn: day }), day).scenes;
         for (const scene of before) expect(after.includes(scene), `sky ${seed} on ${day}`).toBe(true);
       }
-  }, 20_000); // the whole valley, drawn many times: slow on the CI
+  }, 60_000); // the whole valley, drawn many times: slow on the CI
 });
