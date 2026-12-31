@@ -1,7 +1,7 @@
 // The small round pictures of the menu: a house by a lake in the two ambiences, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
-import { LIGHTS, mix, type Light } from "./palette";
+import { groundTone, LIGHTS, mix, thingTone, type Light } from "./palette";
 import { SEASONS, type Season } from "./season";
 
 const P = ({ c, d }: { c: string; d: string }) => <path fill={c} d={d} />;
@@ -169,9 +169,15 @@ function Land({ season }: { season: Season }) {
   );
 }
 
-const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", readonly [string, string]> & { pane: string }> = {
-  day: { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" },
-  night: { sky: ["#0b2540", "#1c4a63"], hills: ["#1f5a5c", "#16444b"], lake: ["#2b6b78", "#17475a"], grass: ["#2f6b52", "#1d4d42"], wall: ["#8d9a8a", "#566a66"], roof: ["#3f5164", "#283547"], pane: "#ffd982" },
+type Pair = readonly [string, string];
+const NOON = { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" } as const;
+/** The same paint, in the light of the valley at night. */
+const dusk = ([a, b]: Pair, tone = groundTone("night")): Pair => [tone(a), tone(b)];
+const house = thingTone({ time: SEASONS.indexOf("summer"), light: "night" }, 1);
+const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", Pair> & { pane: string }> = {
+  day: NOON,
+  // Lighter than the top of the real sky, which is the colour of the menu.
+  night: { sky: ["#5b4d93", "#91689c"], hills: dusk(NOON.hills), lake: dusk(NOON.lake), grass: dusk(NOON.grass), wall: dusk(NOON.wall, house), roof: dusk(NOON.roof, house), pane: "#ffd982" },
 };
 /** The sun is on the left and the moon on the right, to be seen both in the automatic one. */
 function Lake({ light }: { light: Light }) {
