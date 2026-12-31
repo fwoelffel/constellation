@@ -11,6 +11,9 @@ export type Light = (typeof LIGHTS)[number];
 /** How much of the valley is there before its stars are lit, beyond what they show: its colours, or its life too. */
 export const REVEALS = ["colours", "life"] as const;
 export type Reveal = (typeof REVEALS)[number];
+/** Whether the goals can be read; without a choice, they are. */
+export const SECRETS = ["hidden"] as const;
+export type Secret = (typeof SECRETS)[number];
 /** What the valley looks like: when it is in the year, and in which light. */
 export type Look = Readonly<{ time: Time; light: Light }>;
 

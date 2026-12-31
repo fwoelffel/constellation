@@ -1037,6 +1037,10 @@ h2:focus-visible,
 .tn-about .tn-do {
   display: block;
 }
+.tn-menu .tn-do:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .tn-choices {
   width: 270px; /* the names change, not the menu */
   max-width: 100%;
