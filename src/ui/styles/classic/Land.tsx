@@ -1,24 +1,18 @@
 // The valley under the sky. All of it is always there: in the dark by night, where each lit star shows the part under it, and in pencil by day, where each gives its colours to what it brings.
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
-import { chance, seedOf } from "./chance";
-import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
-import { t } from "./language";
-import { companyOf, type Company } from "./company";
+import type { Goal, GoalId } from "@/domain/goal";
+import { chance, seedOf } from "@/ui/chance";
+import { crest, hasRoom, isPhone, ridge, voiceTop, type Size, type Spot } from "@/ui/layout";
+import { companyOf, type Company } from "@/ui/company";
 import { FALLING, hasWindow, Life } from "./Life";
-import { darkTone, isByWater, LAMPS, litTone, Motif, paperTone, pencilIn, POOLS, type Kind } from "./motifs";
-import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
+import { isByWater, kindOf, type Kind } from "@/ui/found";
+import type { HillProps, LandProps } from "@/ui/styles";
+import { darkTone, LAMPS, litTone, Motif, paperTone, pencilIn } from "./motifs";
+import { paint } from "./palette";
+import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "@/ui/People";
 import { Cat, Firefly, Geese, Mist, Swallows } from "./Nature";
-import { isStill, Turning } from "./Scene";
-import { comesOn, ownSeason, paint, shareOf, type Look, type Reveal, type Season } from "./season";
-
-const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
-/** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
-const kindOf = ({ id, parentIds }: Goal): Kind => {
-  const pool = POOLS[parentIds.length === 0 ? "main" : "sub"];
-  return pool[Math.floor(chance(seedOf(id) + LOT) * pool.length)]!;
-};
-export const foundOf = (goal: Goal): string => t(`found.${kindOf(goal)}`);
+import { isStill, Turning } from "@/ui/Scene";
+import { comesOn, ownSeason, shareOf, type Look, type Season } from "@/ui/season";
 
 /** For the paths: a tenth of a pixel is enough, and thousands of points stay light. */
 const n = (value: number) => value.toFixed(1);
@@ -83,18 +77,6 @@ type Box = Readonly<{ left: number; right: number; top: number; bottom: number }
 /** Where people can be, near what a star shows. */
 type Place<T> = Readonly<{ at: T; box: Box; host: string }>;
 
-type LandProps = {
-  plan: Plan;
-  sky: Sky;
-  delays: ReadonlyMap<GoalId, number>;
-  tonight: ReadonlyMap<GoalId, number> | null;
-  today: IsoDate;
-  look: Look;
-  /** What is there without waiting for the stars; null: what they show only. */
-  reveal: Reveal | null;
-  /** It comes after another season or light: what this evening has already shown again is not played once more. */
-  hasTurned: boolean;
-};
 export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, reveal, hasTurned }: LandProps) {
   const { time, light } = look;
   /** What has already come back on the ground: another level of the valley does not play it once more either. */
@@ -1027,7 +1009,6 @@ const Lantern = ({ glow, ink }: { glow: string | false; ink: string }) => (
   </>
 );
 
-type HillProps = { size: Size; index: number; period: number; look: Look; today: IsoDate };
 /** The hill you stand on, under the words, in front of every view. `period`: from the hill of one constellation to the next. */
 export const Hill = memo(function Hill({ size, index, period, look, today }: HillProps) {
   const { time, light } = look;

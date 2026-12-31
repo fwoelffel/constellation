@@ -1,33 +1,10 @@
 // Everything that grows and stands in the valley, drawn once in the dark and once in the light.
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
-import { chance } from "./chance";
+import { chance } from "@/ui/chance";
 import { Heron } from "./Nature";
-import { mix, paint, paintIn, type Look, type Season } from "./season";
-
-const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
-const SUB = [
-  "bridge",
-  "jetty",
-  "stones",
-  "firs",
-  "sheep",
-  "oak",
-  "orchard",
-  "hay",
-  "reeds",
-  "birches",
-  "gate",
-  "poplars",
-  "boat",
-  "willow",
-  "flowers",
-  "hives",
-] as const;
-export type Kind = (typeof MAIN)[number] | (typeof SUB)[number];
-/** What a star can show on the ground: a main star, a home with its lamp; the others, the rest. */
-export const POOLS = { main: MAIN, sub: SUB };
-
-export const isByWater = (kind: Kind) => ["jetty", "boat", "reeds", "stones", "willow"].includes(kind);
+import type { Kind } from "@/ui/found";
+import { mix, type Look, type Season } from "@/ui/season";
+import { paint, paintIn } from "./palette";
 
 /** The colours of the light, the only ones the drawings use. */
 const LIT = {

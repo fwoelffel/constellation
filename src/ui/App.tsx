@@ -4,15 +4,20 @@ import { flushSync } from "react-dom";
 import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
+import { useDressing } from "./dressing";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
 import { isStill } from "./Scene";
 import { LIGHTS, nameOf, REVEALS, SEASONS, SECRETS, timeIn, type Light } from "./season";
+import type { Loaded } from "./styles";
 import { Visit } from "./Visit";
 import "./style.css";
 
 type Props = {
+  /** The style it opens in, already downloaded. */
+  opening: Loaded;
+  styleStore: ChoiceStore;
   session: SkySession;
   visits: Visits;
   visitStore: VisitStore;
@@ -44,7 +49,7 @@ const onTheme = (onChange: () => void) => {
 /** Night with the dark theme of the system, day with the light one. It may change while the page is open. */
 const useTheme = () => useSyncExternalStore(onTheme, (): Light => (darkTheme.matches ? "night" : "day"));
 
-export function App({ session, visits, visitStore, seasonStore, accentStore, ambienceStore, valleyStore, goalsStore, listStore, ...given }: Props) {
+export function App({ opening, styleStore, session, visits, visitStore, seasonStore, accentStore, ambienceStore, valleyStore, goalsStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
   const [chosen, choose] = useChoice(SEASONS, seasonStore);
   const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
@@ -53,6 +58,9 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, amb
   const [secret, chooseSecret] = useChoice(SECRETS, goalsStore);
   const ofSystem = useTheme();
   const light = ambience ?? ofSystem;
+  const dressing = useDressing(opening, styleStore);
+  const { css, skyIn, themeIn, glow } = dressing.dressed.style;
+  const time = timeIn(chosen, today);
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.
@@ -125,9 +133,10 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, amb
     return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
   }, [sky, size, sheet, hasFont]);
   return (
-    <div className="tn-app" data-light={light} data-season={nameOf(timeIn(chosen, today))} ref={root}>
-      <meta name="theme-color" content={light === "day" ? "#a9d2ee" : "#031a1c"} />
-      <Air />
+    <div className="tn-app" data-light={light} data-season={nameOf(time)} style={{ background: skyIn({ time, light }) }} ref={root}>
+      <style>{css}</style>
+      <meta name="theme-color" content={themeIn({ time, light })} />
+      <Air color={glow} />
       {plans && (
         <Visit
           key={evening.n}
@@ -144,6 +153,7 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, amb
           secret={secret}
           onSecret={chooseSecret}
           light={light}
+          dressing={dressing}
           plans={plans}
           sheet={sheet}
           onList={room > 0 && slide}

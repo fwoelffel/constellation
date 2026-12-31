@@ -1,9 +1,10 @@
 // What moves in the valley: smoke, leaves and petals, somebody at a window. Each comes with the light of the star that shows its place.
 import type { CSSProperties } from "react";
-import { chance } from "./chance";
-import { LAMPS, type Kind, type Tone } from "./motifs";
+import { chance } from "@/ui/chance";
+import type { Kind } from "@/ui/found";
+import { LAMPS, type Tone } from "./motifs";
 import { FlyingHeron, type Flight } from "./Nature";
-import type { Season } from "./season";
+import type { Season } from "@/ui/season";
 
 const CHIMNEYS: Partial<Record<Kind, readonly [x: number, y: number]>> = { house: [33, -69], cottage: [24.5, -67] };
 /** Where leaves come off: how far on each side of the trunk, and between which heights. */
