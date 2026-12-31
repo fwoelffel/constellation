@@ -994,8 +994,22 @@ h2:focus-visible,
 .tn-voice .tn-acts {
   position: sticky;
   bottom: 0;
-  background: var(--tn-night);
   transition: --tn-night 1.4s ease-in-out;
+}
+/* Only while sentences go by under it: with nothing to scroll there is no timeline, and no box on the valley when the hill is away. */
+.tn-voice .tn-acts::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  animation: tn-over linear both;
+  animation-timeline: scroll();
+}
+@keyframes tn-over {
+  from,
+  to {
+    background: var(--tn-night);
+  }
 }
 [data-later] {
   opacity: 0;
@@ -2550,5 +2564,8 @@ select option {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .tn-voice .tn-acts::before {
+    background: var(--tn-night);
   }
 }

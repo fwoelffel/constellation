@@ -156,6 +156,21 @@ test("in a very low window, a name without room waits rather than cover another 
   expect(clashes).toEqual([]);
 });
 
+test("the way forward is a box only over sentences that scroll", async ({ page }) => {
+  await open(page, trip, EIGHT_WEEKS_AGO);
+  await begin(page).click();
+  const box = () => page.locator(".tn-voice .tn-acts").last().evaluate((row) => getComputedStyle(row, "::before").backgroundColor);
+  // On the valley, while the hill is away, it would be seen.
+  await expect.poll(box).toBe("rgba(0, 0, 0, 0)");
+  await expect(page.locator(".tn-voice .tn-acts").last()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.setViewportSize({ width: 420, height: 260 });
+  const over = () => page.locator(".tn-voice").evaluate((words) => words.scrollHeight - words.clientHeight);
+  await expect.poll(over).toBeGreaterThan(5);
+  await expect.poll(box).toMatch(/^rgb\(/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(box).toMatch(/^rgb\(/);
+});
+
 test("on a phone, the visit goes through each constellation, then the stars on their own", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, trip, EIGHT_WEEKS_AGO);
