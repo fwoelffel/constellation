@@ -69,12 +69,12 @@ function Pictures({ of, all, chosen, onChoose }: ChoiceProps<Season> & { of: "se
 }
 /** Which build this is, and where it comes from. */
 const About = () => {
-  const { BUILD_NUMBER: number, BUILD_DAY: day } = import.meta.env;
+  const { BUILD_NAME: name, BUILD_DAY: day } = import.meta.env;
   const date = longDate(day);
   return (
     <dialog id="tn-about" className="tn-about" popover="auto" aria-labelledby="tn-about-title">
       <h2 id="tn-about-title">Constellation</h2>
-      <p>{number ? t("about.build", { number, date }) : t("about.local", { date })}</p>
+      <p>{name ? t("about.build", { name, date }) : t("about.unnamed", { date })}</p>
       <a className="tn-do" href="https://github.com/fwoelffel/constellation" target="_blank" rel="noreferrer">
         {t("about.source")}
       </a>

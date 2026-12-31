@@ -897,6 +897,7 @@ h2:focus-visible,
   margin: 6px 0;
 }
 .tn-about a {
+  width: fit-content;
   line-height: 44px;
 }
 .tn-menu .tn-do,

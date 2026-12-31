@@ -6,8 +6,8 @@ RUN npm ci
 COPY index.html tsconfig.json vite.config.ts ./
 COPY public ./public
 COPY src ./src
-# The number “About” shows: the CI gives it.
-ARG GITHUB_RUN_NUMBER
+# The tag or the commit “About” shows: the CI gives them.
+ARG GITHUB_REF_TYPE GITHUB_REF_NAME GITHUB_SHA
 RUN npm run build:server
 
 FROM node:26-alpine
