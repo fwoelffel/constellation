@@ -63,7 +63,7 @@ type VisitProps = WritingProps & {
   onAccent(accent: Season | null): void;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
-  onList: ((isOpen: boolean) => void) | false; // false: no room beside the sky, the page covers it
+  onList: ((isOpen: boolean, then?: () => void) => void) | false; // `then`: once it is there, or gone; false: no room beside the sky, the page covers it
   pauseStore: FlagStore;
   file: SkyFormat;
   isShared: boolean;
@@ -289,13 +289,13 @@ export function Visit({
   };
 
   /** Where to look to see this star; null if it, or its double, is already in front of you. */
-  const sightOf = (id: GoalId) => {
+  const sightOf = (id: GoalId, from = centre) => {
     const at = near.stopOf.get(id) ?? 0;
     const isElsewhere = isWhole || at !== stop;
     if (!isWhole && isElsewhere && near.guests.some((g) => g.goal.id === id && g.stop === stop)) return null;
     const to = near.stops[at]!;
     const x = near.xs.get(id) ?? 0;
-    const isAside = Math.abs(x - (isElsewhere ? to.centre : centre)) > W / 2 - 60;
+    const isAside = Math.abs(x - (isElsewhere ? to.centre : from)) > W / 2 - 60;
     // Past an end of its constellation, the view would face another one.
     const seen = Math.min(Math.max(x, to.x0 + W / 2), to.x0 + to.w - W / 2);
     return isElsewhere || isAside ? { at, isElsewhere, turned: isAside && to.w > W ? seen : null } : null;
@@ -310,12 +310,22 @@ export function Visit({
   const [placed, setPlaced] = useState(near);
   if (near !== placed) {
     setPlaced(near);
-    const sight = open && near.stopOf.has(open) ? sightOf(open) : null;
+    // In a view of another width, the same part of the same constellation stays in front of you.
+    const was = placed.stops.find(({ root: main }) => main.id === facing?.root.id);
+    const isMoved = turned !== null && facing && was && near.size.w !== placed.size.w;
+    const kept = isMoved ? settle(near, clamp(facing.centre + ((turned - was.centre) * facing.w) / was.w)) : centre;
+    if (isMoved) setTurned(kept);
+    const sight = open && near.stopOf.has(open) ? sightOf(open, kept) : null;
     if (sight) {
       aim(sight.at);
       setTurned(sight.turned);
     }
   }
+  // There, all of the land is in its place at once.
+  useLayoutEffect(() => {
+    for (const way of view.current!.getAnimations({ subtree: true }))
+      if (way instanceof CSSTransition && way.transitionProperty === "transform") way.finish();
+  }, [W]);
   const openStar = (id: GoalId, on: Edit | null = null) => {
     if (!leave()) return;
     const word = (document.activeElement as HTMLElement | null)?.dataset["word"];
@@ -359,8 +369,7 @@ export function Visit({
   };
   const closeList = () => {
     if (!onList || !leave()) return;
-    onList(false);
-    requestAnimationFrame(() => document.getElementById("tn-open-index")?.focus());
+    onList(false, () => document.getElementById("tn-open-index")?.focus());
   };
   /** The focus goes back to the word that opened the page. */
   const closePage = () => {

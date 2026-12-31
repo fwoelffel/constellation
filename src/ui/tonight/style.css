@@ -1274,6 +1274,94 @@ body {
   width: var(--tn-sheet);
   --tn-side: 22px;
   border-right: 1px solid rgb(from var(--tn-line) r g b / 20%);
+  animation: none; /* it slides */
+  view-transition-name: tn-index;
+}
+/* It slides in from the left and pushes the rest: the words go with it, and the middle of the sky and the valley goes to the middle of what is left. */
+.tonight .tn-view {
+  view-transition-name: tn-view;
+  clip-path: inset(0 -80px); /* its picture has what slides into view, not the whole valley: Safari and Firefox would be long to paint it */
+}
+.tonight :is(.tn-dust, .tn-low) {
+  left: calc(var(--tn-sheet) / -2);
+  right: calc(var(--tn-sheet) / -2);
+}
+.tonight .tn-voice {
+  view-transition-name: tn-voice;
+}
+.tonight .tn-edge > strong {
+  view-transition-name: tn-title;
+}
+.tonight .tn-edge-words {
+  view-transition-name: tn-edge-words;
+}
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.8s;
+  animation-timing-function: cubic-bezier(0.45, 0.02, 0.15, 1);
+}
+/* Only `translate` and `opacity` move: the size of a picture would be laid out at each frame. */
+::view-transition-group(*) {
+  animation-name: none;
+}
+::view-transition-group(tn-voice),
+::view-transition-group(tn-title) {
+  animation-name: tn-slide;
+}
+::view-transition-image-pair(tn-view) {
+  animation-name: tn-shift;
+}
+::view-transition-old(tn-view),
+::view-transition-new(tn-view) {
+  left: 50%;
+  width: auto;
+  translate: -50%;
+  animation-delay: var(--tn-fade); /* while the list is almost open: further away, the valley beside it would show its ends */
+  animation-duration: 0.2s;
+}
+::view-transition-old(tn-voice),
+::view-transition-old(tn-edge-words) {
+  width: auto;
+}
+::view-transition-old(tn-edge-words) {
+  left: auto;
+  right: 0;
+}
+/* The same words on other lines: never both at once. */
+::view-transition-old(tn-voice) {
+  animation-duration: 0.25s;
+}
+::view-transition-new(tn-voice) {
+  animation-delay: 0.25s;
+  animation-duration: 0.55s;
+}
+::view-transition-new(tn-index) {
+  animation-name: tn-slide-in;
+}
+::view-transition-old(tn-index) {
+  animation-name: tn-slide-out;
+}
+@keyframes tn-slide {
+  from {
+    translate: var(--tn-slide);
+  }
+}
+@keyframes tn-shift {
+  from {
+    translate: calc(var(--tn-slide) / 2);
+  }
+}
+@keyframes tn-slide-in {
+  from {
+    translate: -100%;
+  }
+}
+@keyframes tn-slide-out {
+  to {
+    translate: -100%;
+  }
 }
 .tonight .tn-index-top {
   position: sticky;

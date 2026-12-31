@@ -137,9 +137,12 @@ function useGlide(
   target: Spots,
   isLive: boolean,
 ) {
+  const width = useRef(plan.size.w);
   useLayoutEffect(() => {
+    const isResized = width.current !== plan.size.w; // the whole land is elsewhere: there is no way from one to the other
+    width.current = plan.size.w;
     // After each drawing: a star or a link that has just come has no place yet.
-    move(scene.current!, plan, between(spotsNow(), target, isLive || isStill() ? 1 : 0));
+    move(scene.current!, plan, between(spotsNow(), target, isLive || isResized || isStill() ? 1 : 0));
   });
   useEffect(() => {
     const from = spotsNow();
@@ -191,7 +194,7 @@ function useTurn(
     const thrown = momentsRef.current;
     momentsRef.current = [];
     // Hidden on the way, it goes on while it fades; shown again, it is already there.
-    if (!el || (isShown && !wasShown) || isStill()) return turn(el, plan, facing(wheel, plan, cam));
+    if (!el || (isShown && !wasShown) || was.size.w !== plan.size.w || isStill()) return turn(el, plan, facing(wheel, plan, cam));
     const way = towards(wheel, plan, cam);
     const easing = easingAt(paceOf(thrown, "at", way(1).at, TURN.duration, performance.now()));
     const clock = new Animation(new KeyframeEffect(null, null, { ...TURN, easing }));
