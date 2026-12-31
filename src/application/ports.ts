@@ -33,10 +33,10 @@ export interface LanguageStore {
   save(language: Language): void;
 }
 
-/** The season chosen for the valley, or for the colours of the interface; null: the one of the date. */
-export interface SeasonStore {
+/** What was chosen in the menu for this device, such as the season of the valley; null: what goes by itself. */
+export interface ChoiceStore {
   load(): string | null; // as it was kept, which may be anything
-  save(season: string | null): void;
+  save(choice: string | null): void;
 }
 
 /** `last`: the last day before today the sky was opened, null if unknown. `isAgain`: it was already opened today. */
