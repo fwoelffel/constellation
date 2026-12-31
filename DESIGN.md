@@ -51,12 +51,12 @@ rounded:
 
 **Creative North Star: "An evening on the hill"**
 
-You sit on a hill at night, with a lantern, above a valley and its lake. The sky holds your goals, the valley shows what they have brought, and a voice tells you where they stand. It is a place to come back to, not a tool to operate.
+You sit on a hill, with a lantern, above a valley and its lake. The sky holds your goals, the valley shows what they have brought, and a voice tells you where they stand. It is a place to come back to, not a tool to operate.
 
 Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp.
 
 **Key Characteristics:**
-- A drawn landscape, always at night, whatever the theme of the system.
+- A drawn landscape, by day or by night. It follows the theme of the system, until one is chosen in the menu.
 - Sentences instead of controls: the words that tell a goal are the way to change it.
 - Height is time: the lower a star hangs, the sooner its day.
 - One warm light, that of the stars and the lamps, over the greens of the season.
@@ -65,7 +65,7 @@ Light carries the meaning. A hollow ring is waiting; a bright star with four bra
 
 ## Colors
 
-The variables are named after these tokens, `--tn-ivory` and so on, except `starlight`, `link-done`, `speech` and `refusal`, written in full in `style.css`. The values here are those of summer.
+The variables are named after these tokens, `--tn-ivory` and so on, except `starlight` and `link-done`, which are `--tn-star` and `--tn-done`. The values here are those of a summer night; those of the day are in `style.css` for the light and the words, in `season.ts` for the rest.
 
 ### Warm: the light
 - **Ivory** (`ivory`): the words that can be pressed, the actions.
@@ -84,9 +84,11 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 ### Named Rules
 **The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
+**The Ambience Rule.** The day is another set of colours for the same drawing (`season.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the mist by day, as it is in the dark by night. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
+
 **The One Light Rule.** Warm light says “achieved”, or “you can act here”. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
 
-**The Readable at Night Rule.** Text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
+**The Readable Rule.** By day and by night, text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
 
 ## Typography
 
@@ -103,7 +105,7 @@ Weight and colour make the hierarchy more than size. The text of a field is at l
 
 ## Layout
 
-The sky takes the top of the page, the lake and the valley its middle, and the hill rises under the words. The name and three words (“Every star”, “New star”, “Menu”) stand on the top edge. The voice speaks at the bottom left, over the dark of the hill, 880px wide at most.
+The sky takes the top of the page, the lake and the valley its middle, and the hill rises under the words. The name and three words (“Every star”, “New star”, “Menu”) stand on the top edge. The voice speaks at the bottom left, over the plain side of the hill, 880px wide at most.
 
 - **Arrival, rest and end** show the whole sky. The **visit** turns towards one constellation at a time.
 - **Every star** is a page of its own. From 1000px, it stays beside the sky and takes up to 42% of the width.
@@ -118,7 +120,7 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 ## Elevation & Depth
 
-Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There are no shadows under controls and no raised surfaces. Names have a soft dark halo, to be read over the sky. The menu, and “About” which it opens, are the only panels, with a 1px line around them.
+Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There are no shadows under controls and no raised surfaces. Names have a soft halo, dark by night and pale by day, to be read over the sky. The menu, and “About” which it opens, are the only panels, with a 1px line around them.
 
 ## Components
 
@@ -128,7 +130,7 @@ Three shapes in a sentence, and no button around them:
 - **A value**, on dots: a date, a title, a link. Pressed, it becomes a field where it stands.
 - **A deed**, after its mark, in 400: “Light it”, “Undo”.
 
-The way on is a **path**: a word and an arrow, which moves a little when it is pointed at. The keyboard focus is a 2px white outline, 3px away; inside a sentence, a 3px white underline on a light ground.
+The way on is a **path**: a word and an arrow, which moves a little when it is pointed at. The keyboard focus is a 2px outline, 3px away; inside a sentence, a 3px underline on a tinted ground. Both are white by night and dark by day.
 
 ### Stars
 - **To light:** a hollow ring. A main star has a second, thinner one around it.
@@ -143,10 +145,10 @@ A star grows with the number of its sub-goals, up to about twice its size.
 Dots when there is something left to do, a line once done, a thinner and paler one when failed. The light always climbs from the sub-goal to its parent.
 
 ### Valley
-Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. In the dark, only its shape shows. Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
+Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
 
 ### Pictures of the menu
-The seasons and the colours are chosen among small round landscapes, five on a line: the same tree through the year, and a land painted with one colour. The automatic one is a slice of each. A ring marks the one that is chosen, and its name is written above. They are drawn in daylight and in flat facets, unlike the valley (`Vignette.tsx`).
+The ambiences, the seasons and the colours are chosen among small round landscapes, one line for each: a house by a lake, by day and by night, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night, unlike the valley (`Vignette.tsx`).
 
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
@@ -169,7 +171,7 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 ### Do:
 - **Do** write a sentence before drawing a control. It gives a fact or offers an action.
 - **Do** back up every colour that carries meaning with a shape or a word.
-- **Do** check a change of the landscape in the four seasons, on a phone, and in Safari and Firefox.
+- **Do** check a change of the landscape by day and by night, in the four seasons, on a phone, and in Safari and Firefox.
 - **Do** reuse the words of `sentence.tsx` and the drawings of `motifs.tsx` before making new ones.
 
 ### Don't:

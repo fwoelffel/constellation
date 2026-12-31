@@ -160,9 +160,10 @@ export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Itera
     pen.quadraticCurveTo(2 * middle.x - (tail.x + head.x) / 2, 2 * middle.y - (tail.y + head.y) / 2, head.x + 0.1, head.y); // still, it is a dot
     pen.stroke();
   };
+  const isDay = !!view.closest('[data-light="day"]');
   pen.strokeStyle = "#dee8cd";
-  for (const { ray, light } of DUST) streak(0.8 + light, light, (behind) => meet(plan, ray, behind - wheel.at));
-  pen.strokeStyle = "#fff2d4";
+  if (!isDay) for (const { ray, light } of DUST) streak(0.8 + light, light, (behind) => meet(plan, ray, behind - wheel.at));
+  pen.strokeStyle = isDay ? "#a8500c" : "#fff2d4"; // `--tn-star`
   for (const spot of spots) streak(2.4, 0.4, (behind) => seenAt(plan, wheel, spot, spot.hill, behind));
 }
 

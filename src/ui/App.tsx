@@ -1,5 +1,5 @@
 // The size of the page, its typeface, and the evening.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
@@ -8,7 +8,7 @@ import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
 import { isStill } from "./Scene";
-import { nameOf, SEASONS, timeIn, type Season } from "./season";
+import { LIGHTS, nameOf, SEASONS, timeIn, type Light } from "./season";
 import { Visit } from "./Visit";
 import "./style.css";
 
@@ -19,25 +19,36 @@ type Props = {
   pauseStore: FlagStore;
   seasonStore: ChoiceStore;
   accentStore: ChoiceStore;
+  ambienceStore: ChoiceStore;
   listStore: FlagStore; // every star, beside the sky
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   onLanguage(): void; // the other one
 };
 
-function useSeason(store: ChoiceStore) {
-  const [chosen, setChosen] = useState(() => SEASONS.find((season) => season === store.load()) ?? null);
-  const choose = (season: Season | null) => {
-    setChosen(season);
-    store.save(season);
+function useChoice<T extends string>(all: readonly T[], store: ChoiceStore) {
+  const [chosen, setChosen] = useState(() => all.find((one) => one === store.load()) ?? null);
+  const choose = (one: T | null) => {
+    setChosen(one);
+    store.save(one);
   };
   return [chosen, choose] as const;
 }
+const darkTheme = matchMedia("(prefers-color-scheme: dark)");
+const onTheme = (onChange: () => void) => {
+  darkTheme.addEventListener("change", onChange);
+  return () => darkTheme.removeEventListener("change", onChange);
+};
+/** Night with the dark theme of the system, day with the light one. It may change while the page is open. */
+const useTheme = () => useSyncExternalStore(onTheme, (): Light => (darkTheme.matches ? "night" : "day"));
 
-export function App({ session, visits, visitStore, seasonStore, accentStore, listStore, ...given }: Props) {
+export function App({ session, visits, visitStore, seasonStore, accentStore, ambienceStore, listStore, ...given }: Props) {
   const { sky, notice, today } = useSky(session);
-  const [chosen, choose] = useSeason(seasonStore);
-  const [accent, chooseAccent] = useSeason(accentStore);
+  const [chosen, choose] = useChoice(SEASONS, seasonStore);
+  const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
+  const [ambience, chooseAmbience] = useChoice(LIGHTS, ambienceStore);
+  const ofSystem = useTheme();
+  const light = ambience ?? ofSystem;
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.
@@ -110,7 +121,8 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, lis
     return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
   }, [sky, size, sheet, hasFont]);
   return (
-    <div className="tn-app" data-season={nameOf(timeIn(chosen, today))} ref={root}>
+    <div className="tn-app" data-light={light} data-season={nameOf(timeIn(chosen, today))} ref={root}>
+      <meta name="theme-color" content={light === "day" ? "#a9d2ee" : "#031a1c"} />
       <Air />
       {plans && (
         <Visit
@@ -121,6 +133,9 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, lis
           onSeason={choose}
           accent={accent}
           onAccent={chooseAccent}
+          ambience={ambience}
+          onAmbience={chooseAmbience}
+          light={light}
           plans={plans}
           sheet={sheet}
           onList={room > 0 && slide}

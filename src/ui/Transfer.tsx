@@ -1,10 +1,10 @@
-// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
-import { useRef, useState } from "react";
+// What is not needed every evening, folded in a menu: day or night, the season of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
+import { useRef, useState, type ReactNode } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
-import { SEASONS, type Season } from "./season";
+import { LIGHTS, SEASONS, type Light, type Season } from "./season";
 import { VIGNETTES } from "./Vignette";
 import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
@@ -22,31 +22,35 @@ type MenuProps = {
   /** The season whose colours the interface takes; null: the one of the valley. */
   accent: Season | null;
   onAccent(accent: Season | null): void;
+  /** The ambience chosen; null: the one of the system. */
+  ambience: Light | null;
+  onAmbience(ambience: Light | null): void;
 };
-type ChoiceProps = { of: "season" | "accent"; chosen: Season | null; onChoose(season: Season | null): void };
+type ChoiceProps<T> = { of: keyof typeof VIGNETTES; all: readonly T[]; chosen: T | null; onChoose(one: T | null): void };
 /** Pictures on one line: the name of the one that is chosen, or pointed at, is written above. */
-function Choice({ of, chosen, onChoose }: ChoiceProps) {
-  const [pointed, setPointed] = useState<Season | null>();
-  const nameOf = (season: Season | null) => t(`${of}.${season ?? "automatic"}`);
+function Choice<T extends Light | Season>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
+  const [pointed, setPointed] = useState<T | null>();
+  const nameOf = (one: T | null) => t(`${of}.${one ?? "automatic"}` as "season.automatic");
+  const pictures: Partial<Record<string, ReactNode>> = VIGNETTES[of];
   return (
     <fieldset>
       <legend>
         {t(`${of}.name`)}
         <span aria-hidden="true">{t("common.chosen", { one: nameOf(pointed === undefined ? chosen : pointed) })}</span>
       </legend>
-      {[null, ...SEASONS].map((season) => (
-        <label key={season} onPointerEnter={() => setPointed(season)} onPointerLeave={() => setPointed(undefined)}>
+      {[null, ...all].map((one) => (
+        <label key={one} onPointerEnter={() => setPointed(one)} onPointerLeave={() => setPointed(undefined)}>
           <input
             type="radio"
             name={`tn-${of}`}
-            aria-label={nameOf(season)}
-            checked={chosen === season}
+            aria-label={nameOf(one)}
+            checked={chosen === one}
             onChange={() => {
-              onChoose(season);
+              onChoose(one);
               setPointed(undefined); // the keys can choose another one than the mouse is on
             }}
           />
-          {VIGNETTES[of][season ?? "automatic"]}
+          {pictures[one ?? "automatic"]}
         </label>
       ))}
     </fieldset>
@@ -69,7 +73,7 @@ const About = () => {
     </dialog>
   );
 };
-export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -113,8 +117,9 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
           {t("language.otherName")}
         </button>
         <div className="tn-choices">
-          <Choice of="season" chosen={chosen} onChoose={onSeason} />
-          <Choice of="accent" chosen={accent} onChoose={onAccent} />
+          <Choice of="ambience" all={LIGHTS} chosen={ambience} onChoose={onAmbience} />
+          <Choice of="season" all={SEASONS} chosen={chosen} onChoose={onSeason} />
+          <Choice of="accent" all={SEASONS} chosen={accent} onChoose={onAccent} />
         </div>
         <button type="button" className="tn-do" popoverTarget="tn-about">
           {t("about.name")}

@@ -490,6 +490,12 @@
     "stops": "Constellations",
     "alone": "Stars on their own"
   },
+  "ambience": {
+    "name": "Ambience",
+    "automatic": "Like the system",
+    "day": "Day",
+    "night": "Night"
+  },
   "season": {
     "name": "Season",
     "automatic": "Automatic",

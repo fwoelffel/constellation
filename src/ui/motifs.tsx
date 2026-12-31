@@ -2,7 +2,7 @@
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "./chance";
 import { Heron } from "./Nature";
-import { mix, paint, paintIn, type Season, type Time } from "./season";
+import { mix, paint, paintIn, type Light, type Look, type Season } from "./season";
 
 const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
 const SUB = [
@@ -46,6 +46,8 @@ const LIT = {
 };
 export type Tone = typeof LIT;
 
+/** By day, walls, roofs and wood have colours of their own, in every season. */
+const DAYLIGHT: Partial<Tone> = { wall: "#f3e6cd", shade: "#cfb795", roof: "#b8644c", wood: "#a0744f" };
 const GOLD = { leaf: "#85652a", leafMid: "#c99a3d", leafHigh: "#f3d98a" };
 /** The trees that do not have the leaves of the others. */
 const FOLIAGE: Partial<Record<Season, Partial<Record<Kind, Partial<Tone>>>>> = {
@@ -53,19 +55,19 @@ const FOLIAGE: Partial<Record<Season, Partial<Record<Kind, Partial<Tone>>>>> = {
   autumn: { birches: GOLD, poplars: GOLD, willow: GOLD },
 };
 /** The air between you and the far shore: what is far fades into it, in the dark as in the light. */
-export const litTone = (depth: number, time: Time, season: Season, kind: Kind) => {
-  const [haze, near] = [paint(time, "ground", "#6f9f86"), paint(time, "ground", "#123c34")];
-  const own: Partial<Tone> = FOLIAGE[season]?.[kind] ?? {};
+export const litTone = (depth: number, look: Look, season: Season, kind: Kind) => {
+  const [haze, near] = [paint(look, "ground", "#6f9f86"), paint(look, "ground", "#123c34")];
+  const own: Partial<Tone> = { ...(look.light === "day" && DAYLIGHT), ...FOLIAGE[season]?.[kind] };
   return Object.fromEntries(
     Object.entries(LIT).map(([key, green]) => {
-      const color = own[key as keyof Tone] ?? paintIn(season, key.startsWith("leaf") ? "leaves" : "things", green);
+      const color = own[key as keyof Tone] ?? paintIn(season, look.light, key.startsWith("leaf") ? "leaves" : "things", green);
       return [key, mix(mix(color, haze, 0.42 * (1 - depth)), near, 0.22 * depth)];
     }),
   ) as Tone;
 };
-export const darkTone = (depth: number, season: Season) => {
-  const color = paintIn(season, "things", mix("#062421", "#020e0d", Math.min(1, depth * 1.25)));
-  return { ...Object.fromEntries(Object.keys(LIT).map((key) => [key, color])), snow: mix(color, "#8fb0c2", 0.22) } as Tone;
+export const darkTone = (depth: number, light: Light, season: Season) => {
+  const color = paintIn(season, light, light === "day" ? "unlit" : "things", mix("#062421", "#020e0d", Math.min(1, depth * 1.25)));
+  return { ...Object.fromEntries(Object.keys(LIT).map((key) => [key, color])), snow: light === "day" ? mix(color, "#ffffff", 0.25) : mix(color, "#8fb0c2", 0.22) } as Tone;
 };
 
 const n = (value: number) => value.toFixed(1);

@@ -23,6 +23,7 @@ export default defineConfig({
     baseURL,
     locale: "en-GB",
     timezoneId: "Europe/Paris",
+    colorScheme: "dark", // the night, with its fireflies; the tests of the day ask for it
     viewport: { width: 1280, height: 800 },
   },
   projects: [

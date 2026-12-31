@@ -215,13 +215,17 @@ test("on a phone, the visit goes through each constellation, then the stars on t
   await expect(dots.getByRole("button", { name: "Garden" })).toHaveAttribute("aria-current", "true");
 });
 
-test("the words stay readable with the colours of the system, on a light theme", async ({ page, browserName }) => {
+test("the drawing and its words keep their colours, by day and by night, when the system forces its own", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Safari has no forced colours");
-  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
   await open(page, sky);
-  for (const words of [page.locator("[data-speech]"), begin(page), button(page, "Menu")]) {
-    const light = await words.evaluate((e) => Math.min(...getComputedStyle(e).color.match(/\d+/g)!.slice(0, 3).map(Number)));
-    expect(light).toBeGreaterThan(150);
+  await expect(begin(page)).toBeVisible();
+  const colors = () => Promise.all([page.locator("[data-speech]"), begin(page), button(page, "Menu")].map((words) => words.evaluate((e) => getComputedStyle(e).color)));
+  for (const [colorScheme, light] of [["light", "day"], ["dark", "night"]] as const) {
+    await page.emulateMedia({ forcedColors: "none", colorScheme });
+    await expect(page.locator(`.tn-app[data-light="${light}"]`)).toBeVisible();
+    const own = await colors();
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    expect(await colors()).toEqual(own);
   }
 });
 
