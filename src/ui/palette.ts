@@ -62,20 +62,23 @@ const lit = (light: Light, [r, g, b]: Rgb, [r0, g0, b0]: Rgb, vivid = 1): Tone =
         const grey = 255 * lightness(hex(dim));
         return hex(dim.map((v) => grey + (v - grey) * vivid));
       };
-/** Not lit yet, a thing is a model nobody has painted: only its shape shows, pale by day and dark by night. */
+/** Not lit yet, by night, a thing is a model nobody has painted: only its shape shows, in the dark. */
 const bare = (dark: string, pale: string): Tone => (color) => mix(dark, pale, lightness(color));
+/** By day, it is a drawing to colour in: paper, and lines in pencil. */
+export const PAPER = "#fdf6ee";
+export const PENCIL = "#5d5488";
 
 export const groundTone = (light: Light) => lit(light, [0.52, 0.53, 0.56], [8, 10, 30], 1.45);
-export const bareGround = (light: Light) => (light === "day" ? bare("#bcaed4", "#f3e9f3") : bare("#1b1d44", "#3b3d74"));
+export const bareGround = bare("#1b1d44", "#3b3d74");
 /** `depth`: from 0 on the far side of the lake to 1 at your feet; what is far fades into the air. */
 export const thingTone = ({ time, light }: Look, depth: number): Tone => {
   const tone = lit(light, [0.7, 0.66, 0.68], [10, 8, 24], 1.12);
   const air = groundTone(light)(paintsIn(time).hills[0]!);
   return (color) => mix(tone(color), air, 0.26 * (1 - Math.min(1, depth)));
 };
-export const bareThing = (light: Light, depth: number): Tone => {
+export const bareThing = (depth: number) => {
   const near = Math.min(1, depth);
-  return light === "day" ? bare(mix("#a89ec6", "#978cb8", near), mix("#ddd5e8", "#d0c7e0", near)) : bare(mix("#1d1f49", "#121335", near), mix("#33356a", "#2a2c5c", near));
+  return bare(mix("#1d1f49", "#121335", near), mix("#33356a", "#2a2c5c", near));
 };
 
 /** What is always there, whatever the stars: the mist, the shadows, the birds, and what you brought up the hill. */

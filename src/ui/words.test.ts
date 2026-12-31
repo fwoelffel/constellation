@@ -280,7 +280,7 @@ describe("the ending", () => {
   const change = (id: string, patch: Partial<Goal>) => before.map((g) => (g.id === id ? { ...g, ...patch } : g));
   it.each<[string, Sky, string]>([
     ["nothing changed", [...before], "One star shines, just as you left it."],
-    ["lit", change("A", lit), "“A” is lit. In the valley, you can now see a house."],
+    ["lit", change("A", lit), "“A” is lit. In the valley, it shows a house."],
     ["added", [...before, star("D"), star("E")], "“D” and “E” are new in the sky."],
     ["given up", change("A", failed), "“A” has failed."],
     ["put out", change("B", { done: false }), "“B” is to do again."],
@@ -288,7 +288,7 @@ describe("the ending", () => {
     [
       "a main star and what went with it",
       [{ ...before[0]!, ...lit }, before[1]!, before[2]!, under("A", "K1", lit), under("A", "K2", lit)],
-      "“A” is lit. In the valley, you can now see a house. [Two others] are lit too.",
+      "“A” is lit. In the valley, it shows a house. [Two others] are lit too.",
     ],
     ["only renamed", change("A", { title: "Z" }), "That is all for tonight. One star shines."],
     [
@@ -423,7 +423,7 @@ describe("an answer", () => {
   it("tells what a synced star takes along, and what goes dark with it", () => {
     const all = done(setDone(trip, "Trip", true, TODAY));
     expect(text(sayLit(trip, all, all[0]!, null, TODAY, () => "an oak"))).toBe(
-      "“Trip” is lit, and so is “Tickets”. On the ground, you can now see an oak and an oak. (Undo), or say [which day].",
+      "“Trip” is lit, and so is “Tickets”. On the ground, see an oak and an oak. (Undo), or say [which day].",
     );
     const after = done(setDone(all, "Bag", false, TODAY));
     expect(text(sayDark(all, after, after[2]!))).toBe("“Bag” is dark again, and so is “Trip”. (Undo).");

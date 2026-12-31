@@ -1,4 +1,4 @@
-// The valley under the sky, like a small painted model. All of it is always there, bare: each lit star gives its colours to the part under it.
+// The valley under the sky, like a small painted model. All of it is always there: bare by night, where each lit star shows the part under it, and in pencil by day, where each gives its colours to what it brings.
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { chance, seedOf } from "./chance";
@@ -8,11 +8,11 @@ import { companyOf, type Company } from "./company";
 import { crown, crownShades, SHADES, shadesOf, skin, type Skin } from "./facets";
 import { FALLING, hasWindow, Life } from "./Life";
 import { isByWater, LAMPS, Motif, POOLS, type Kind } from "./motifs";
-import { airIn, bareGround, bareThing, bright, groundTone, hillIn, mix, paintsIn, shaded, thingTone, type Look, type Tone } from "./palette";
+import { airIn, bareGround, bareThing, bright, groundTone, hillIn, mix, PAPER, paintsIn, PENCIL, shaded, thingTone, type Look, type Tone } from "./palette";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { Cat, Firefly, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
-import { comesOn, ownSeason, shareOf, type Season } from "./season";
+import { comesOn, ownSeason, shareOf, type Reveal, type Season } from "./season";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -42,6 +42,8 @@ const PICNIC: readonly Kind[] = ["orchard", "flowers", "oak"];
 /** Where the bench and the telescope are on the hill, or what stands there instead, and their scale. */
 const spotOf = (size: Size) =>
   isPhone(size) ? { spot: 0.84 * size.w, small: 0.5 } : { spot: 0.655 * size.w, small: Math.min(1, size.h / 815) };
+/** All of the ground, instead of the stars that light it. */
+const ALL = "all";
 /** How long the light of a star takes to spread on the ground, in ms. */
 const DAWN = 2800;
 /** How wide a mask is, in px: Safari paints all of it, even out of view. A round number, for no seam to show between two when zoomed. */
@@ -90,20 +92,28 @@ type LandProps = {
   tonight: ReadonlyMap<GoalId, number> | null;
   today: IsoDate;
   look: Look;
-  /** It comes after another season, or another light: what this evening has already shown again is not played once more. */
+  /** What is there without waiting for the stars; null: what they show only. */
+  reveal: Reveal | null;
+  /** It comes after another season or light: what this evening has already shown again is not played once more. */
   hasTurned: boolean;
 };
-export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, hasTurned }: LandProps) {
-  const [played] = useState(hasTurned ? tonight : null);
-  const [back, setBack] = useState(played); // the evening whose light is on the ground again
+export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, reveal, hasTurned }: LandProps) {
+  /** What has already come back on the ground: another level of the valley does not play it once more either. */
+  const [played, setPlayed] = useState({ reveal, tonight: hasTurned ? tonight : null, delays: null as typeof delays | null });
+  if (played.reveal !== reveal) setPlayed({ reveal, tonight, delays });
+  const [back, setBack] = useState(played.tonight); // the evening whose light is on the ground again
   useEffect(() => {
     if (!tonight) return;
     const first = setTimeout(() => setBack(tonight), Math.min(...tonight.values()));
     return () => clearTimeout(first);
   }, [tonight]);
   const { time, light } = look;
+  const isDay = light === "day";
+  const isLively = reveal === "life";
+  /** Whether what this star brings lives: its lamp, its reflection, its people. */
+  const isOn = (goal: Goal) => goal.done || isLively;
   const paints = paintsIn(time);
-  const [on, bare] = [groundTone(light), bareGround(light)];
+  const on = groundTone(light);
   const air = airIn(light);
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
@@ -384,7 +394,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   /** Under each constellation, who is there this evening. The stars lit before today choose first, so that one lit now moves nobody. */
   const company = new Map<number, Scene & { key: string }>();
   for (const isOld of [true, false]) {
-    lights = things.filter(({ goal }) => goal.done && !(isOld && goal.markedOn === today));
+    lights = things.filter(({ goal }) => isLively || (goal.done && !(isOld && goal.markedOn === today)));
     for (const [stop, { root }] of plan.stops.entries()) {
       if (company.has(stop)) continue;
       const lit = lights.filter((thing) => thing.stop === stop);
@@ -406,21 +416,24 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
     .reduce<number[]>((kept, x) => (kept.some((one) => Math.abs(one - x) < W) ? kept : [...kept, x]), []);
   /** Over the lake, to the side of the view that is further. */
   const flightOf = ({ goal, kind, x, y, k: s, stop }: Thing) => {
-    if (kind !== "reeds" || !goal.done || shareOf(time, "winter") > 0.5 || !comesOn(today, `heron${goal.id}`, 0.2)) return null;
+    if (kind !== "reeds" || !isOn(goal) || shareOf(time, "winter") > 0.5 || !comesOn(today, `heron${goal.id}`, 0.2)) return null;
     const seen = seenAt(x, stop);
     const more = 40 + Math.max(0, plan.stops[stop]!.w - W) / 2; // the view turns to the ends of a wide constellation
     return { x: (seen < W / 2 ? W - seen + more : -seen - more) / s, y: (horizon - 45 * k - y) / s };
   };
   const shareLit = (count: number) => count / Math.max(1, sky.length);
-  const share = shareLit(sky.filter((g) => g.done).length);
+  const share = shareLit(sky.filter(isOn).length);
   const isBack = !tonight || tonight === back || isStill();
   /** The stars that light the ground, in one string: it only fades to another drawing when they change. */
   const lit = JSON.stringify(sky.filter((g) => g.done && (isBack || !tonight.has(g.id))).map((g) => g.id));
+  /** By day, the ground does not wait for the stars. */
+  const ground = isDay || reveal ? ALL : lit;
+  const shareIn = (by: string) => (by === ALL ? 1 : shareLit(JSON.parse(by).length));
   const delay = (goal: Goal, more = 0) =>
     ({ "--tn-delay": `${(tonight?.get(goal.id) ?? delays.get(goal.id) ?? 0) + 200 + more}ms` }) as CSSProperties;
   const flags = (goal: Goal) => ({
-    "data-lit": goal.done || undefined,
-    "data-tonight": (tonight !== played && tonight?.has(goal.id) && goal.done) || undefined,
+    "data-lit": isOn(goal) || undefined,
+    "data-tonight": (!isLively && tonight !== played.tonight && tonight?.has(goal.id) && goal.done) || undefined,
   });
 
   const streams = things
@@ -487,6 +500,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   const strips = (w: number) => Array.from({ length: Math.ceil(w / STRIP) }, (_, i) => i);
   // Under every lit star, a wide and soft pool where the drawing shows. With all of them lit, nothing is left in the dark.
   const masks = (name: string, by: string, w: number, at: (thing: Thing) => { cx: number; cy: number; rx: number; ry: number }) => {
+    if (by === ALL) return null;
     const shown = new Set(JSON.parse(by) as GoalId[]);
     const part = shareLit(shown.size);
     const pools = things.filter(({ goal }) => shown.has(goal.id)).map((thing) => ({ key: thing.key, ...at(thing) }));
@@ -504,8 +518,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
       );
     });
   };
-  const masked = (drawing: string, name: string, w: number) =>
-    strips(w).map((i) => <use key={i} href={`#${id}-${drawing}`} mask={`url(#${name}-${i})`} />);
+  const masked = (drawing: string, name: string, by: string, w: number) =>
+    by === ALL ? <use href={`#${id}-${drawing}`} /> : strips(w).map((i) => <use key={i} href={`#${id}-${drawing}`} mask={`url(#${name}-${i})`} />);
 
   /** A surface in facets, down to `foot`. Each has a thin line of its own colour, for no gap to show between two. */
   const faceted = ({ paths, edge }: Skin, shades: readonly string[], tone: Tone, foot: number) => (
@@ -556,13 +570,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
     <>
       {slopes.map((slope, i) => (
         <g key={i}>
-          {faceted(slope, grass[i]!, bare, H)}
-          {i > 0 && <path d={hedges(FOLDS[i]!, i - 1)} fill={bare(shaded(paints.bushes))} />}
+          {faceted(slope, grass[i]!, bareGround, H)}
+          {i > 0 && <path d={hedges(FOLDS[i]!, i - 1)} fill={bareGround(shaded(paints.bushes))} />}
         </g>
       ))}
-      <path d={path} fill={bare(paints.path)} opacity=".8" />
+      <path d={path} fill={bareGround(paints.path)} opacity=".8" />
       {streams.map((d, i) => (
-        <path key={i} d={d} fill={bare(paints.water[1]!)} />
+        <path key={i} d={d} fill={bareGround(paints.water[1]!)} />
       ))}
     </>
   );
@@ -580,11 +594,18 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
             key={key}
             className="tn-find"
             {...flags(goal)}
-            {...(isBehind(thing) && goal.done && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
+            data-shown={!!reveal || undefined}
+            {...(!isLively && isBehind(thing) && goal.done && delays !== played.delays && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
-            <Motif kind={kind} seed={seedOf(goal.id)} tone={bareThing(light, far)} season={season} isHeronAway={isAway} />
+            {isDay ? (
+              <g className="tn-sketch" stroke={PENCIL}>
+                <Motif kind={kind} seed={seedOf(goal.id)} tone={() => PAPER} season={season} isHeronAway={isAway} />
+              </g>
+            ) : (
+              <Motif kind={kind} seed={seedOf(goal.id)} tone={bareThing(far)} season={season} isHeronAway={isAway} />
+            )}
             <g className="tn-shown">
               <Motif kind={kind} seed={seedOf(goal.id)} tone={thingTone(look, far)} season={season} isHeronAway={isAway} />
             </g>
@@ -606,7 +627,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   return (
     <>
       <div className="tn-layer tn-ground">
-        <Turning of={lit} fade={DAWN}>
+        <Turning of={ground} fade={DAWN}>
           {(by, turn) => {
             const name = `${id}-far-mask-${turn}`;
             return (
@@ -619,14 +640,14 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
                     ry: 150 * k,
                   }))}
                 </defs>
-                {faceted(water, waterShades, bare, horizon + lake * 2)}
-                <g opacity={shareLit(JSON.parse(by).length) ** 0.6}>{faceted(water, waterShades, on, horizon + lake * 2)}</g>
-                {isFrozen && <g opacity={0.25 + 0.75 * shareLit(JSON.parse(by).length)}>{ice}</g>}
-                {faceted(hills, farShades, bare, horizon + 2)}
-                {farShore(bare)}
-                {masked("far-lit", name, width)}
+                {by !== ALL && faceted(water, waterShades, bareGround, horizon + lake * 2)}
+                <g opacity={shareIn(by) ** 0.6}>{faceted(water, waterShades, on, horizon + lake * 2)}</g>
+                {isFrozen && <g opacity={0.25 + 0.75 * shareIn(by)}>{ice}</g>}
+                {by !== ALL && faceted(hills, farShades, bareGround, horizon + 2)}
+                {by !== ALL && farShore(bareGround)}
+                {masked("far-lit", name, by, width)}
                 <path d={`M${line(width, (x) => horizon + ridge(x, k) * 0.5, 16)}V${horizon}H0z`} fill={on(paints.hills[1]!)} opacity=".3" />
-                {!isFrozen && masked("glints", name, width)}
+                {!isFrozen && masked("glints", name, by, width)}
               </svg>
             );
           }}
@@ -659,7 +680,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
         })}
       </svg>
       <div className="tn-layer tn-ground">
-        <Turning of={lit} fade={DAWN}>
+        <Turning of={ground} fade={DAWN}>
           {(by, turn) => {
             const name = `${id}-bank-mask-${turn}`;
             return (
@@ -672,8 +693,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
                     ry: POOL.ry * thing.k,
                   }))}
                 </defs>
-                {bankBare}
-                {masked("bank-lit", name, width)}
+                {by !== ALL && bankBare}
+                {masked("bank-lit", name, by, width)}
               </svg>
             );
           }}

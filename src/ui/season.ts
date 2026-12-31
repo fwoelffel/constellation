@@ -6,6 +6,9 @@ export const SEASONS = ["winter", "spring", "summer", "autumn"] as const;
 export type Season = (typeof SEASONS)[number];
 /** Where the year is: 0 in winter, 1 in spring, 2 in summer, 3 in autumn, and in fifths from one to the next. */
 export type Time = number;
+/** How much of the valley is there before its stars are lit, beyond what they show: its colours, or its life too. */
+export const REVEALS = ["colours", "life"] as const;
+export type Reveal = (typeof REVEALS)[number];
 
 /** Seasons are whole months, as the weather goes. Around the first day of each, twenty days lead from one to the next, five by five. shortcut: the north of the world only, until someone looks up from the south. */
 export const timeOf = (day: IsoDate): Time => {

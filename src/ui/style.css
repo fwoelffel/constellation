@@ -576,6 +576,9 @@ h2:focus-visible,
   opacity: 0;
   transition: opacity 1s;
 }
+.tn-find[data-shown] .tn-shown {
+  opacity: 1;
+}
 .tn-find[data-lit] .tn-shown {
   opacity: 1;
   transition: opacity 2.2s calc(var(--tn-delay) + 240ms);
@@ -585,11 +588,35 @@ h2:focus-visible,
   opacity: 1;
   transition: opacity 0.35s calc(var(--tn-delay) + 2300ms);
 }
-.tn-find[data-tonight] .tn-shown {
+.tn-find[data-tonight]:not([data-shown]) .tn-shown {
   animation: tn-back 2s calc(var(--tn-delay) + 200ms) backwards;
 }
 .tn-find[data-tonight] .tn-lamp {
   animation: tn-back 0.35s calc(var(--tn-delay) + 1900ms) backwards;
+}
+/* By day, what waits for its star is a drawing to colour in. Its lines go as the colours come, or they would show around them. */
+.tn-sketch {
+  transition: opacity 1s;
+}
+.tn-sketch * {
+  stroke: inherit;
+  stroke-width: 1.1px;
+  stroke-linejoin: round;
+}
+/* Facets in one path: the paper covers the lines between them, and only the edge is left. */
+.tn-sketch .tn-mass {
+  paint-order: stroke;
+  stroke-width: 2.2px;
+}
+.tn-find[data-shown] .tn-sketch {
+  opacity: 0;
+}
+.tn-find[data-lit] .tn-sketch {
+  opacity: 0;
+  transition: opacity 1.4s calc(var(--tn-delay) + 1000ms);
+}
+.tn-find[data-tonight]:not([data-shown]) .tn-sketch {
+  animation: tn-coloured 1.4s calc(var(--tn-delay) + 800ms) backwards;
 }
 .tn-find,
 .tn-mirror {
@@ -915,7 +942,7 @@ h2:focus-visible,
 .tn-choices fieldset {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 46px); /* two ambiences or four seasons, one under the other */
+  grid-template-columns: repeat(5, 46px); /* the longest line; the others start under it */
   justify-content: space-between;
   gap: 4px;
   margin: 0;
@@ -2004,6 +2031,11 @@ select option {
 @keyframes tn-turning {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes tn-coloured {
+  from {
+    opacity: 1;
   }
 }
 @keyframes tn-back {

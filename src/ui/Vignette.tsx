@@ -1,8 +1,8 @@
-// The small round pictures of the menu: a house by a lake in the two ambiences, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
+// The small round pictures of the menu: a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
 import { groundTone, LIGHTS, mix, thingTone, type Light } from "./palette";
-import { SEASONS, type Season } from "./season";
+import { SEASONS, type Reveal, type Season } from "./season";
 
 const P = ({ c, d }: { c: string; d: string }) => <path fill={c} d={d} />;
 const Dots = ({ c, d, w }: { c: string; d: string; w: number }) => <path stroke={c} strokeWidth={w} strokeLinecap="round" d={d} />;
@@ -206,6 +206,51 @@ function Lake({ light }: { light: Light }) {
   );
 }
 
+/** A home in its colours, and firs that wait for their star, or not. The last has a lamp, smoke and somebody. */
+function Vale({ reveal }: { reveal: Reveal | null }) {
+  const { sky, hills, grass } = PAINTS.summer;
+  const { wall, roof, pane } = LAKES.day;
+  return (
+    <>
+      <P c={sky[0]} d="M0 0H40V40H0z" />
+      <P c={sky[1]} d="M0 17L40 9V40H0z" />
+      <P c={hills[0]} d="M0 25L8 19 17 24 29 18 40 24V40H0z" />
+      <P c={hills[1]} d="M8 19L17 24 14 30H6zM29 18L40 24V30H31z" />
+      <P c={grass[0]} d="M0 29L20 27 40 29V40H0z" />
+      <P c={grass[1]} d="M20 27L40 29V40H26z" />
+      {reveal ? (
+        <P c="#ffe08a" d="M11 4l3.2 1.3 1.3 3.2-1.3 3.2L11 13l-3.2-1.3-1.3-3.2 1.3-3.2z" />
+      ) : (
+        <>
+          <circle cx="11.5" cy="10.5" r="8" fill="#fff2d4" opacity=".75" />
+          <P c="#a8500c" d="M11.5 3.2L13.1 8.9 18.8 10.5 13.1 12.1 11.5 17.8 9.9 12.1 4.2 10.5 9.9 8.9z" />
+        </>
+      )}
+      <P c={wall[0]} d="M3.4 35V27.6L7.3 23.3 11.2 27.6V35z" />
+      <P c={wall[1]} d="M11.2 35V27.6H18.2V35z" />
+      <P c={roof[0]} d="M7.3 22.5L2.6 27.7 3.7 28.5 7.3 24.6 10.9 28.5 12 27.7z" />
+      <P c={roof[1]} d="M7.3 22.5H15.1L19.3 28H12z" />
+      <P c={reveal === "life" ? "#ffd05e" : pane} d="M5.9 29.6h2.8v3h-2.8zM13.5 29.8h2.7v2.7h-2.7z" />
+      {reveal ? (
+        <Fir x={29.5} y={35} h={21} light="#74ac61" dark="#45805a" />
+      ) : (
+        <g stroke="#4d6b58" strokeLinejoin="round">
+          <Fir x={29.5} y={35} h={21} light="#fbf8e6" dark="#fbf8e6" />
+        </g>
+      )}
+      {reveal === "life" && (
+        <>
+          <P c={roof[1]} d="M13 20.4h2.2v3H13z" />
+          <Dots c="#ffffff" w={3} d="M14.4 17.6h.1M16.4 14.6h.1" />
+          <Dots c="#ffffff" w={4.2} d="M19.4 11.4h.1" />
+          <P c="#c8503c" d="M20.6 36.6L21.4 31.6H23.4L24.2 36.6z" />
+          <Dots c="#5a3b30" w={2.6} d="M22.4 30h.1" />
+        </>
+      )}
+    </>
+  );
+}
+
 const framed = (inner: ReactNode) => (
   <svg viewBox="0 0 40 40" aria-hidden="true">
     {inner}
@@ -231,6 +276,7 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
+  valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },
   season: setOf(SEASONS, (season) => <Tree season={season} />),
   accent: setOf(SEASONS, (season) => <Land season={season} />),
 };

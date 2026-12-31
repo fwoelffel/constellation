@@ -28,6 +28,7 @@ import {
 } from "./layout";
 import { quote, t } from "./language";
 import type { Look } from "./palette";
+import type { Reveal } from "./season";
 import { drawTrails, facing, held, paceOf, recounted, seenAt, towards, turnOf, type Grip, type Moment, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
 
@@ -219,7 +220,7 @@ const landAt = ({ width, size: { w: W } }: Plan, cam: number, grip: Grip | null)
   Math.min(Math.max(grip ? grip.land + cam - grip.from : cam, W / 2), width - W / 2);
 
 /** Only what is in view moves: hundreds of animations at once make a slow device stutter, even out of sight. The reflections also wait for the sky to rest. */
-function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, look }: Pick<SceneProps, "plan" | "sky" | "today" | "look">, land: number, isShown: boolean, isHeld: boolean) {
+function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, look, reveal }: Pick<SceneProps, "plan" | "sky" | "today" | "look" | "reveal">, land: number, isShown: boolean, isHeld: boolean) {
   useLayoutEffect(() => {
     const all = [...(scene.current?.querySelectorAll<SVGGElement>("[data-x]") ?? [])];
     /** `data-reach`: how far it goes from its middle, in px. */
@@ -237,7 +238,7 @@ function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, l
       if (isShown) scene.current?.setAttribute("data-rests", "");
     }, TURN.duration);
     return () => clearTimeout(rest);
-  }, [scene, plan, land, isShown, isHeld, sky, today, look]); // each of them can draw some again
+  }, [scene, plan, land, isShown, isHeld, sky, today, look, reveal]); // each of them can draw some again
 }
 
 /** The four branches of a lit star, the ones on the sides a little shorter. */
@@ -543,6 +544,8 @@ type SceneProps = {
   sky: Sky;
   today: IsoDate;
   look: Look;
+  /** What the valley shows without waiting for its stars. */
+  reveal: Reveal | null;
   /** Counted from today, and a fraction while the days go by. */
   day: number;
   isLive: boolean;
@@ -641,6 +644,7 @@ const View = memo(
     sky,
     today,
     look,
+    reveal,
     day,
     isLive,
     isShown,
@@ -806,7 +810,7 @@ const View = memo(
         <div className="tn-land" data-land>
           <Turning of={look}>
             {(of, turn) => (
-              <Land plan={plan} sky={sky} delays={delays} tonight={tonight} today={today} look={of} hasTurned={turn > 0} />
+              <Land plan={plan} sky={sky} delays={delays} tonight={tonight} today={today} look={of} reveal={reveal} hasTurned={turn > 0} />
             )}
           </Turning>
         </div>

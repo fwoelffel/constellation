@@ -68,7 +68,7 @@ rounded:
 
 You sit on a hill, with a lantern, above a valley and its lake, made like a paper model. The sky holds your goals, the valley shows what they have brought, and a voice tells you where they stand. It is a place to come back to, not a tool to operate.
 
-Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp.
+Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp. Someone who would rather have the whole landscape at once can ask for it in the menu; when it is full of life, only the sky still says what is achieved.
 
 **Key Characteristics:**
 - A drawn landscape in flat facets, lit from the left: pastel by day, dusk by night. It follows the theme of the system, until one is chosen in the menu.
@@ -99,9 +99,9 @@ The variables are named after these tokens, `--tn-ivory` and so on, and take oth
 ### Named Rules
 **The Season Rule.** The sky, the ground and the leaves follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
-**The Ambience Rule.** The valley is painted once, in full daylight. The season changes its paint, the ambience its light, and an unlit star takes both away: what it stands for is a model nobody has painted, pale by day and dark by night. The ambience is night with the dark theme of the system and day with the light one, or stays the one chosen in the menu. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
+**The Ambience Rule.** The valley is painted once, in full daylight. The season changes its paint, the ambience its light, and what no star has lit is still to paint: a bare model in the dark by night, and by day a drawing in pencil on paper, to colour in, on a ground in full colours. Nothing is veiled in grey. The ambience is night with the dark theme of the system and day with the light one, or stays the one chosen in the menu. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
 
-**The One Light Rule.** Warm light says “achieved”, or “you can act here”. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
+**The One Light Rule.** Warm light says “achieved”, or “you can act here”. The lamps of a valley full of life are the only exception, and somebody chose them. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
 
 **The Readable Rule.** In both lights and every season, text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
 
@@ -160,10 +160,15 @@ A star grows with the number of its sub-goals, up to about twice its size.
 Dots when there is something left to do, a line once done, a thinner and paler one when failed. The light always climbs from the sub-goal to its parent.
 
 ### Valley
-Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Everything is made of flat facets without an outline, the left side lighter than the right (`facets.ts` cuts the ground and the crowns of the trees, small facets along larger folds). Everything is drawn at one scale, ten units a metre. People only come where a star is lit, one scene at most under each constellation.
+Each star has its thing on the ground: a building for a main star, a tree, an animal or a boat for the others. Until its star is lit, only its shape shows. Painted, everything is made of flat facets without an outline, the left side lighter than the right (`facets.ts` cuts the ground and the crowns of the trees, small facets along larger folds). Everything is drawn at one scale, ten units a metre. One scene with people at most comes under each constellation.
+
+The menu says how much of it is there without waiting for the stars, by day and by night:
+- **As the stars light up**, unless another is chosen: each brings its thing, its lamp, its reflection and its people.
+- **In full colour**: everything is there, but only what is lit has a lamp, a reflection, smoke or people.
+- **Full of life**: all of it, whatever is lit.
 
 ### Pictures of the menu
-The ambiences, the seasons and the colours are chosen among small round landscapes, one line for each: a house by a lake, by day and by night, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night (`Vignette.tsx`).
+The ambiences, how much of the valley is there, the seasons and the colours are chosen among small round landscapes, one line for each: a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night (`Vignette.tsx`).
 
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
@@ -186,7 +191,7 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 ### Do:
 - **Do** write a sentence before drawing a control. It gives a fact or offers an action.
 - **Do** back up every colour that carries meaning with a shape or a word.
-- **Do** check a change of the landscape by day and by night, in the four seasons, on a phone, and in Safari and Firefox.
+- **Do** check a change of the landscape by day and by night, at the three levels of the valley, in the four seasons, on a phone, and in Safari and Firefox.
 - **Do** reuse the words of `sentence.tsx` and the drawings of `motifs.tsx` before making new ones.
 - **Do** paint in daylight colours, and let `palette.ts` make the night.
 

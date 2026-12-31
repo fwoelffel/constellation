@@ -100,7 +100,7 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("“Piano” has no date.")).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByText("“Send the tax return” is lit. In the valley, you can now see")).toBeFocused();
+  await expect(page.getByText("“Send the tax return” is lit. In the valley, it shows")).toBeFocused();
 });
 
 test("nothing is asked of another site, not even the typeface", async ({ page, baseURL }) => {

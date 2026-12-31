@@ -39,7 +39,7 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - Mark a goal as failed: it keeps its place and its links, is no longer due, can carry the day it failed, and can be tried again. It still counts in the progress of its parents, and never lights them.
 - Keep a journal of the goals: when each one was created, changed or linked. It is not shown, and it goes with the sky, in the saved file as in the export. A change taken back within ten minutes is not noted, and a deleted goal takes its history with it. Damaged, it never keeps the sky from opening.
 - Place the stars by itself. Nobody moves them.
-- Show in the valley what each lit star brings: a tree, a boat, a house for a main star.
+- Show in the valley what each lit star brings: a tree, a boat, a house for a main star. The menu can also show all of it without waiting for the stars: in full colour, where only what is lit has its lamp and its people, or full of life.
 
 **Lasting limits**
 - No reminders or notifications: the app never nags, its user comes to it.

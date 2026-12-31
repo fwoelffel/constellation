@@ -92,11 +92,18 @@ function Fir({ x, h, w, seed, tone, season }: FirProps) {
   );
 }
 
+/** One path for each shade. On paper there is only one colour: a single path then, with a line around the whole. */
+function Facets({ paths, shades, tone, seam }: { paths: readonly string[]; shades: readonly string[]; tone: Tone; seam?: number }) {
+  const colors = shades.map(tone);
+  const isPlain = new Set(colors).size === 1;
+  return (isPlain ? [paths.join("")] : paths).map(
+    (d, i) => d && <path key={i} className={isPlain ? "tn-mass" : undefined} d={d} fill={colors[i]} {...(seam && { stroke: colors[i], strokeWidth: seam })} />,
+  );
+}
 type Mass = readonly [x: number, y: number, rx: number, ry: number];
 /** A mass cut in facets, in these colours. */
 const Crown = ({ mass: [x, y, rx, ry], seed, colors, tone, sides }: { mass: Mass; seed: number; colors: readonly string[]; tone: Tone; sides?: number }) => {
-  const shades = crownShades(colors);
-  return crown(x, y, rx, ry, seed, sides).map((d, i) => d && <path key={i} d={d} fill={tone(shades[i]!)} />);
+  return <Facets paths={crown(x, y, rx, ry, seed, sides)} shades={crownShades(colors)} tone={tone} />;
 };
 /** The leaves of a tree, or its branches with a little snow on them. */
 function Leaves({ masses, seed, colors, tone, season }: { masses: readonly Mass[]; seed: number; colors: readonly string[]; tone: Tone; season: Season }) {
@@ -138,9 +145,7 @@ function Tiles({ a, b, c, d, rows = 3, cols = 7, seed, color, tone }: { a: Corne
     }
   return (
     <>
-      {paths.map((path, i) => (
-        <path key={i} d={path} fill={tone(shades[i]!)} stroke={tone(shades[i]!)} strokeWidth=".4" />
-      ))}
+      <Facets paths={paths} shades={shades} tone={tone} seam={0.4} />
       <path d={Array.from({ length: rows - 1 }, (_, i) => `M${at(0, (i + 1) / rows)}L${at(1, (i + 1) / rows)}`).join("")} stroke={tone(shaded(color, 0.34))} strokeWidth=".9" />
       <path d={`M${at(0, 0)}L${at(1, 0)}`} stroke={tone(bright(color, 0.4))} strokeWidth="1.8" strokeLinecap="round" />
     </>

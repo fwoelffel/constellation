@@ -185,7 +185,7 @@ describe("an answer", () => {
   it("tells what followed", () => {
     const all = done(setDone(trip, "Trip", true, TODAY));
     expect(text(sayLit(trip, all, all[0]!, null, TODAY, () => "un ponton"))).toBe(
-      "« Trip » est allumée, et « Billets » aussi. Au sol, tu vois maintenant un ponton et un ponton. Annuler, ou dis quel jour.",
+      "« Trip » est allumée, et « Billets » aussi. Au sol, regarde un ponton et un ponton. Annuler, ou dis quel jour.",
     );
     const climbed = done(setDone(trip, "Billets", true, TODAY));
     expect(text(sayLit(trip, climbed, climbed[1]!, null, TODAY, () => "un ponton"))).toContain(
@@ -226,7 +226,7 @@ it("ends the evening", () => {
   const end = (after: Sky, isBack = true) => text(sayEnd(before, after, NONE, () => "un moulin", isBack));
   expect(end(before)).toBe("C’est tout pour ce soir. Une étoile brille, comme tu l’avais laissée.");
   expect(end(before.map((g) => (g.id === "A" ? { ...g, ...lit } : g)))).toBe(
-    "C’est tout pour ce soir. « A » est allumée. Dans la vallée, tu vois maintenant un moulin.",
+    "C’est tout pour ce soir. « A » est allumée. Dans la vallée, elle montre un moulin.",
   );
   expect(end([...before, star("D"), star("E")])).toContain("« D » et « E » sont nouvelles dans le ciel.");
   expect(text(sayEnd(many(2), many(2), NONE, () => ""))).toBe(
