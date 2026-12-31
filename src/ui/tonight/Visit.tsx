@@ -1099,7 +1099,8 @@ export function Visit({
         </div>
 
         <header className="tn-edge">
-          {hasDots && facing ? (
+          <h1 className={hasDots && facing ? "tn-unseen" : undefined}>Constellation</h1>
+          {hasDots && facing && (
             <Dots
               size={size}
               stops={near.stops}
@@ -1107,8 +1108,6 @@ export function Visit({
               at={mode === "visit" ? stop : null}
               onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
             />
-          ) : (
-            <strong>Constellation</strong>
           )}
           <span className="tn-edge-words">
             {!isUnread && (

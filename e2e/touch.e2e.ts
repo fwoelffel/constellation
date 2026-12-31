@@ -204,7 +204,7 @@ test("in ?tonight, a long constellation scrolls under the finger, and the sky ab
   const steps = Array.from({ length: 20 }, (_, i) => goal(`s${i}`, `Step ${i + 1}.`, 100 + i * 60, 500, { parentIds: ["j"] }));
   await openTonight(page, [goal("j", "Japan", 640, 300), ...steps]);
   await button(page, "Begin the visit").click();
-  await expect(page.getByRole("heading")).toContainText("Japan");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("Japan");
   // iOS scrolls nothing that lets the finger through, which no engine of Playwright shows.
   await expect(page.locator(".tn-voice")).toHaveCSS("pointer-events", "auto");
 
@@ -222,4 +222,39 @@ test("in ?tonight, a long constellation scrolls under the finger, and the sky ab
   const { x, y, width, height } = (await inSky(page, "Japan").boundingBox())!;
   await page.touchscreen.tap(x + width / 2, y + height / 2);
   await expect(button(page, "Back to the sky")).toBeVisible();
+});
+
+test("in ?tonight, a finger has a line of 44 px to aim at, and fields do not zoom the page", async ({ page }) => {
+  await openTonight(page, orchard());
+  /** What a finger can hit around each control. The words of a sentence are left out: the nearest one is pressed. */
+  const small = () => page.evaluate(() => {
+    const controls = [...document.querySelectorAll<HTMLElement>(".tonight :is(button:not(.tn-star), input)")];
+    return controls.filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest("[inert]")).flatMap((e) => {
+      e.scrollIntoView({ block: "center" });
+      const { x, y, width, height } = e.getBoundingClientRect();
+      const isHit = (dx: number, dy: number) => {
+        const hit = document.elementFromPoint(x + width / 2 + dx, y + height / 2 + dy);
+        return hit !== null && (e.contains(hit) || hit.closest("label")?.contains(e) === true);
+      };
+      const reach = (dx: number, dy: number) => {
+        let far = 0;
+        while (far < 60 && isHit(dx * (far + 1), dy * (far + 1))) far++;
+        return far;
+      };
+      const isLarge = reach(-1, 0) + reach(1, 0) >= 22 && reach(0, -1) + reach(0, 1) >= 42; // whole pixels only
+      return isLarge ? [] : [`${e.ariaLabel ?? e.textContent} ${Math.round(width)}x${Math.round(height)}`];
+    });
+  });
+  await expect(button(page, "Begin the visit")).toBeVisible();
+  await expect.poll(small).toEqual([]);
+  await button(page, "Begin the visit").tap();
+  await expect(page.getByRole("checkbox", { name: "Seedlings" })).toBeVisible();
+  await expect.poll(small).toEqual([]);
+  await inSky(page, "Orchard").press("Enter");
+  await button(page, "Details").tap();
+  await button(page, "on a day to come").press("Enter");
+  const day = page.getByLabel("The day it lights up");
+  await expect(day).toBeVisible();
+  await expect.poll(small).toEqual([]);
+  expect(await day.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
 });

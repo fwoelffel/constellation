@@ -80,7 +80,7 @@ test("a cut keeps the sky and the title being written, which is saved once the s
   await expect(page.getByText(offline)).toHaveCount(0, { timeout: 10_000 });
   await expect(ink(page, "Title")).toHaveText("Piano for four hands");
   await ink(page, "Title").press("Enter");
-  await expect(page.getByRole("heading")).toContainText("“Piano for four hands” has no date");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("“Piano for four hands” has no date");
   await expect.poll(onDisk).toContain("Piano for four hands");
 });
 

@@ -161,7 +161,7 @@ test("the first evening writes star after star, found again later", async ({ pag
 test("a star page changes its title and its day; a refusal keeps the text, and Escape gives it up", async ({ page }) => {
   await openTonight(page, sky);
   await inSky(page, "Piano").click();
-  const heading = page.getByRole("heading");
+  const heading = page.getByRole("heading", { level: 2 });
   await button(page, "Piano").click();
   await ink(page, "Title").fill("Piano for four hands");
   await page.keyboard.press("Enter");
@@ -211,7 +211,7 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await expect(page.getByText("“Send the tax return” is lit.")).toBeFocused();
   await tabTo(page, named(page, "Send the tax return"));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(named(page, "Send the tax return")).toBeFocused();
 
@@ -406,7 +406,7 @@ test("a past day kept for a dark star lights it, even the one it had before", as
   await openTonight(page, [goal("p", "Piano", 200, 300, { doneOn: "2027-01-02" })]);
   await inSky(page, "Piano").click();
   await openLightUpDay(page);
-  await expect(page.getByRole("heading")).toContainText("will light itself on a day to choose");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("will light itself on a day to choose");
   await page.getByLabel("The day it lights up").fill("2027-01-02");
   await button(page, "Keep this day").click();
   await expect(inSky(page, "Piano, done")).toBeVisible();
@@ -794,7 +794,7 @@ test("on a phone, the visit goes through each constellation, then the stars on t
   await openTonight(page, trip, EIGHT_WEEKS_AGO);
   await begin(page).click();
   const tour = page.getByRole("navigation", { name: "Visit" });
-  const heading = page.getByRole("heading");
+  const heading = page.getByRole("heading", { level: 2 });
   await expect(heading).toContainText("Japan");
   await expect(heading).toBeFocused();
   await expect(page.getByText("Is it done?")).toHaveCount(1);
@@ -846,7 +846,7 @@ test("a finger that swipes the sky, or the words, goes to the next constellation
     for (let i = 1; i <= 6; i++) await touch("touchMove", from + ((to - from) * i) / 6);
     await touch("touchEnd");
   };
-  const heading = page.getByRole("heading");
+  const heading = page.getByRole("heading", { level: 2 });
   await swipe(320, 60, 640);
   await expect(heading).toContainText("Japan");
   await swipe(320, 60, 200);
@@ -876,7 +876,7 @@ test("the sky stays under the finger that turns it, and comes back when it is le
   await expect.poll(async () => Math.abs((await middle()) - (rest - 43))).toBeLessThan(2);
   await touch("touchEnd");
   await expect.poll(middle).toBeCloseTo(rest);
-  await expect(page.getByRole("heading")).toContainText("Japan");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("Japan");
 });
 
 test("on a phone, every star is written on one page over the sky, and a title leads back to its constellation", async ({ page }) => {
@@ -890,7 +890,7 @@ test("on a phone, every star is written on one page over the sky, and a title le
   await line(page, "Plant the tomatoes").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button(page, "Back to the sky").click();
-  await expect(page.getByRole("heading")).toContainText("Garden");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("Garden");
 });
 
 test("beside the sky, every star stays on its page until it is hidden, and the choice is kept", async ({ page }) => {
@@ -1355,4 +1355,14 @@ test("people hold still when asked, and are there when the valley was already he
   await button(page, "Look around on my own").click();
   await expect(inValley(page, ".tn-come")).toHaveCSS("opacity", "1", { timeout: 15_000 });
   expect(await life(page, "running", moves)).toEqual([]);
+});
+
+test("the words stay readable with the colours of the system, on a light theme", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari has no forced colours");
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  await openTonight(page, sky);
+  for (const words of [page.locator("[data-speech]"), begin(page), button(page, "Menu")]) {
+    const light = await words.evaluate((e) => Math.min(...getComputedStyle(e).color.match(/\d+/g)!.slice(0, 3).map(Number)));
+    expect(light).toBeGreaterThan(150);
+  }
 });

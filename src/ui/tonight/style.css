@@ -63,6 +63,12 @@ body {
   color-scheme: dark;
   accent-color: var(--tn-ivory);
 }
+/* A drawing, which stays dark whatever the theme: so do the words on it, or black would be on black. */
+@media (forced-colors: active) {
+  .tonight {
+    forced-color-adjust: none;
+  }
+}
 /* The sky takes the air of the season. */
 .tonight,
 .tonight .tn-sky {
@@ -840,6 +846,11 @@ body {
 }
 
 /* Words */
+/* Only heard. */
+.tonight .tn-unseen {
+  position: absolute;
+  clip-path: inset(50%);
+}
 .tonight .tn-edge {
   position: absolute;
   z-index: 2;
@@ -850,7 +861,8 @@ body {
   padding: 12px 34px;
   pointer-events: none;
 }
-.tonight .tn-edge strong {
+.tonight .tn-edge :is(h1, strong) {
+  margin: 0;
   font-weight: 300;
   font-size: 17px;
   color: var(--tn-text);
@@ -1073,7 +1085,7 @@ body {
   border-radius: 2px;
 }
 .tonight .tn-acts input[type="date"] {
-  min-height: 38px;
+  min-height: 44px;
 }
 .tonight .tn-after {
   color: #f6f1de;
@@ -1696,11 +1708,14 @@ body {
     font-size: 15px;
   }
   /* There is no room for both. */
-  .tonight .tn-edge:has(.tn-undo) strong:not(.tn-count),
+  .tonight .tn-edge:has(.tn-undo) h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
   .tonight .tn-edge:has(.tn-dots, .tn-count) .tn-undo span {
     display: none;
   }
-  .tonight .tn-edge strong {
+  .tonight .tn-edge :is(h1, strong) {
     font-size: 15px;
   }
   .tonight .tn-voice {
