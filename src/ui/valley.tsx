@@ -47,8 +47,8 @@ function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLak
   return way.length > 0 ? `M${side(1).join("L")}L${side(-1).toReversed().join("L")}z` : "";
 }
 
-/** What a star shows on the ground. `k`: its scale; `depth`: from 0 on the far side of the lake to 1 at your feet. */
-export type Thing = { key: string; stop: number; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number };
+/** What a star shows on the ground. `k`: its scale; `depth`: from 0 on the far side of the lake to 1 at your feet; `isHome`: the home of a main star, large in the open. */
+export type Thing = { key: string; stop: number; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number; isHome: boolean };
 
 /** The part of the valley that people take, for two scenes not to meet. */
 type Box = Readonly<{ left: number; right: number; top: number; bottom: number }>;
@@ -66,9 +66,20 @@ export type Ground = Readonly<{
   lamps: Lamps;
   /** The light of a lamp, for who carries one: the id of a gradient. */
   glow: string;
+  /** Moves some of it where the ground has a place for it. */
+  arrange?: (things: readonly Thing[]) => readonly Thing[];
+  /** Where the ground keeps room for a few people, and near what they are; asked once `arrange` is done. */
+  clearings?: (host: Thing) => readonly Patch[];
+  /** Where the ground is too full for people to stay. */
+  isRough?: (at: Spot) => boolean;
+  /** Who can be out today. */
+  isOut?: (who: Company) => boolean;
 }>;
 
-export function valleyOf({ plan, today, look: { time }, reveal }: LandProps, { shore, fold, sizeAt, lamps, glow }: Ground) {
+export function valleyOf(
+  { plan, today, look: { time }, reveal }: LandProps,
+  { shore, fold, sizeAt, lamps, glow, arrange = (all) => all, clearings = () => [], isRough = () => false, isOut = () => true }: Ground,
+) {
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
   const phone = isPhone(size);
@@ -83,7 +94,7 @@ export function valleyOf({ plan, today, look: { time }, reveal }: LandProps, { s
   const floor = (x: number, stop: number) => Math.min(H - 14, crest(size, x - homeOf(stop) + W / 2, whole) - 8);
 
   // What a star shows is right under it, or next to it when another one already stands there; near or far, so that the valley has depth.
-  const things: Thing[] = plan.stops.flatMap(({ goals, x0, w, root }, stop) => {
+  const planned: Thing[] = plan.stops.flatMap(({ goals, x0, w, root }, stop) => {
     // Face to face with a constellation, the home of its main star stands in the open, large; a shared star shows its part here too.
     const hasView =
       goals.length > 1 || plan.stops.every((other, i) => i === stop || Math.abs(other.centre - x0 - w / 2) >= W / 2);
@@ -134,9 +145,11 @@ export function valleyOf({ plan, today, look: { time }, reveal }: LandProps, { s
         y,
         k: sizeAt(y) * (whole ? Math.max(0.64, Math.min(1, room / (78 * k))) : 1.14),
         depth: (y - horizon) / depth,
+        isHome,
       };
     });
   });
+  const things = arrange(planned);
   // One path, from house to house and over the bridges.
   const halts = things
     .filter(({ kind }) => lamps[kind] || kind === "bridge")
@@ -224,6 +237,7 @@ export function valleyOf({ plan, today, look: { time }, reveal }: LandProps, { s
   /** Whether somebody can stay there, with nothing in the way nor in front. */
   const isClear = (at: Spot, stop: number, around: readonly Thing[]) =>
     isOpen(at, stop) &&
+    !isRough(at) &&
     around.every(
       (one) =>
         Math.abs(one.x - at.x) > 70 * one.k ||
@@ -261,6 +275,11 @@ export function valleyOf({ plan, today, look: { time }, reveal }: LandProps, { s
   /** Room for a few people near one of these, who need this much on the left and on the right. */
   const patchOf = (hosts: readonly Thing[], left: number, right: number): Place<Patch> | null => {
     const around = nextTo(hosts);
+    for (const host of hosts)
+      for (const at of clearings(host)) {
+        const box = { left: at.x - left * at.k, right: at.x + right * at.k, top: at.y - 17 * at.k, bottom: at.y + 3 * at.k };
+        if (isFree(box) && isOpen(at, host.stop)) return { at, box, host: host.key };
+      }
     for (const host of hosts)
       for (const down of [8, 20, 34, -6, -22, -38])
         for (const off of [-90, 90, -120, 120, -155, 155, -40, 40, 0]) {
@@ -345,7 +364,7 @@ export function valleyOf({ plan, today, look: { time }, reveal }: LandProps, { s
     for (const [stop, { root }] of plan.stops.entries()) {
       if (company.has(stop)) continue;
       const lit = lights.filter((thing) => thing.stop === stop);
-      const come = companyOf(today, root.id, (who) => sceneOf(who, lit, stop));
+      const come = companyOf(today, root.id, (who) => (isOut(who) ? sceneOf(who, lit, stop) : null));
       if (!come) continue;
       if (come.scene.box) taken.push(come.scene.box);
       company.set(stop, { ...come.scene, key: `${root.id}-${come.who}-${come.scene.host}` });
