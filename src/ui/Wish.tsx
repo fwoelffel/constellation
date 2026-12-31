@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { withUndo, type PageProps, type WritingProps, type Written } from "./pages";
+import { useOnceShown, withUndo, type PageProps, type WritingProps, type Written } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import { sayAdded, sayDay, sayRefusal, tell, UNDO } from "./words";
 
@@ -34,8 +34,9 @@ export function Wish({
   const [date, setDate] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const day = useRef<HTMLInputElement>(null);
+  const onceShown = useOnceShown();
   const focusOn = (place: string) =>
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(place)?.focus({ preventScroll: true }));
+    onceShown(() => box.current?.querySelector<HTMLElement>(place)?.focus({ preventScroll: true }));
   /** What is refused stays where it is written. */
   const stay = (place: string) => {
     focusOn(place);

@@ -1,5 +1,5 @@
 // What the pages share: a star, a new one, the list of them all.
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { Outcome, SkySession, SkyState } from "@/application/sky-session";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import type { Hands } from "./sentence";
@@ -40,3 +40,10 @@ export type PageProps = {
 /** The words of an answer, and the way to take it back if they do not hold it. */
 export const withUndo = ({ said, canUndo }: Answer): Told =>
   !canUndo || said.includes(UNDO) ? said : [...said, said.length > 0 ? " " : "", UNDO, "."];
+
+/** Moves the focus once what was just changed is on the page: with it, not at the next frame, or a key pressed meanwhile would be lost. */
+export function useOnceShown() {
+  const [then, setThen] = useState<{ run(): void } | null>(null);
+  useEffect(() => then?.run(), [then]);
+  return (run: () => void) => setThen({ run });
+}

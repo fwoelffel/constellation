@@ -10,7 +10,7 @@ import { EveryStar } from "./EveryStar";
 import { foundOf, Hill } from "./Land";
 import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
-import { lightOn, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
+import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
 import { between, greensIn, nameOf, paint, SEASONS, timeIn, wholeOf, type Season } from "./season";
 import { WriteLine } from "./Lines";
@@ -174,20 +174,20 @@ export function Visit({
   const answer = isTold ? live : null;
 
   /** The words have changed: the keyboard and screen readers go back to them. */
-  const speak = (...places: string[]) => {
+  const goToWords = (...places: string[]) => {
     voice.current?.scrollTo(0, 0);
-    requestAnimationFrame(() => {
-      const page = document.querySelector(".tn-index[aria-modal]") ?? voice.current;
-      [...places, "[data-answer]", "h2, [data-speech]", ".tn-ink"]
-        .map((place) => page?.querySelector<HTMLElement>(place))
-        .find(Boolean)
-        ?.focus({ preventScroll: true });
-    });
+    const page = document.querySelector(".tn-index[aria-modal]") ?? voice.current;
+    [...places, "[data-answer]", "h2, [data-speech]", ".tn-ink"]
+      .map((place) => page?.querySelector<HTMLElement>(place))
+      .find(Boolean)
+      ?.focus({ preventScroll: true });
   };
+  const onceShown = useOnceShown();
+  const speak = (...places: string[]) => onceShown(() => goToWords(...places));
   /** Only if what had the focus is gone. */
   const speakIfLost = () =>
-    requestAnimationFrame(() => {
-      if (document.activeElement === document.body) speak();
+    onceShown(() => {
+      if (document.activeElement === document.body) goToWords();
     });
   const hush = () => {
     setTold(false);
@@ -343,12 +343,12 @@ export function Visit({
     setOpen(null);
     if (isFromWish) return setPage("wish");
     const word = opener.current;
-    requestAnimationFrame(() => {
+    onceShown(() => {
       const star =
         (isFromList && document.getElementById(`tn-row-${id}`)) ||
         (word && voice.current?.querySelector<HTMLElement>(`[data-word="${word}"]`)) ||
         document.getElementById(`tn-star-n-${id}`);
-      if (!star?.checkVisibility({ visibilityProperty: true })) return speak();
+      if (!star?.checkVisibility({ visibilityProperty: true })) return goToWords();
       star.focus({ preventScroll: true });
       if (voice.current?.contains(star)) star.scrollIntoView({ block: "nearest" });
     });
@@ -374,12 +374,12 @@ export function Visit({
     const [from, word] = [page, opener.current];
     hush();
     setPage(null);
-    requestAnimationFrame(() => {
+    onceShown(() => {
       const opening =
         (word && voice.current?.querySelector<HTMLElement>(`[data-word="${word}"]`)) ||
         document.getElementById(`tn-open-${from}`);
       if (opening) opening.focus();
-      else speak();
+      else goToWords();
     });
   };
 
@@ -541,7 +541,7 @@ export function Visit({
   });
   // The evening before had the focus, and so may a star taken out by another device, or an answer the server did not keep.
   useEffect(() => {
-    if (gone > 0 || state.notice || evening.n > 0) speakIfLost();
+    if ((gone > 0 || state.notice || evening.n > 0) && document.activeElement === document.body) goToWords();
   }, [gone, state.notice, evening.n]);
 
   const nearest = (x: number) =>
@@ -582,6 +582,7 @@ export function Visit({
         else if (sheet > 0 && document.activeElement?.closest(".tn-index")) closeList();
       } else if (isUnread) return;
       else if (event.key === "i") {
+        event.preventDefault(); // or a title that is refused, and gets the focus back, would take the letter
         if (page === "index") closePage();
         else if (sheet > 0) closeList();
         else openPage("index");
