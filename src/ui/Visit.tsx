@@ -12,7 +12,7 @@ import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
-import { between, greensIn, nameOf, paint, SEASONS, timeIn, wholeOf, type Light, type Season } from "./season";
+import { between, greensIn, nameOf, paint, SEASONS, timeIn, wholeOf, type Light, type Reveal, type Season } from "./season";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
@@ -64,6 +64,9 @@ type VisitProps = WritingProps & {
   /** The ambience chosen; null: the one of the system. `light` is the one that is seen. */
   ambience: Light | null;
   onAmbience(ambience: Light | null): void;
+  /** What the valley shows without waiting for its stars; null: nothing. */
+  reveal: Reveal | null;
+  onReveal(reveal: Reveal | null): void;
   light: Light;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
@@ -84,6 +87,8 @@ export function Visit({
   onAccent,
   ambience,
   onAmbience,
+  reveal,
+  onReveal,
   light,
   plans: { near, whole },
   sheet,
@@ -764,7 +769,7 @@ export function Visit({
   const isTour = hasRows && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
-  const scene = { sky, today, look, open: open ?? added, wave, spoken, onOpen: openStar };
+  const scene = { sky, today, look, reveal, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
   // Nothing would move in a sky without dates.
   const days = (day > 0 || sky.some((g) => g.due && !g.done && !g.failed)) && (
@@ -1166,6 +1171,8 @@ export function Visit({
               onAccent={onAccent}
               ambience={ambience}
               onAmbience={onAmbience}
+              reveal={reveal}
+              onReveal={onReveal}
               file={file}
               leave={leave}
               onPick={!isShared && state.storage !== "offline" && pick}
