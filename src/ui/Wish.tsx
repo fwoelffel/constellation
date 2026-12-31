@@ -225,7 +225,7 @@ export function Wish({
       ) : (
         <div className="tn-acts">
           <button type="button" className="tn-light" onClick={() => put()}>
-            <Mark of="ring" />
+            <Mark of="ember" />
             {t("wish.put")}
           </button>
           {sky.length > 0 && (

@@ -125,7 +125,7 @@ const INTERFACE = {
   day: {
     "--tn-deep": "#fdf4f1",
     "--tn-panel": "#f8edf2",
-    "--tn-well": "#fffaf7", // fields, and stars to light
+    "--tn-well": "#fffaf7", // fields
     "--tn-line": "#7a70a6",
     "--tn-dots": "#6b6299",
     "--tn-rim": "#4d467c",

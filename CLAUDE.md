@@ -13,7 +13,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/application/` — use cases and ports.
 - `src/adapters/` — implementations of the ports (memory, localStorage, server).
 - `src/ui/` — React components; does not know the adapters. The sky is told in sentences, whose words are the controls. A phone shows one constellation per screen; “Every star” writes them all on one page, which stays beside the sky from 1000px wide.
-  - `App.tsx` measures the page, `Visit.tsx` leads the evening, `Scene.tsx` draws the sky and `Land.tsx` the valley. `layout.ts` says where everything stands, `turn.ts` how the sky turns.
+  - `App.tsx` measures the page, `Visit.tsx` leads the evening, `Scene.tsx` draws the sky and `Land.tsx` the valley. `layout.ts` says where everything stands, `turn.ts` how the sky turns. `Light.tsx` draws the light of a star, the same in the sky, in a list and in a sentence; `milk.ts` paints the Milky Way along the links by night, once, in colours of its own.
   - `words.ts` writes the sentences, `sentence.tsx` makes their words work. `language.ts` holds the language of the interface, `locales/` its texts.
   - `palette.ts` holds the colours: the valley in daylight, what the season paints again, and what the ambience, day or night, makes of them. `facets.ts` cuts the ground and the trees in flat facets.
   - `Vignette.tsx` draws the small landscapes of the menu, for the ambiences, the levels of the valley, the seasons and the colours.

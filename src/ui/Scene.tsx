@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { dueStatusOf, isLeaf, progressOf, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
+import { chance, seedOf } from "./chance";
 import { starName } from "./wording";
 import { Land } from "./Land";
 import {
@@ -25,9 +26,12 @@ import {
   type Label,
   type Named,
   type Plan,
+  type Spot,
 } from "./layout";
 import { quote, t } from "./language";
-import type { Look } from "./palette";
+import { Fallen, Lit, raysOf, Unlit } from "./Light";
+import { BEND, countFor, DRAWINGS, grainsOf, paintAhead, pieceFor, type Hue } from "./milk";
+import type { Light, Look } from "./palette";
 import type { Reveal } from "./season";
 import { drawTrails, facing, held, paceOf, recounted, seenAt, towards, turnOf, type Grip, type Moment, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
@@ -97,13 +101,36 @@ function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel) {
     if (isMoved(el, `${light}`)) el.style.opacity = light === 1 ? "" : `${light}`;
     if (!start || !end) continue;
     const [a, b] = [start, end];
-    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
-    const [ra, rb] = [Number(el.dataset["gap"]), Number(el.dataset["end"])];
-    const ends = Object.entries({ x1: a.x + ux * ra, y1: a.y + uy * ra, x2: b.x - ux * rb, y2: b.y - uy * rb });
-    for (const line of el.querySelectorAll("line"))
-      if (isMoved(line, ends.join())) for (const [name, value] of ends) line.setAttribute(name, String(value));
-    if (el.dataset["runs"]) for (const [name, value] of ends) el.style.setProperty(`--tn-${name}`, `${value}px`);
+    const bend = Number(el.dataset["bend"]);
+    const via = { x: (a.x + b.x) / 2 - (b.y - a.y) * bend, y: (a.y + b.y) / 2 + (b.x - a.x) * bend };
+    /** At this distance from the star, on the way to the other one. */
+    const off = (star: Spot, gap: number) => {
+      const far = gap / (Math.hypot(via.x - star.x, via.y - star.y) || 1);
+      return `${star.x + (via.x - star.x) * far} ${star.y + (via.y - star.y) * far}`;
+    };
+    const way = `M${off(a, Number(el.dataset["gap"]))}Q${via.x} ${via.y} ${off(b, Number(el.dataset["end"]))}`;
+    for (const line of el.querySelectorAll(".tn-way")) if (isMoved(line, way)) line.setAttribute("d", way);
+    if (el.dataset["runs"]) el.style.setProperty("--tn-way", `path("${way}")`);
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    for (const milk of el.querySelectorAll<SVGImageElement>(".tn-milk")) {
+      const piece = pieceFor(milk.dataset["hue"] as Hue, long, Number(milk.dataset["length"]), Number(el.dataset["drawing"]));
+      if (milk.dataset["piece"] !== piece.key) {
+        milk.dataset["piece"] = piece.key;
+        milk.dataset["length"] = `${piece.length}`;
+        for (const [name, value] of Object.entries(piece.picture)) milk.setAttribute(name, `${value}`);
+      }
+      // Turned over for the side of the bend, and end for end by chance: each piece makes several.
+      const [along, across] = [Math.hypot(dx, dy) / piece.length, Math.sqrt(long / piece.length) * Math.sign(bend)];
+      const laid = `translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI}) scale(${along * (Math.abs(bend) > BEND ? 1 : -1)} ${across})`;
+      if (isMoved(milk, laid)) milk.setAttribute("transform", laid);
+    }
+    const count = countFor(long, parseInt(el.dataset["grains"] ?? "0"));
+    const isBroken = el.dataset["broken"] !== undefined;
+    const grains = `${count} ${isBroken}`;
+    if (el.dataset["grains"] === grains) continue;
+    el.dataset["grains"] = grains;
+    el.style.setProperty("--tn-grains", grainsOf(count, seedOf(el.dataset["from"]!), isBroken));
   }
 }
 
@@ -241,10 +268,6 @@ function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, l
   }, [scene, plan, land, isShown, isHeld, sky, today, look, reveal]); // each of them can draw some again
 }
 
-/** The four branches of a lit star, the ones on the sides a little shorter. */
-const raysOf = (long: number, thin: number) =>
-  `M0 ${-long}Q${thin} ${-thin} ${long * 0.8} 0Q${thin} ${thin} 0 ${long}Q${-thin} ${thin} ${-long * 0.8} 0Q${-thin} ${-thin} 0 ${-long}z`;
-
 function Glyph({
   goal,
   r,
@@ -260,30 +283,16 @@ function Glyph({
   delay: number;
   dawn: number;
 }) {
-  if (goal.failed) return <circle r={Math.max(3.4, r * 0.5)} className="tn-ember" />;
+  if (goal.failed) return <Fallen r={r * 1.2} seed={seedOf(goal.id)} />;
   const isMain = goal.parentIds.length === 0;
-  // Lit sub-goals make it dawn, up to half of the light: the rest only comes with its own check.
-  const ring = (
-    <>
-      <circle r={r} className="tn-ring" />
-      {isMain && <circle r={r + 4} className="tn-ring tn-ring-main" />}
-      <circle
-        r={r * 0.62}
-        className="tn-dawn"
-        opacity={share > 0 && (fresh || !goal.done) ? 0.2 + share * 0.3 : 0}
-        style={{ transitionDelay: `${dawn}ms` }}
-      />
-    </>
-  );
-  if (!goal.done) return ring;
-  const long = r * (isMain ? 2.7 : 2.4);
-  const rays = raysOf(long, r * 0.2);
+  const unlit = <Unlit r={r} isMain={isMain} share={share} delay={dawn} />;
+  if (!goal.done) return unlit;
   return (
     <>
-      {/* The ring waits for the light, and only goes when it is there. */}
+      {/* The ember waits for the light, and only goes when it is there. */}
       {fresh && (
         <g className="tn-was" style={{ "--tn-delay": `${delay}ms` } as CSSProperties}>
-          {ring}
+          {unlit}
         </g>
       )}
       <g
@@ -292,11 +301,8 @@ function Glyph({
         data-main={isMain || undefined}
         style={{ "--tn-delay": `${delay}ms` } as CSSProperties}
       >
-        <circle r={r * 5.5} fill="url(#tn-halo)" className="tn-halo" />
         {fresh && <circle r={r * (isMain ? 9 : 4)} className="tn-wavefront" />}
-        {isMain && <path className="tn-rays" d={rays} transform="rotate(45) scale(.5)" />}
-        <path className="tn-rays" d={rays} />
-        <circle r={r * 0.62} className="tn-core" />
+        <Lit r={r} isMain={isMain} seed={seedOf(goal.id)} />
       </g>
     </>
   );
@@ -305,11 +311,23 @@ function Glyph({
 /** How far from the star its satellites turn. */
 const orbitOf = (goal: Goal, r: number) => (goal.done ? r * 2 + 9 : r + 14);
 
-/** Around the open star, one satellite for each star that helps it: four branches once lit, a ring to do, a dot when failed. */
+/** From one dot to the next, on the circle around the open star. */
+const DOT = 5;
+/** Around the open star, one satellite for each star that helps it, as it is in the sky. */
 function Satellites({ kids, orbit }: { kids: readonly Goal[]; orbit: number }) {
   const small = Math.min(1, 14 / kids.length);
+  // The dots of the circle stop before each satellite: they would blur its shape.
+  const part = (2 * Math.PI * orbit) / kids.length;
+  const dots = Math.max(0, Math.floor((part - 18 * small) / DOT));
+  const gap = part - dots * DOT;
   return (
     <g className="tn-turning">
+      <circle
+        r={orbit}
+        className="tn-open"
+        transform={`rotate(${(180 * gap) / (Math.PI * orbit) / 2 - 60})`}
+        style={{ strokeDasharray: `${`0.1 ${DOT - 0.1} `.repeat(dots)}0.1 ${gap - 0.1}` }}
+      />
       {(["done", "todo", "failed"] as const)
         .flatMap((state) =>
           kids.filter((kid) => (kid.failed ? "failed" : kid.done ? "done" : "todo") === state).map((kid) => ({ kid, state })),
@@ -317,11 +335,11 @@ function Satellites({ kids, orbit }: { kids: readonly Goal[]; orbit: number }) {
         .map(({ kid, state }, i) => (
           <g key={kid.id} transform={`rotate(${(360 * i) / kids.length - 60}) translate(${orbit}) scale(${small})`}>
             {state === "done" ? (
-              <path d={raysOf(7.5, 1.4)} className="tn-core" />
+              <path d={raysOf(8, 2.4)} className="tn-core" />
             ) : state === "todo" ? (
-              <circle r="3.2" className="tn-ring" />
+              <circle r="2.3" className="tn-cold" />
             ) : (
-              <circle r="2.4" className="tn-ember" />
+              <Fallen r={5} seed={seedOf(kid.id)} grains={6} />
             )}
           </g>
         ))}
@@ -337,10 +355,12 @@ type StarsProps = {
   open: GoalId | null;
   wave: Wave | null;
   delays: ReadonlyMap<GoalId, number>;
+  light: Light;
 };
 /** Drawn when the sky changes, never because a star moves. */
-const Stars = memo(function Stars({ plan, sky, links, open, wave, delays }: StarsProps) {
+const Stars = memo(function Stars({ plan, sky, links, open, wave, delays, light }: StarsProps) {
   const { size, radii } = plan;
+  useEffect(() => (light === "night" ? paintAhead() : undefined), [light]);
   const first = wave && sky.find((g) => g.parentIds.length === 0 && wave.delays.has(g.id) && g.done);
   const landing = (id: GoalId) => Math.max(0, ...(wave?.runs.filter((run) => run.to === id).map((run) => run.delay + RUN) ?? []));
   return (
@@ -358,43 +378,57 @@ const Stars = memo(function Stars({ plan, sky, links, open, wave, delays }: Star
         </g>
       )}
       {plan.guests.map(({ key, goal }) => (
-        <g key={key} data-from={key} data-to={goal.id} data-gap="0" data-end="0">
-          <line className="tn-same" />
+        <g key={key} data-from={key} data-to={goal.id} data-gap="0" data-end="0" data-bend="0">
+          <path className="tn-way tn-same" />
         </g>
       ))}
       {links.map(({ goal, from, to }) => {
         const run = goal.done ? wave?.runs.find((r) => r.from === goal.id && r.to === to) : undefined;
+        const seed = seedOf(from + to);
+        const bend = (seed % 2 ? 1 : -1) * BEND * (0.7 + 0.6 * chance(seed));
+        // In turn, for two rivers into the same star to be different.
+        const drawing = (seedOf(to) + links.filter((link) => link.to === to).findIndex((link) => link.from === from)) % DRAWINGS;
         return (
           <g
             key={`${from} ${to}`}
             data-from={from}
             data-to={to}
-            data-gap={radii.get(goal.id)! + 5}
+            data-gap={radii.get(goal.id)! + (goal.failed ? 10 : 5)}
             data-end={radii.get(to)! + (plan.stops.some(({ root }) => root.id === to) ? 9 : 5)}
+            data-bend={bend}
+            data-drawing={drawing}
+            data-broken={goal.failed || undefined}
             data-runs={run && true}
+            style={{ "--tn-delay": `${run?.delay ?? 0}ms` } as CSSProperties}
           >
+            {light === "night" && !goal.failed && (
+              <g className="tn-milky">
+                {(!goal.done || run) && <image className={run ? "tn-milk tn-cools" : "tn-milk"} data-hue="cold" />}
+                {goal.done && <image className="tn-milk" data-hue="warm" data-run={run && true} />}
+              </g>
+            )}
             {run && (
-              <line
+              <path
                 key={`was ${wave!.key}`}
-                className="tn-link tn-was"
+                className="tn-way tn-link tn-was"
+                pathLength={1}
                 data-state="todo"
                 style={{ "--tn-delay": `${run.delay + RUN * 0.7}ms` } as CSSProperties}
               />
             )}
-            <line
+            <path
               key={run ? wave!.key : 0}
-              className="tn-link"
-              pathLength={goal.done ? 1 : undefined}
-              data-state={goal.failed ? "failed" : goal.done ? "done" : "todo"}
+              className="tn-way tn-link"
+              pathLength={1}
+              data-state={goal.done ? "done" : "todo"}
               data-run={run && true}
-              style={{ "--tn-delay": `${run?.delay ?? 0}ms` } as CSSProperties}
             />
             {run && (
-              <g key={`run ${wave!.key}`} style={{ "--tn-delay": `${run.delay}ms` } as CSSProperties}>
-                <line pathLength={1} className="tn-trail" />
+              <g key={`run ${wave!.key}`}>
+                <path pathLength={1} className="tn-way tn-trail" />
                 <g className="tn-run">
                   <circle r="16" fill="url(#tn-halo)" />
-                  <circle r="4.2" fill="#fffbef" />
+                  <circle r="3" className="tn-core" />
                 </g>
               </g>
             )}
@@ -409,8 +443,13 @@ const Stars = memo(function Stars({ plan, sky, links, open, wave, delays }: Star
         const orbit = total > 0 ? orbitOf(goal, r) : r + 12;
         return (
           <g key={key} data-at={key}>
-            {open === goal.id && <circle r={orbit} className="tn-open" />}
-            {key !== goal.id && <circle r={r + 6} className="tn-double" />}
+            {open === goal.id && total === 0 && <circle r={orbit} className="tn-open" />}
+            {key !== goal.id && (
+              <g className="tn-double">
+                <circle r={r + 6} />
+                <circle r="1.9" cx={(r + 6) * 0.8} cy={(r + 6) * -0.6} className="tn-cold" />
+              </g>
+            )}
             {arrival > 0 && !fresh && (
               <circle key={wave!.key} r={r * 3} className="tn-ripple" style={{ "--tn-delay": `${arrival}ms` } as CSSProperties} />
             )}
@@ -806,7 +845,7 @@ const View = memo(
 
     return (
       <div className="tn-scene" ref={scene} data-whole={whole || undefined} data-off={!isShown || undefined} inert={!isShown}>
-        <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} />
+        <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} light={look.light} />
         <div className="tn-land" data-land>
           <Turning of={look}>
             {(of, turn) => (

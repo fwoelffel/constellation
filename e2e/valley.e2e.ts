@@ -527,3 +527,17 @@ for (const scheme of ["light", "dark"] as const)
       expect(least, name).toBe(1);
     }
   });
+
+test("the Milky Way lies along the links by night, golden once lit, and not by day nor to a star that failed", async ({ page }) => {
+  const kid = (id: string, over: Partial<StoredGoal> = {}) => goal(id, id, { parentIds: ["j"], ...over });
+  const rivers = () =>
+    page.locator(".tn-scene:not([data-off]) .tn-milk").evaluateAll((all) =>
+      all.map((el) => `${el.closest<SVGElement>("[data-from]")?.dataset["from"]} ${(el as SVGElement).dataset["hue"]} ${el.getAttribute("href")?.startsWith("data:image/png")}`).toSorted());
+  await open(page, [goal("j", "Japan"), kid("lit", { done: true }), kid("todo"), kid("failed", { failed: true })]);
+  await expect.poll(rivers).toEqual(["lit warm true", "todo cold true"]);
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(rivers).toEqual([]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(rivers).toEqual(["lit warm true", "todo cold true"]);
+});

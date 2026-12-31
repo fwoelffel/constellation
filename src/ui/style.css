@@ -56,12 +56,11 @@ body {
   --tn-text: #f4eefb;
   --tn-speech: #fbf3e6;
   --tn-bright: #fff;
-  --tn-wash: #fff2d424; /* under a word that is looked at */
+  --tn-wash: #fff2d424; /* behind a word that is held or written */
   --tn-low: #ffe0b0;
   --tn-star: #fff6df;
   --tn-link: #f8e6b8;
   --tn-halo: #fff0c8;
-  --tn-ember: #ff9d80;
   --tn-refusal: #ffc0ac;
   --tn-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   position: relative;
@@ -88,7 +87,6 @@ body {
   --tn-star: #a8500c;
   --tn-link: #a8500c;
   --tn-halo: #ffc061;
-  --tn-ember: #c4442c;
   --tn-refusal: #9c2f1a;
   color-scheme: light;
 }
@@ -97,6 +95,16 @@ body {
   .tn-app {
     forced-color-adjust: none;
   }
+}
+/* All lit stars are of one amber: a paler one would be lost. What waits is in a white mist. */
+[data-light="day"] :is(.tn-core, .tn-rays) {
+  --tn-tint: var(--tn-star);
+}
+[data-light="day"] #tn-aura stop {
+  stop-color: #fff;
+}
+[data-light="day"] .tn-link[data-state="done"] {
+  stroke-width: 1.4;
 }
 ::selection {
   background: var(--tn-ivory);
@@ -304,67 +312,84 @@ h2:focus-visible,
 }
 
 /* Stars */
-.tn-link {
-  stroke-width: 1.3;
+.tn-way {
+  fill: none;
   stroke-linecap: round;
 }
 .tn-link[data-state="todo"] {
   stroke: var(--tn-dots);
-  stroke-dasharray: 0.1 7;
-  stroke-width: 2;
+  stroke-dasharray: var(--tn-grains);
+  stroke-width: 1.8;
 }
 .tn-link[data-state="done"] {
   stroke: var(--tn-link);
-  opacity: 0.55;
+  stroke-width: 1.1;
 }
-.tn-link[data-state="failed"] {
-  stroke: var(--tn-dots);
-  stroke-width: 1;
+/* Slowly, as to eyes that get used to the dark: night falls over the day, and some browsers only have the pictures a moment after the stars. */
+.tn-milky {
+  animation: tn-back 1.4s backwards;
 }
-.tn-ring {
-  fill: var(--tn-well);
+/* The milk wakes up behind the light. */
+.tn-milk[data-run] {
+  animation: tn-back 1.6s calc(var(--tn-delay) + 0.45s) backwards;
+}
+.tn-milk.tn-cools {
+  opacity: 0;
+  animation: tn-was 1.6s calc(var(--tn-delay) + 0.45s) backwards;
+}
+.tn-cool stop {
+  stop-color: var(--tn-rim);
+}
+.tn-cold {
+  fill: var(--tn-rim);
+}
+.tn-crown {
+  fill: none;
   stroke: var(--tn-rim);
-  stroke-width: 1.7;
+  stroke-width: 0.8;
+  opacity: 0.75;
 }
-.tn-dawn {
-  fill: var(--tn-link);
+/* Never warm, even in the colours of autumn: warm is for what is lit. */
+[data-light="night"] .tn-cold {
+  fill: #dcd4f2;
 }
-.tn-ember {
-  fill: var(--tn-ember);
+[data-light="night"] .tn-cool stop {
+  stop-color: #dcd4f2;
 }
 .tn-halo-heart {
   stop-color: var(--tn-halo);
 }
 .tn-core,
 .tn-rays {
-  fill: var(--tn-star);
+  fill: var(--tn-tint, var(--tn-star));
 }
 .tn-open {
   fill: none;
   stroke: var(--tn-star);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 5;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 5;
 }
-.tn-ring-main {
-  fill: none;
-  stroke-width: 1;
-  opacity: 0.75;
-}
-.tn-double {
+.tn-double > :first-child {
   fill: none;
   stroke: var(--tn-rim);
-  stroke-width: 1;
-  stroke-dasharray: 2 4;
+  stroke-width: 0.8;
+  opacity: 0.75;
 }
 .tn-same {
   stroke: var(--tn-dots);
   stroke-width: 1;
   stroke-dasharray: 1 9;
-  stroke-linecap: round;
   opacity: 0.55;
 }
 .tn-dawn {
-  transition: opacity 1.2s;
+  transition:
+    opacity 1.2s,
+    visibility 1.2s;
+}
+/* Unseen, it would still be painted. */
+.tn-dawn[opacity="0"] {
+  visibility: hidden;
 }
 .tn-turning {
   animation: tn-turning 60s linear infinite;
@@ -412,15 +437,16 @@ h2:focus-visible,
 }
 .tn-trail {
   stroke: var(--tn-star);
-  stroke-width: 3;
-  stroke-linecap: round;
+  stroke-width: 2.2;
   stroke-dasharray: 1;
   opacity: 0;
-  animation: tn-trail 2.4s var(--tn-delay) both;
+  animation: tn-trail 2.4s var(--tn-delay);
 }
 .tn-run {
+  offset-path: var(--tn-way);
+  offset-rotate: 0deg;
   opacity: 0;
-  animation: tn-run 0.9s var(--tn-delay) cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: tn-run 0.9s var(--tn-delay) cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 .tn-star {
@@ -1661,29 +1687,12 @@ select option {
 }
 .tn-check svg {
   display: block;
+  overflow: visible;
   width: 100%;
   height: 100%;
 }
-.tn-check path {
-  fill: var(--tn-star);
+.tn-check[aria-checked="true"] svg > g {
   animation: tn-kindle 0.8s var(--tn-ease);
-}
-.tn-check::before {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  opacity: 0;
-  scale: 0.4;
-  transition:
-    opacity 0.5s,
-    scale 0.9s var(--tn-ease);
-  background: radial-gradient(closest-side, rgb(from var(--tn-halo) r g b / 44%), rgb(from var(--tn-halo) r g b / 17%) 24%, transparent);
-  pointer-events: none;
-}
-.tn-check[aria-checked="true"]::before {
-  opacity: 1;
-  scale: 1;
 }
 .tn-line > button:nth-child(2) {
   flex: 1;
@@ -1732,8 +1741,8 @@ select option {
     text-decoration: underline 1px;
     text-underline-offset: 3px;
   }
-  .tn-check[aria-checked="false"]:hover .tn-ring:not(.tn-ring-main) {
-    fill: rgb(from var(--tn-link) r g b / 40%);
+  .tn-check[aria-checked="false"]:hover .tn-cold {
+    fill: var(--tn-star);
   }
 }
 .tn-line input {
@@ -2017,14 +2026,14 @@ select option {
 }
 @keyframes tn-run {
   0% {
-    transform: translate(var(--tn-x1), var(--tn-y1));
+    offset-distance: 0%;
     opacity: 1;
   }
   90% {
     opacity: 1;
   }
   100% {
-    transform: translate(var(--tn-x2), var(--tn-y2));
+    offset-distance: 100%;
     opacity: 0;
   }
 }

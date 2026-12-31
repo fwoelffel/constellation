@@ -825,9 +825,18 @@ export function Visit({
       <svg width="0" height="0" aria-hidden="true">
         <defs>
           <radialGradient id="tn-halo">
-            <stop className="tn-halo-heart" stopOpacity=".5" />
-            <stop className="tn-halo-heart" offset=".22" stopOpacity=".17" />
+            <stop className="tn-halo-heart" stopOpacity=".95" />
+            <stop className="tn-halo-heart" offset=".08" stopOpacity=".62" />
+            <stop className="tn-halo-heart" offset=".18" stopOpacity=".3" />
+            <stop className="tn-halo-heart" offset=".36" stopOpacity=".13" />
+            <stop className="tn-halo-heart" offset=".65" stopOpacity=".04" />
             <stop className="tn-halo-heart" offset="1" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="tn-aura" className="tn-cool">
+            <stop stopOpacity=".5" />
+            <stop offset=".25" stopOpacity=".22" />
+            <stop offset=".55" stopOpacity=".07" />
+            <stop offset="1" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="tn-break">
             <stop className="tn-halo-heart" stopOpacity=".6" />

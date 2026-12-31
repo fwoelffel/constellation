@@ -41,6 +41,8 @@ describe("height is time", () => {
     const shore = plan.horizon - ridge(plan.xs.get("a")!, plan.scale);
     const foot = heightOf(plan, goal, 0, TODAY) + plan.radii.get("a")!;
     expect(shore - foot).toBeCloseTo(2);
+    const late = heightOf(plan, { ...goal, due: "2020-01-01" }, 0, TODAY);
+    expect([late > shore - plan.radii.get("a")!, late < shore]).toEqual([true, true]); // sunk, but still seen
   });
 
   it.each(SIZES)("keeps a late star above the hill, in $w x $h", (size) => {
