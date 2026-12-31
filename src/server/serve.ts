@@ -1,6 +1,7 @@
 import { access, constants, readdir, readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { extname, join, relative, sep } from "node:path";
+import { gzipSync } from "node:zlib";
 import { createSkyApi } from "./sky-api";
 
 const TYPES: Record<string, string> = {
@@ -26,7 +27,9 @@ async function readApp(dist: string) {
           "Content-Security-Policy": "frame-ancestors 'none'",
           "X-Content-Type-Options": "nosniff",
         };
-        return [path, { headers, body: await readFile(join(parentPath, name)) }] as const;
+        const body = await readFile(join(parentPath, name));
+        const isPacked = [".woff2", ".png"].includes(extname(name));
+        return [path, { headers, body, zipped: isPacked ? null : gzipSync(body) }] as const;
       }),
     ),
   );
@@ -55,7 +58,11 @@ export async function serve({ dist, folder, port }: Options): Promise<Server> {
     const file = app.get(path);
     if (!file) return void response.writeHead(404).end();
     if (request.method !== "GET" && request.method !== "HEAD") return void response.writeHead(405).end();
-    response.writeHead(200, file.headers).end(file.body);
+    if (!file.zipped) return void response.writeHead(200, file.headers).end(file.body);
+    const isZipped = /\bgzip\b/.test(request.headers["accept-encoding"] ?? "");
+    response
+      .writeHead(200, { ...file.headers, Vary: "Accept-Encoding", ...(isZipped && { "Content-Encoding": "gzip" }) })
+      .end(isZipped ? file.zipped : file.body);
   });
   return new Promise((resolve, reject) => {
     server.once("error", reject).listen(port, () => resolve(server));
