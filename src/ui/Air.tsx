@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { IsoDate } from "@/domain/goal";
 import { chance } from "./chance";
-import { comesOn, shareOf, type Time } from "./season";
+import { airIn, type Look } from "./palette";
+import { comesOn, shareOf } from "./season";
 
 function paintDust(count: number, thin: number) {
   const tile = Object.assign(document.createElement("canvas"), { width: 1800, height: 900 });
@@ -13,7 +14,7 @@ function paintDust(count: number, thin: number) {
     const river = Math.exp(-(((y - 0.42 - 0.24 * Math.sin(x * 6.283)) / 0.16) ** 2));
     if (chance(i * 5.1 + 2) > thin + river * (1 - thin)) continue;
     const strong = chance(i * 3.3 + 7) ** 5;
-    pen.fillStyle = `rgba(222, 232, 205, ${0.14 + strong * 0.5})`;
+    pen.fillStyle = `rgba(236, 228, 250, ${0.14 + strong * 0.5})`;
     const size = 0.8 + strong * 1.1;
     pen.fillRect(x * 1800, y * 900, size, size);
   }
@@ -35,12 +36,12 @@ export function Dust() {
 }
 
 const FLAKE = 600; // the side of the tile that falls, as in the style sheet
-function paintSnow(count: number, size: number) {
+function paintSnow(count: number, size: number, color: string) {
   const tile = Object.assign(document.createElement("canvas"), { width: FLAKE, height: FLAKE });
   const pen = tile.getContext("2d")!;
   for (let i = 0; i < count; i++) {
     const r = size * (0.6 + 0.4 * chance(i + size));
-    pen.fillStyle = `rgba(236, 244, 248, ${0.35 + 0.45 * chance(i * 3.1 + size)})`;
+    pen.fillStyle = `rgba(${color}, ${0.35 + 0.45 * chance(i * 3.1 + size)})`;
     pen.beginPath();
     pen.arc(r + chance(i * 1.7 + size) * (FLAKE - 2 * r), r + chance(i * 2.3 + size) * (FLAKE - 2 * r), r, 0, 7);
     pen.fill();
@@ -49,13 +50,13 @@ function paintSnow(count: number, size: number) {
 }
 
 /** Snow, a little more than one evening of winter in two. It thins out towards the stars, which it must not be taken for. */
-export function Snow({ today, time }: { today: IsoDate; time: Time }) {
+export function Snow({ today, look: { time, light } }: { today: IsoDate; look: Look }) {
   const share = shareOf(time, "winter");
-  return share > 0 && comesOn(today, "snowfall", 0.6) && <Flakes share={share} />;
+  return share > 0 && comesOn(today, "snowfall", 0.6) && <Flakes key={light} share={share} color={airIn(light).flake} />;
 }
 
-function Flakes({ share }: { share: number }) {
-  const [tiles] = useState(() => [paintSnow(70, 1.1), paintSnow(38, 1.7), paintSnow(16, 2.5)]);
+function Flakes({ share, color }: { share: number; color: string }) {
+  const [tiles] = useState(() => [paintSnow(70, 1.1, color), paintSnow(38, 1.7, color), paintSnow(16, 2.5, color)]);
   return (
     <div className="tn-snow" style={{ opacity: share }} aria-hidden="true">
       {tiles.map((tile, i) => (
@@ -78,7 +79,7 @@ export function Air() {
     for (let y = 0; y < 120; y++)
       for (let x = 0; x < 240; x++) {
         const at = (y * 240 + x) * 4;
-        image.data.set([126, 176, 128, Math.max(0, (wave(x, y) + 1.2) * 13 * (y / 120) ** 1.5 + (chance(at) - 0.5) * 3)], at);
+        image.data.set([214, 160, 206, Math.max(0, (wave(x, y) + 1.2) * 13 * (y / 120) ** 1.5 + (chance(at) - 0.5) * 3)], at);
       }
     paper.putImageData(image, 0, 0);
   }, []);

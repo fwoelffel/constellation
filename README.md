@@ -4,7 +4,7 @@
 
 **Your goals are not a to-do list. They are a sky.**
 
-Every goal is a star, above a valley in the dark. Light one when you achieve it: its light climbs to the goals it serves, and the land below comes to life.
+Every goal is a star, above a valley that waits for its colours. Light one when you achieve it: its light climbs to the goals it serves, and the land below comes to life.
 
 <a href="https://constellation.fwoelffel.me/?sky=demo-sky.json"><img src="docs/try-the-demo.svg" alt="Try the demo" width="196" height="52"></a>
 
@@ -13,7 +13,7 @@ Nothing to install, no account. Or [start your own sky](https://constellation.fw
 <a href="https://constellation.fwoelffel.me/?sky=demo-sky.json">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/sky.webp">
-    <img src="docs/lighting.webp" alt="Night over a valley and its lake. A star is lit: its light climbs to the goal above, which lights up in turn, and a farm and an orchard come out of the dark on the ground.">
+    <img src="docs/lighting.webp" alt="Dusk over a valley and its lake, drawn like a small paper model. A star is lit: its light climbs to the goal above, which lights up in turn, and a farm and an orchard come out of the dark on the ground.">
   </picture>
 </a>
 
@@ -27,9 +27,9 @@ Constellation is made for the few times a year when you look up: set your goals,
 ## An evening under your sky
 You arrive on a hill, above a valley and its lake. A few sentences tell you what has changed since your last visit, and which dates are drawing near. The lower a star hangs, the sooner its day.
 
-Then the visit goes from one constellation to the next, and asks about what matters now. Is it done? Light the star. Its light climbs to the goals it serves, and something comes out of the dark in the valley: an old oak, a jetty on the lake, a windmill with a lamp at its door. By the time every star is lit, you can see the whole valley.
+Then the visit goes from one constellation to the next, and asks about what matters now. Is it done? Light the star. Its light climbs to the goals it serves, and something takes its colours in the valley: an old oak, a jetty on the lake, a windmill with a lamp at its door. By the time every star is lit, you can see the whole valley.
 
-![The sky turned to one constellation. Below it, sentences tell the date of the open star, what it helps and which stars help it; the words that can be pressed are underlined.](docs/goal.webp)
+![The sky turned to one constellation, by day. Below it, sentences tell the date of the open star, what it helps and which stars help it; the words that can be pressed are underlined.](docs/goal.webp)
 
 ## What it does
 - **Sentences, not forms.** The words that tell your goals are also the way to change them: press a date, a title or a link, right where you read it.
@@ -39,7 +39,7 @@ Then the visit goes from one constellation to the next, and asks about what matt
 - **Every star, in writing.** The whole sky on one page, beside the landscape on a large screen. It is also the quickest place to write many at once.
 - **Galaxies.** Gather goals by theme, such as health or travel: put a star in one from its own page.
 - **A look ahead.** Let the days pass, and see which stars touch the horizon, and when.
-- **A living valley.** It follows the seasons: skaters on the frozen lake, picnics in spring, fireflies and swallows on some evenings.
+- **A living valley.** Pastel by day and dusk by night, it follows the hour, or the ambience you choose in the menu. It follows the seasons too: skaters on the frozen lake, picnics in spring, fireflies and swallows on some evenings.
 - **Yours.** No account and no tracking. Your sky stays in your browser, or in one file on your own server. Export it whenever you want.
 - **In English and in French.** It follows your browser, and the menu changes it.
 - **Calm.** You can hold the valley still, “Reduce motion” is respected, and everything works with the keyboard.

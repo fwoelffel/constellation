@@ -1,9 +1,10 @@
-// What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the language, and the sky in a file.
+// What is not needed every evening, folded in a menu: the season and the light of the valley, the colour of the interface, the language, and the sky in a file.
 import { useRef } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
+import { LIGHTS, type Light } from "./palette";
 import { SEASONS, type Season } from "./season";
 import { sayReplace, type Told } from "./words";
 
@@ -20,20 +21,23 @@ type MenuProps = {
   /** The season whose colours the interface takes; null: the one of the valley. */
   accent: Season | null;
   onAccent(accent: Season | null): void;
+  /** The ambience chosen; null: the one of the hour. */
+  ambience: Light | null;
+  onAmbience(ambience: Light | null): void;
 };
-type ChoiceProps = { of: "season" | "accent"; chosen: Season | null; onChoose(season: Season | null): void };
-const Choice = ({ of, chosen, onChoose }: ChoiceProps) => (
+type ChoiceProps<T> = { of: "ambience" | "season" | "accent"; all: readonly T[]; chosen: T | null; onChoose(one: T | null): void };
+const Choice = <T extends Light | Season>({ of, all, chosen, onChoose }: ChoiceProps<T>) => (
   <fieldset>
     <legend>{t(`${of}.name`)}</legend>
-    {[null, ...SEASONS].map((season) => (
-      <label key={season}>
-        <input type="radio" name={`tn-${of}`} checked={chosen === season} onChange={() => onChoose(season)} />
-        {t(`${of}.${season ?? "automatic"}`)}
+    {[null, ...all].map((one) => (
+      <label key={one}>
+        <input type="radio" name={`tn-${of}`} checked={chosen === one} onChange={() => onChoose(one)} />
+        {t(`${of}.${one ?? "automatic"}` as "season.automatic")}
       </label>
     ))}
   </fieldset>
 );
-export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -77,8 +81,9 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
           {t("language.otherName")}
         </button>
         <div className="tn-choices">
-          <Choice of="season" chosen={chosen} onChoose={onSeason} />
-          <Choice of="accent" chosen={accent} onChoose={onAccent} />
+          <Choice of="ambience" all={LIGHTS} chosen={ambience} onChoose={onAmbience} />
+          <Choice of="season" all={SEASONS} chosen={chosen} onChoose={onSeason} />
+          <Choice of="accent" all={SEASONS} chosen={accent} onChoose={onAccent} />
         </div>
       </div>
     </>

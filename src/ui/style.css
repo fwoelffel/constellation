@@ -24,7 +24,7 @@
 @property --tn-night {
   syntax: "<color>";
   inherits: true;
-  initial-value: #041715;
+  initial-value: #25275a;
 }
 
 * {
@@ -37,7 +37,10 @@ body {
   overflow: hidden;
 }
 :root {
-  background: #031a1c;
+  background: #262a58;
+}
+:root:has([data-light="day"]) {
+  background: #c3cdef;
 }
 
 #root {
@@ -46,9 +49,16 @@ body {
 
 .tn-app {
   --tn-ivory: #fff2d4;
-  --tn-text: #e9ecd9;
-  --tn-low: #ffe6bd;
-  --tn-ember: #f79274;
+  --tn-text: #f4eefb;
+  --tn-speech: #fbf3e6;
+  --tn-bright: #fff;
+  --tn-wash: #fff2d424; /* under a word that is looked at */
+  --tn-low: #ffe0b0;
+  --tn-star: #fff6df;
+  --tn-link: #f8e6b8;
+  --tn-halo: #fff0c8;
+  --tn-ember: #ff9d80;
+  --tn-refusal: #ffc0ac;
   --tn-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   position: relative;
   height: 100%;
@@ -63,71 +73,30 @@ body {
   color-scheme: dark;
   accent-color: var(--tn-ivory);
 }
-/* A drawing, which stays dark whatever the theme: so do the words on it, or black would be on black. */
+/* By day, the words are ink and the light of the stars a dark amber, to be seen on a pale sky. */
+.tn-app[data-light="day"] {
+  --tn-ivory: #2b2653;
+  --tn-text: #342e5e;
+  --tn-speech: #2b2653;
+  --tn-bright: #120d38;
+  --tn-wash: #2b265317;
+  --tn-low: #8a3a1c;
+  --tn-star: #a8500c;
+  --tn-link: #a8500c;
+  --tn-halo: #ffc061;
+  --tn-ember: #c4442c;
+  --tn-refusal: #9c2f1a;
+  color-scheme: light;
+}
+/* A drawing, which keeps its colours whatever the theme: so do the words on it, or black would be on black. */
 @media (forced-colors: active) {
   .tn-app {
     forced-color-adjust: none;
   }
 }
-/* The sky takes the air of the season. */
-.tn-app,
-.tn-sky {
-  background: linear-gradient(
-    #031a1c 0,
-    #06292a 18%,
-    #0b3b38 34%,
-    #134b44 46%,
-    #205a4c 54%,
-    #296050 58%,
-    #0a2a27 62%,
-    #031110 100%
-  );
-}
-.tn-app[data-season="winter"],
-.tn-sky[data-season="winter"] {
-  background: linear-gradient(
-    #020c1a 0,
-    #06182c 18%,
-    #0d2d47 34%,
-    #17435f 46%,
-    #245873 54%,
-    #2f667f 58%,
-    #0c2536 62%,
-    #020a12 100%
-  );
-}
-.tn-app[data-season="spring"],
-.tn-sky[data-season="spring"] {
-  background: linear-gradient(
-    #04151f 0,
-    #0a2532 18%,
-    #123c47 34%,
-    #22525a 46%,
-    #335a5d 54%,
-    #43635f 58%,
-    #0d2b2c 62%,
-    #020d0c 100%
-  );
-}
-.tn-app:has(.tn-visit[data-season="autumn"]) :is(.tn-glow, .tn-low) {
-  filter: hue-rotate(-75deg); /* the green of the air turns to amber */
-}
-.tn-app[data-season="autumn"],
-.tn-sky[data-season="autumn"] {
-  background: linear-gradient(
-    #0b1318 0,
-    #131f24 18%,
-    #24302f 34%,
-    #3d4236 46%,
-    #58523a 54%,
-    #66593c 58%,
-    #23251c 62%,
-    #090a09 100%
-  );
-}
 ::selection {
-  background: #fff2d4;
-  color: #06292a;
+  background: var(--tn-ivory);
+  color: var(--tn-deep);
 }
 button,
 input,
@@ -147,7 +116,7 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--tn-bright);
   outline-offset: 3px;
   border-radius: 3px;
 }
@@ -172,6 +141,10 @@ h2:focus-visible,
   mask-image: linear-gradient(#000 55%, transparent);
 }
 
+/* By day, the only stars are goals. The glow stays: without it, Firefox paints the valley again with each flake of snow. */
+[data-light="day"] :is(.tn-dust, .tn-river) {
+  visibility: hidden;
+}
 .tn-sky {
   position: absolute;
   inset: 0;
@@ -322,7 +295,7 @@ h2:focus-visible,
 }
 /* The gradient is a picture: drawn as a gradient under everything else that moves, it halves the frames of Firefox. */
 .tn-low {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='500' preserveAspectRatio='none'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%239fd3a2' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%239fd3a2' stop-opacity='.227'/%3E%3C/linearGradient%3E%3Cpath d='M0 0h8v500H0z' fill='url(%23a)'/%3E%3C/svg%3E")
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='500' preserveAspectRatio='none'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%23ffb9a0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23ffb9a0' stop-opacity='.227'/%3E%3C/linearGradient%3E%3Cpath d='M0 0h8v500H0z' fill='url(%23a)'/%3E%3C/svg%3E")
     0 0 / 100% 100%;
 }
 
@@ -337,7 +310,7 @@ h2:focus-visible,
   stroke-width: 2;
 }
 .tn-link[data-state="done"] {
-  stroke: #f3e4b8;
+  stroke: var(--tn-link);
   opacity: 0.55;
 }
 .tn-link[data-state="failed"] {
@@ -350,18 +323,21 @@ h2:focus-visible,
   stroke-width: 1.7;
 }
 .tn-dawn {
-  fill: #f0e2b4;
+  fill: var(--tn-link);
 }
 .tn-ember {
   fill: var(--tn-ember);
 }
+.tn-halo-heart {
+  stop-color: var(--tn-halo);
+}
 .tn-core,
 .tn-rays {
-  fill: #fff6df;
+  fill: var(--tn-star);
 }
 .tn-open {
   fill: none;
-  stroke: #fff2d4;
+  stroke: var(--tn-star);
   stroke-width: 1.2;
   stroke-dasharray: 3 5;
 }
@@ -414,7 +390,7 @@ h2:focus-visible,
 .tn-wavefront,
 .tn-ripple {
   fill: none;
-  stroke: #fff2d4;
+  stroke: var(--tn-star);
   stroke-width: 1.4;
   opacity: 0;
   animation: tn-front 1.8s var(--tn-delay) cubic-bezier(0.1, 0.7, 0.3, 1);
@@ -431,7 +407,7 @@ h2:focus-visible,
   animation: tn-draw 0.9s var(--tn-delay) cubic-bezier(0.4, 0, 0.6, 1) backwards;
 }
 .tn-trail {
-  stroke: #fff6df;
+  stroke: var(--tn-star);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 1;
@@ -528,7 +504,7 @@ h2:focus-visible,
 }
 .tn-star[data-main] .tn-label {
   font-weight: 700;
-  color: #fffaf0;
+  color: var(--tn-bright);
 }
 .tn-star[data-main] small {
   font-weight: 300;
@@ -540,7 +516,7 @@ h2:focus-visible,
 @media (hover: hover) {
   .tn-star:hover .tn-label {
     opacity: 1 !important;
-    color: #fff;
+    color: var(--tn-bright);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -958,7 +934,7 @@ h2:focus-visible,
   font-weight: 300;
   font-size: clamp(21px, 1.86cqw, 30px);
   line-height: 1.32;
-  color: #f6f1de;
+  color: var(--tn-speech);
   text-wrap: pretty;
   max-width: 66ch;
 }
@@ -1055,8 +1031,8 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
 .tn-word:focus-visible,
 .tn-word[data-held] {
   outline: none;
-  text-decoration: underline 3px #fff;
-  background: #fff2d424;
+  text-decoration: underline 3px var(--tn-bright);
+  background: var(--tn-wash);
   border-radius: 2px;
 }
 .tn-deed .tn-mark,
@@ -1069,15 +1045,15 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
 .tn-ink {
   outline: none;
   border-radius: 2px;
-  background: #fff2d424;
+  background: var(--tn-wash);
   color: var(--tn-ivory);
-  caret-color: #fff;
-  text-decoration: underline 3px #fff;
+  caret-color: var(--tn-bright);
+  text-decoration: underline 3px var(--tn-bright);
   text-underline-offset: 0.22em;
   overflow-wrap: anywhere;
 }
 .tn-ink[aria-invalid="true"] {
-  text-decoration-color: #ffb199;
+  text-decoration-color: var(--tn-refusal);
 }
 .tn-ink:empty::before {
   content: attr(data-hint);
@@ -1107,15 +1083,15 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
   text-decoration-color: currentColor;
 }
 .tn-pick:focus-within {
-  text-decoration: underline 3px #fff;
-  background: #fff2d424;
+  text-decoration: underline 3px var(--tn-bright);
+  background: var(--tn-wash);
   border-radius: 2px;
 }
 .tn-acts input[type="date"] {
   min-height: 44px;
 }
 .tn-after {
-  color: #f6f1de;
+  color: var(--tn-speech);
 }
 .tn-more:empty {
   margin: 0;
@@ -1154,7 +1130,7 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
   text-underline-offset: 5px;
 }
 .tn-do:hover {
-  color: #fff;
+  color: var(--tn-bright);
   text-decoration-color: currentColor;
 }
 .tn-path {
@@ -1166,7 +1142,7 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
   color: var(--tn-act);
 }
 .tn-path:hover {
-  color: #fff;
+  color: var(--tn-bright);
 }
 .tn-path .tn-arrow {
   width: 24px;
@@ -1194,7 +1170,7 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
 }
 .tn-light:hover,
 .tn-turn:hover {
-  color: #fff;
+  color: var(--tn-bright);
 }
 .tn-light:hover {
   text-decoration: underline;
@@ -1223,7 +1199,7 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
   flex: none;
 }
 .tn-wrong {
-  color: #ffb199;
+  color: var(--tn-refusal);
   font-size: 17px;
   line-height: 1.35;
   margin: 6px 0 0;
@@ -1239,7 +1215,7 @@ select {
   max-width: 100%;
 }
 input[aria-invalid="true"] {
-  border-color: #ffb199;
+  border-color: var(--tn-refusal);
 }
 input::placeholder {
   color: var(--tn-quiet);
@@ -1470,13 +1446,13 @@ select option {
   bottom: 8px;
 }
 .tn-index-list li[data-lit]::before {
-  border: 0 solid #f3e4b8b8;
+  border: 0 solid rgb(from var(--tn-link) r g b / 72%);
   border-width: 0 0 1.4px 1.4px;
 }
 .tn-index-list li[data-on]::after,
 .tn-index-list li[data-trunk]:not([data-lit])::before,
 .tn-node[data-kids="lit"]::after {
-  border-left: 1.4px solid #f3e4b8b8;
+  border-left: 1.4px solid rgb(from var(--tn-link) r g b / 72%);
 }
 .tn-index > .tn-do {
   margin-bottom: 14px;
@@ -1491,14 +1467,14 @@ select option {
   padding: 24px var(--tn-side) 14px;
   background: linear-gradient(transparent, var(--tn-night) 18px);
   font-size: 18px;
-  color: #f6f1de;
+  color: var(--tn-speech);
 }
 .tn-index-said > p {
   margin: 0;
   outline: none;
 }
 .tn-index-said > .tn-wrong {
-  color: #ffb199;
+  color: var(--tn-refusal);
 }
 
 /* On a phone, the constellation is written over its hill, and rises over the sky when it is long */
@@ -1531,7 +1507,7 @@ select option {
   margin: 0;
   font-size: 24px;
   font-weight: 300;
-  color: #f6f1de;
+  color: var(--tn-speech);
   outline: none;
 }
 .tn-tour h2 .tn-line > button:nth-child(2) {
@@ -1588,8 +1564,8 @@ select option {
 }
 .tn-dots [aria-current] i {
   scale: 1.35;
-  border-color: #fff2d4;
-  box-shadow: 0 0 0 3px #fff2d43d;
+  border-color: var(--tn-ivory);
+  box-shadow: 0 0 0 3px var(--tn-wash);
 }
 
 /* A star in a list, and the line where the next one is written */
@@ -1610,7 +1586,7 @@ select option {
   height: 100%;
 }
 .tn-check path {
-  fill: #fff6df;
+  fill: var(--tn-star);
   animation: tn-kindle 0.8s var(--tn-ease);
 }
 .tn-check::before {
@@ -1623,7 +1599,7 @@ select option {
   transition:
     opacity 0.5s,
     scale 0.9s var(--tn-ease);
-  background: radial-gradient(closest-side, #fff0c870, #f6e6b42b 24%, transparent);
+  background: radial-gradient(closest-side, rgb(from var(--tn-halo) r g b / 44%), rgb(from var(--tn-halo) r g b / 17%) 24%, transparent);
   pointer-events: none;
 }
 .tn-check[aria-checked="true"]::before {
@@ -1668,8 +1644,8 @@ select option {
   color: var(--tn-ivory);
 }
 .tn-line[data-open] > button > span {
-  color: #fff;
-  text-decoration: underline 3px #fff;
+  color: var(--tn-bright);
+  text-decoration: underline 3px var(--tn-bright);
   text-underline-offset: 0.22em;
 }
 @media (hover: hover) {
@@ -1678,7 +1654,7 @@ select option {
     text-underline-offset: 3px;
   }
   .tn-check[aria-checked="false"]:hover .tn-ring:not(.tn-ring-main) {
-    fill: #f0e2b466;
+    fill: rgb(from var(--tn-link) r g b / 40%);
   }
 }
 .tn-line input {
@@ -1694,10 +1670,10 @@ select option {
 }
 .tn-line input:focus {
   outline: none;
-  border-color: #fff2d4;
+  border-color: var(--tn-ivory);
 }
 .tn-line input[aria-invalid="true"] {
-  border-color: #ffb199;
+  border-color: var(--tn-refusal);
 }
 .tn-line > input ~ * {
   flex: none;
@@ -1712,6 +1688,20 @@ select option {
   }
 }
 @container (max-width: 639px) {
+  /* The ambience, short, takes a row of its own: three columns do not fit. */
+  .tn-choices {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .tn-choices > :first-child {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
+    width: 100%;
+  }
+  .tn-choices > :first-child legend {
+    width: 100%;
+  }
   .tn-label {
     font-size: 13px;
     line-height: 16px;

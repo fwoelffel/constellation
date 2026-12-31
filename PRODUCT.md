@@ -14,7 +14,7 @@ They open it at the big moments: mostly at the start of the year to set their go
 
 ## Product Purpose
 
-Set goals, for example those of the year, and see at a glance how they connect and move forward. Every goal is a star, which lights up once it is achieved, above a valley that comes out of the dark with it.
+Set goals, for example those of the year, and see at a glance how they connect and move forward. Every goal is a star, which lights up once it is achieved, above a valley that takes its colours with it.
 
 **Success:** a year later, they still open it. They come back because they enjoy it, and their goals were not forgotten in February.
 

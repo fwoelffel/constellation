@@ -1,8 +1,10 @@
-// Everything that grows and stands in the valley, drawn once in the dark and once in the light.
+// Everything that grows and stands in the valley, drawn once bare and once in the light: flat facets, like a small painted model, with the light on the left.
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "./chance";
+import { crown, crownShades } from "./facets";
 import { Heron } from "./Nature";
-import { mix, paint, paintIn, type Season, type Time } from "./season";
+import { bright, leavesIn, shaded, type Tone } from "./palette";
+import type { Season } from "./season";
 
 const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
 const SUB = [
@@ -29,160 +31,152 @@ export const POOLS = { main: MAIN, sub: SUB };
 
 export const isByWater = (kind: Kind) => ["jetty", "boat", "reeds", "stones", "willow"].includes(kind);
 
-/** The colours of the light, the only ones the drawings use. */
-const LIT = {
-  body: "#24584a",
-  mid: "#437a60",
-  high: "#b4c79a",
-  pale: "#e2dcb4",
-  wall: "#a7b08d",
-  shade: "#54705f",
-  roof: "#2f5b4d",
-  wood: "#7a8769",
-  leaf: "#24584a",
-  leafMid: "#437a60",
-  leafHigh: "#b4c79a",
-  snow: "#f4f8f0",
+/** The paint of the model, in full daylight: `palette.ts` puts it in the light of the hour, or takes it away. */
+const INK = {
+  cream: "#f3e0c0",
+  brick: "#cf6650",
+  plum: "#96688f",
+  slate: "#7288b4",
+  amber: "#dc9850",
+  barn: "#bf5847",
+  stone: "#b8b2be",
+  wood: "#b27c52",
+  beam: "#7a4f3a",
+  hay: "#ecc368",
+  glass: "#7f95b8",
+  snow: "#ffffff",
+  wool: "#fbf3ea",
+  gold: "#f6d98c",
 };
-export type Tone = typeof LIT;
-
-const GOLD = { leaf: "#85652a", leafMid: "#c99a3d", leafHigh: "#f3d98a" };
-/** The trees that do not have the leaves of the others. */
-const FOLIAGE: Partial<Record<Season, Partial<Record<Kind, Partial<Tone>>>>> = {
-  spring: { orchard: { leaf: "#9a6b7e", leafMid: "#dda8b6", leafHigh: "#fdebec" } },
-  autumn: { birches: GOLD, poplars: GOLD, willow: GOLD },
-};
-/** The air between you and the far shore: what is far fades into it, in the dark as in the light. */
-export const litTone = (depth: number, time: Time, season: Season, kind: Kind) => {
-  const [haze, near] = [paint(time, "ground", "#6f9f86"), paint(time, "ground", "#123c34")];
-  const own: Partial<Tone> = FOLIAGE[season]?.[kind] ?? {};
-  return Object.fromEntries(
-    Object.entries(LIT).map(([key, green]) => {
-      const color = own[key as keyof Tone] ?? paintIn(season, key.startsWith("leaf") ? "leaves" : "things", green);
-      return [key, mix(mix(color, haze, 0.42 * (1 - depth)), near, 0.22 * depth)];
-    }),
-  ) as Tone;
-};
-export const darkTone = (depth: number, season: Season) => {
-  const color = paintIn(season, "things", mix("#062421", "#020e0d", Math.min(1, depth * 1.25)));
-  return { ...Object.fromEntries(Object.keys(LIT).map((key) => [key, color])), snow: mix(color, "#8fb0c2", 0.22) } as Tone;
-};
+const FIR = ["#2d6156", "#468469", "#74ad82"];
+const BLOSSOM = ["#d38aa2", "#f1b2c1", "#ffe0e2"];
+const GOLDEN = ["#c08a35", "#e2b04a", "#f8dc88"];
+/** The leaves of this tree: some do not have those of the others. */
+const foliageOf = (kind: Kind, season: Season) =>
+  season === "spring" && kind === "orchard"
+    ? BLOSSOM
+    : season === "autumn" && ["birches", "poplars", "willow"].includes(kind)
+      ? GOLDEN
+      : leavesIn(season);
 
 const n = (value: number) => value.toFixed(1);
 
 type FirProps = { x: number; h: number; w: number; seed: number; tone: Tone; season: Season };
+/** Four skirts, the lowest first, each of three facets. */
 function Fir({ x, h, w, seed, tone, season }: FirProps) {
-  const isWhite = season === "winter";
-  const tiers = 8;
-  const [left, right, light]: [string[], string[], string[]] = [[], [], []];
-  for (let i = 1; i <= tiers; i++) {
-    const y = -h + (h * 0.9 * i) / tiers;
-    const half = (w / 2) * ((i + 0.3) / tiers);
-    const [a, b] = [chance(seed + i), chance(seed + i * 5 + 2)];
-    left.push(`${n(x - half * (0.82 + a * 0.3))} ${n(y + 2)}`, `${n(x - half * 0.42)} ${n(y - 1)}`);
-    right.unshift(`${n(x + half * 0.42)} ${n(y - 1)}`, `${n(x + half * (0.82 + b * 0.3))} ${n(y + 2)}`);
-    light.push(`M${n(x - 0.5)} ${n(y - h / tiers)}q${n(-half * 0.3)} ${n(h * 0.06)} ${n(-half * 0.78)} ${n(h * 0.088)}`);
-  }
+  const [dark, middle, light] = FIR.map(tone) as [string, string, string];
   return (
     <>
-      <path d={`M${x - 1.6} 0V${-h * 0.15}h3.2V0z`} fill={tone.wood} />
-      <path d={`M${x} ${-h - 3}L${left.join("L")}L${right.join("L")}z`} fill={tone.body} />
-      <path
-        d={light.join("")}
-        fill="none"
-        stroke={isWhite ? tone.snow : tone.high}
-        strokeWidth={isWhite ? 4 : 1.3}
-        strokeLinecap="round"
-        opacity=".75"
-      />
+      <path d={`M${x - 2} 0V${n(-h * 0.16)}h4V0z`} fill={tone(INK.beam)} />
+      {[3, 2, 1, 0].map((i) => {
+        const [top, low] = [-h + h * 0.19 * i, -h + h * (0.36 + 0.18 * i)];
+        const half = (w / 2) * (0.46 + 0.18 * i) * (0.94 + 0.12 * chance(seed + i));
+        const [a, b] = [x - half * (0.3 + 0.14 * chance(seed + i * 3)), x + half * (0.24 + 0.14 * chance(seed + i * 5))];
+        const [low1, low2] = [low + 2 + 2 * chance(seed + i * 7), low + 2 + 2 * chance(seed + i * 9)];
+        const tip = `M${x} ${n(top)}`;
+        return (
+          <g key={i}>
+            <path d={`${tip}L${n(x - half)} ${n(low - 2)} ${n(a)} ${n(low1)}z`} fill={light} />
+            <path d={`${tip}L${n(a)} ${n(low1)} ${n(b)} ${n(low2)}z`} fill={middle} />
+            <path d={`${tip}L${n(b)} ${n(low2)} ${n(x + half)} ${n(low - 2)}z`} fill={dark} />
+            {season === "winter" && (
+              <path
+                d={`${tip}L${n(x - half * 0.72)} ${n(top + (low - 2 - top) * 0.72)} ${n(x - half * 0.36)} ${n(top + (low - top) * 0.56)} ${n(x - half * 0.1)} ${n(top + (low - top) * 0.74)} ${n(x + half * 0.34)} ${n(top + (low - top) * 0.44)}z`}
+                fill={tone(INK.snow)}
+              />
+            )}
+          </g>
+        );
+      })}
     </>
   );
 }
 
 type Mass = readonly [x: number, y: number, rx: number, ry: number];
-/** Leaves in clumps: dark ones behind, then lighter ones and dabs of light on the side of the sky. */
-function Leaves({ masses, seed, tone, season }: { masses: readonly Mass[]; seed: number; tone: Tone; season: Season }) {
-  if (season === "winter") {
-    // Only the branches are left, with a little snow on them.
-    const boughs = masses.flatMap(([x, y, rx, ry], m) =>
-      Array.from({ length: 9 }, (_, i) => {
-        const turn = -2.9 + (2.66 * i) / 8 + (chance(seed + m * 17 + i) - 0.5) * 0.3;
-        const far = 0.75 + 0.35 * chance(seed + m * 17 + i * 3);
-        const [ex, ey] = [x + Math.cos(turn) * rx * far, y + Math.sin(turn) * ry * far];
-        const [mx, my] = [x + Math.cos(turn) * rx * 0.3, y + ry * 0.1];
-        const [fx, fy] = [(mx + ex) / 2, (my + ey) / 2];
-        const fork = `M${n(fx)} ${n(fy)}l${n(rx * 0.16)} ${n(-ry * 0.34)}`;
-        return {
-          bough: `M${n(x)} ${n(y + ry)}Q${n(mx)} ${n(my)} ${n(ex)} ${n(ey)}${fork}`,
-          tip: `M${n(fx)} ${n(fy - 1)}L${n(ex)} ${n(ey - 1)}`,
-        };
-      }),
-    );
-    return (
-      <g fill="none" strokeLinecap="round">
-        <path d={boughs.map(({ bough }) => bough).join("")} stroke={tone.wood} strokeWidth="1.3" />
-        <path d={boughs.map(({ tip }) => tip).join("")} stroke={tone.snow} strokeWidth="1" />
-      </g>
-    );
-  }
-  const dabs = (count: number, [x, y, rx, ry]: Mass, from: number, size: number, lift: number, reach: number) =>
-    Array.from({ length: count }, (_, i) => {
-      const turn = chance(from + i * 2.7) * 6.283;
-      const far = Math.sqrt(chance(from + i * 1.9 + 4)) * reach;
-      const r = size * (0.7 + 0.6 * chance(from + i * 3.1 + 8));
-      const [cx, cy] = [x + Math.cos(turn) * far * rx - lift * rx, y + Math.sin(turn) * far * ry - lift * ry * 1.3];
-      return `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r * 0.82)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r * 0.82)} 0 1 0 ${n(-2 * r)} 0`;
-    }).join("");
-  const all = (count: number, from: number, size: number, lift: number, reach: number) =>
-    masses
-      .map((mass, i) =>
-        dabs(Math.round(count * Math.sqrt((mass[2] * mass[3]) / 400)), mass, seed + from + i * 17, size, lift, reach),
-      )
-      .join("");
+/** A mass cut in facets, in these colours. */
+const Crown = ({ mass: [x, y, rx, ry], seed, colors, tone, sides }: { mass: Mass; seed: number; colors: readonly string[]; tone: Tone; sides?: number }) => {
+  const shades = crownShades(colors);
+  return crown(x, y, rx, ry, seed, sides).map((d, i) => d && <path key={i} d={d} fill={tone(shades[i]!)} />);
+};
+/** The leaves of a tree, or its branches with a little snow on them. */
+function Leaves({ masses, seed, colors, tone, season }: { masses: readonly Mass[]; seed: number; colors: readonly string[]; tone: Tone; season: Season }) {
+  if (season !== "winter") return masses.map((mass, i) => <Crown key={i} mass={mass} seed={seed + i * 17} colors={colors} tone={tone} />);
+  const boughs = masses.flatMap(([x, y, rx, ry], m) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const turn = -2.9 + (2.66 * i) / 6 + (chance(seed + m * 17 + i) - 0.5) * 0.3;
+      const far = 0.75 + 0.35 * chance(seed + m * 17 + i * 3);
+      const [ex, ey] = [x + Math.cos(turn) * rx * far, y + Math.sin(turn) * ry * far];
+      const [mx, my] = [x + (ex - x) * 0.4, y + ry * 0.35 + (ey - y) * 0.3];
+      return {
+        bough: `M${n(x)} ${n(y + ry)}L${n(mx)} ${n(my)} ${n(ex)} ${n(ey)}M${n(mx)} ${n(my)}l${n(rx * 0.1)} ${n(-ry * 0.5)}`,
+        tip: `M${n(mx)} ${n(my - 1)}L${n(ex)} ${n(ey - 1)}`,
+      };
+    }),
+  );
   return (
-    <>
-      <path
-        d={
-          masses
-            .map(
-              ([x, y, rx, ry]) =>
-                `M${x - rx * 0.8} ${y}a${rx * 0.8} ${ry * 0.8} 0 1 0 ${rx * 1.6} 0a${rx * 0.8} ${ry * 0.8} 0 1 0 ${-rx * 1.6} 0`,
-            )
-            .join("") + all(20, 1, 5.4, 0, 0.86)
-        }
-        fill={tone.leaf}
-      />
-      <path d={all(15, 50, 3.6, 0.16, 0.8)} fill={tone.leafMid} />
-      <path d={all(17, 90, 1.5, 0.3, 0.72)} fill={tone.leafHigh} opacity=".8" />
-    </>
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={boughs.map(({ bough }) => bough).join("")} stroke={tone(INK.beam)} strokeWidth="1.5" />
+      <path d={boughs.map(({ tip }) => tip).join("")} stroke={tone(INK.snow)} strokeWidth="1.1" />
+    </g>
   );
 }
 
+type Corner = readonly [x: number, y: number];
+/** Tiles between the ridge (`a` to `b`) and the eaves (`c` to `d`), each of its own shade. */
+function Tiles({ a, b, c, d, rows = 3, cols = 7, seed, color, tone }: { a: Corner; b: Corner; c: Corner; d: Corner; rows?: number; cols?: number; seed: number; color: string; tone: Tone }) {
+  const at = (u: number, v: number) => {
+    const [x, y] = [0, 1].map((i) => (a[i]! + (b[i]! - a[i]!) * u) * (1 - v) + (c[i]! + (d[i]! - c[i]!) * u) * v);
+    return `${n(x!)} ${n(y!)}`;
+  };
+  const shades = [shaded(color, 0.16), color, bright(color, 0.14)];
+  const paths = shades.map(() => "");
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols + (row % 2); col++) {
+      const half = (row % 2) / 2;
+      const [u0, u1] = [col - half, col + 1 - half].map((u) => Math.min(1, Math.max(0, u / cols))) as [number, number];
+      paths[Math.floor(chance(seed + row * 13 + col * 1.7) * 3)] += `M${at(u0, row / rows)}L${at(u1, row / rows)}L${at(u1, (row + 1) / rows)}L${at(u0, (row + 1) / rows)}z`;
+    }
+  return (
+    <>
+      {paths.map((path, i) => (
+        <path key={i} d={path} fill={tone(shades[i]!)} stroke={tone(shades[i]!)} strokeWidth=".4" />
+      ))}
+      <path d={Array.from({ length: rows - 1 }, (_, i) => `M${at(0, (i + 1) / rows)}L${at(1, (i + 1) / rows)}`).join("")} stroke={tone(shaded(color, 0.34))} strokeWidth=".9" />
+      <path d={`M${at(0, 0)}L${at(1, 0)}`} stroke={tone(bright(color, 0.4))} strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  );
+}
+/** Planks or posts of a fence, with their light side. */
+const Fence = ({ xs, from, to, tone, tall = 10 }: { xs: readonly number[]; from: number; to: number; tone: Tone; tall?: number }) => (
+  <>
+    <path d={`M${from} ${-tall * 0.72}H${to}M${from} ${-tall * 0.34}H${to}`} stroke={tone(shaded(INK.cream, 0.14))} strokeWidth="1.5" />
+    <path d={xs.map((x) => `M${x} .5V${-tall}`).join("")} stroke={tone(INK.cream)} strokeWidth="2.2" />
+  </>
+);
+
 const HIVES = [-42, -26, -9, 8, 25, 41].map((x, i) => [x, i % 2 ? 4 : -3] as const);
 
-/** What the snow covers. The firs, the walls and the stones carry theirs in their own drawing. */
-const caps = (size: number, tops: readonly (readonly [x: number, y: number])[]) => {
-  const cap = [2, -12, 11, -14, 9, 2, 11, 14, -5, -4, -11, -2, -6, -2, -11, 2].map((at) => n(at * size)).join(" ");
-  return tops.map(([x, y]) => `M${n(x - 11 * size)} ${n(y + 13 * size)}q${cap}z`).join("");
-};
+/** What the snow covers. The firs carry theirs in their own drawing. */
+const caps = (size: number, tops: readonly (readonly [x: number, y: number])[]) =>
+  tops.map(([x, y]) => `M${n(x)} ${n(y)}l${n(-11 * size)} ${n(12 * size)} ${n(5 * size)} ${n(-1 * size)} ${n(4 * size)} ${n(4 * size)} ${n(4 * size)} ${n(-4 * size)} ${n(4 * size)} ${n(2 * size)} ${n(5 * size)} ${n(-2 * size)}z`).join("");
 const SNOW: Partial<Record<Kind, string>> = {
-  house: "M-22-57H37L64-29Q57-34 51-31T38-32 26-30 14-32 5-29L-22-54-49-25-53-27zM26-68H40V-72H26z",
-  mill: "M-16-64Q-14-82 0-85Q14-82 16-64Q8-70 0-66T-16-64z",
-  farm: "M-24-60H35L60-32Q53-37 46-34T32-35 20-32 8-34 2-32L-24-57-49-30-53-32zM64-57Q75-73 86-57Q80-62 75-60T64-57z",
-  observatory: "M-34-46Q-30-76 0-79Q9-78 14-74Q-6-72-14-62T-34-46zM30-19L37-32H61L67-19Q61-25 55-21T44-22 30-19z",
-  cottage: "M-44-20Q-34-54-16-55H16Q34-54 44-20Q37-34 28-31T12-33-4-30-20-33-44-20zM19-66H30V-70H19z",
-  bridge: "M-62-2Q-34-41 0-41T62-2V-6Q34-45 0-45T-62-6z",
-  gate: "M-69-8Q-44-11-20-9V-11.5Q-44-14-69-10.5zM22-9Q46-11 70-6V-8.5Q46-14 22-11.5z",
+  house: "M-22-58H37L65-28 57-33 50-30 41-33 32-29 22-32 13-29 5-32-22-54-49-25-53-27zM26-68H40V-72H26z",
+  mill: "M-16-62L-10-78 0-85 10-78 16-62 9-68 2-64-5-68z",
+  farm: "M-24-61H35L61-31 53-36 45-32 35-36 24-32 13-35 3-32-24-57-49-30-53-32zM64-57L70-66 80-69 87-57 80-61 72-59z",
+  observatory: "M-34-46L-28-66-14-77 0-79 13-75-4-70-14-60-22-62zM30-19L37-32H61L67-19 60-24 52-20 44-24 36-20z",
+  cottage: "M-45-19L-34-42-17-55H17L34-42 45-19 36-30 26-26 14-32 2-28-10-32-22-27-34-31zM19-66H30V-70H19z",
+  bridge: "M-62-2L-44-25-22-38 0-41 22-38 44-25 62-2V-6L44-29 22-42 0-45-22-42-44-29-62-6z",
+  gate: "M-69-8L-44-10-20-9V-11.5L-44-13-69-10.5zM22-9L46-10 70-6V-8.5L46-13 22-11.5z",
   hay: caps(0.75, [
-    [-34, -23],
-    [6, -25],
-    [40, -22],
+    [-34, -24],
+    [6, -26],
+    [40, -23],
   ]),
   hives: caps(
     0.42,
     HIVES.map(([x, y]) => [x, y - 15]),
   ),
-  boat: "M-21-4Q-2 3.5 20-6.5Q1-4-21-4z",
+  boat: "M-21-4L0 .5 20-6.5 0-3z",
   jetty: "M-20-2L6-47 15-47 4-2z",
 };
 
@@ -201,118 +195,152 @@ export const LAMPS: Partial<Record<Kind, readonly (readonly [x: number, y: numbe
   ],
 };
 
+/** Their panes, before the lamp comes on. */
+const Panes = ({ kind, tone }: { kind: Kind; tone: Tone }) =>
+  LAMPS[kind]?.map(([x, y, w, h]) => (
+    <g key={x}>
+      <path d={`M${x} ${y}h${w}v${h}h${-w}z`} fill={tone(y + h < 0 ? INK.glass : INK.wood)} stroke={tone(INK.beam)} strokeWidth="1.6" />
+      <path d={`M${x + w / 2} ${y}v${h}${y + h < 0 ? `M${x} ${y + h / 2}h${w}` : ""}`} stroke={tone(INK.beam)} strokeWidth="1" />
+    </g>
+  ));
+
 type MotifProps = { kind: Kind; seed: number; tone: Tone; season: Season; isHeronAway?: boolean };
 export function Motif(props: MotifProps) {
   return (
     <>
       <Drawing {...props} />
-      {props.season === "winter" && SNOW[props.kind] && <path d={SNOW[props.kind]} fill={props.tone.snow} />}
+      <Panes {...props} />
+      {props.season === "winter" && SNOW[props.kind] && <path d={SNOW[props.kind]} fill={props.tone(INK.snow)} />}
     </>
   );
 }
 
 function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
+  /** The same, on the side that is away from the light. */
+  const dim = (color: string, t?: number) => tone(shaded(color, t));
+  const colors = foliageOf(kind, season);
   switch (kind) {
     case "house":
       return (
         <>
-          <path d="M-46 0V-30L-22-52 2-30V0z" fill={tone.wall} />
-          <path d="M2 0V-30H58V0z" fill={tone.shade} />
-          <path d="M-22-54L36-54 64-28H4z" fill={tone.roof} />
-          <path d="M-51-26L-22-54 6-26" fill="none" stroke={tone.high} strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M-22-54H36M-12-46H44M-3-38H54" stroke={tone.mid} strokeWidth="1.1" />
-          <path d="M28-50V-68H38V-50z" fill={tone.wall} />
-          <path d="M-9 0V-19H-1V0zM36-10V-20H46V-10z" fill={tone.roof} />
-          <path d="M66 0V-13M76 0V-12M86 0V-12M96 1V-11M60-9L100-7M60-4L100-3" stroke={tone.wood} strokeWidth="1.6" />
+          <path d="M-46 0V-30L-22-52 2-30V0z" fill={tone(INK.cream)} />
+          <path d="M-22 0V-52L2-30V0z" fill={dim(INK.cream, 0.08)} />
+          <path d="M2 0V-30H58V0z" fill={dim(INK.cream)} />
+          <path d="M-46 0V-5H2V0z" fill={tone(INK.stone)} />
+          <path d="M2 0V-5H58V0z" fill={dim(INK.stone)} />
+          <path d="M-45 0V-31M1 0V-30M-45-30H1M-22-30V-51M57 0V-28M24-5V-28" stroke={tone(INK.beam)} strokeWidth="2.2" />
+          <path d="M-9 0V-19H-1V0z" fill={tone(INK.slate)} />
+          <path d="M36-10V-20H46V-10z" fill={dim(INK.glass)} stroke={tone(INK.beam)} strokeWidth="1.4" />
+          <path d="M28-46V-68H38V-46z" fill={tone(INK.stone)} />
+          <path d="M34-46V-68H38V-46z" fill={dim(INK.stone)} />
+          <path d="M26-67H40V-71H26z" fill={dim(INK.stone, 0.15)} />
+          <Tiles a={[-22, -55]} b={[36, -55]} c={[5, -27]} d={[64, -27]} seed={seed} color={INK.brick} tone={tone} />
+          <path d="M-51-26L-22-55 6-26" fill="none" stroke={tone(bright(INK.brick, 0.3))} strokeWidth="3.6" strokeLinejoin="round" />
+          <Fence xs={[66, 76, 86, 96]} from={60} to={100} tone={tone} tall={12} />
         </>
       );
     case "mill":
       return (
         <>
-          <path d="M-20 0L-13-62H13L20 0z" fill={tone.shade} />
-          <path d="M-20 0L-13-62H-1L-2 0z" fill={tone.wall} />
-          <path d="M-16-61Q-14-80 0-82Q14-80 16-61z" fill={tone.roof} />
-          <path d="M-17-14H-3M-16-28H-2M-15-42H-2M3-20H16M3-34H15M3-48H13" stroke={tone.mid} strokeWidth="1" />
+          <path d="M-20 0L-13-62H-4L-7 0z" fill={tone(bright(INK.cream))} />
+          <path d="M-7 0L-4-62H6L9 0z" fill={tone(INK.cream)} />
+          <path d="M9 0L6-62H13L20 0z" fill={dim(INK.cream)} />
+          <path d="M-20 0L-19.2-7H19.2L20 0z" fill={dim(INK.stone, 0.12)} />
+          <path d="M-16-61L-10-76 0-82-3-61z" fill={tone(bright(INK.plum, 0.2))} />
+          <path d="M-3-61L0-82 7-61z" fill={tone(INK.plum)} />
+          <path d="M7-61L0-82 10-76 16-61z" fill={dim(INK.plum)} />
+          <path d="M-3.5-42V-50H4V-42z" fill={tone(INK.glass)} stroke={tone(INK.beam)} strokeWidth="1.3" />
           <g transform="translate(-3 -66) rotate(24)">
             {[0, 90, 180, 270].map((turn) => (
               <g key={turn} transform={`rotate(${turn})`}>
-                <path d="M0 0V-54" stroke={tone.wood} strokeWidth="2.2" />
-                <path
-                  d="M1-14H13V-53H1M1-22H13M1-30H13M1-38H13M1-46H13M7-14V-53"
-                  fill="none"
-                  stroke={tone.high}
-                  strokeWidth="1.1"
-                />
+                <path d="M1-14H13V-53H1z" fill={tone(INK.wool)} opacity=".92" />
+                <path d="M0 0V-54M13-14V-53M1-14H13M1-24H13M1-34H13M1-44H13M1-53H13" fill="none" stroke={tone(INK.wood)} strokeWidth="1.3" />
+                <path d="M0 0V-54" stroke={tone(INK.beam)} strokeWidth="2.4" />
               </g>
             ))}
-            <circle r="3.5" fill={tone.pale} />
+            <circle r="3.5" fill={tone(INK.amber)} />
           </g>
-          <path d="M20 0V-10M34 0V-9M48 1V-8M18-7L50-5" stroke={tone.wood} strokeWidth="1.6" />
+          <Fence xs={[28, 38, 48]} from={22} to={52} tone={tone} />
         </>
       );
     case "farm":
       return (
         <>
-          <path d="M-46 0V-34L-24-54-2-34V0z" fill={tone.wall} />
-          <path d="M-2 0V-34H54V0z" fill={tone.shade} />
-          <path d="M-24-57H34L60-31H2z" fill={tone.roof} />
-          <path d="M-50-31L-24-57 2-31" fill="none" stroke={tone.high} strokeWidth="2.6" strokeLinejoin="round" />
-          <path d="M-38 0V-24H-20V0M-38-24L-20 0M-20-24L-38 0" fill="none" stroke={tone.roof} strokeWidth="1.6" />
-          <path d="M-28-37H-20V-44H-28z" fill={tone.roof} />
-          <path d="M66 0V-58Q75-68 84-58V0z" fill={tone.wall} />
-          <path d="M76 0V-63Q80-63 84-58V0z" fill={tone.shade} />
-          <path d="M66-14H84M66-28H84M66-42H84M-10-49H42M0-41H50" stroke={tone.mid} strokeWidth="1.1" />
+          <path d="M66 0V-58H75V0z" fill={tone(INK.cream)} />
+          <path d="M75 0V-58H84V0z" fill={dim(INK.cream)} />
+          <path d="M65-57L69-65 75-68V-57z" fill={tone(bright(INK.slate, 0.2))} />
+          <path d="M75-57V-68L82-65 86-57z" fill={dim(INK.slate)} />
+          <path d="M66-14H84M66-28H84M66-42H84" stroke={dim(INK.stone, 0.2)} strokeWidth="1.3" />
+          <path d="M-46 0V-34L-24-54-2-34V0z" fill={tone(INK.barn)} />
+          <path d="M-2 0V-34H54V0z" fill={dim(INK.barn)} />
+          <path d="M-40 0V-36M-16-1V-44M8 0V-30M18 0V-30M46 0V-30" stroke={dim(INK.barn, 0.42)} strokeWidth="1" />
+          <path d="M-45 0V-34M-3 0V-34M-45-33H-3" stroke={tone(INK.wool)} strokeWidth="2" />
+          <path d="M-28-37H-20V-45H-28z" fill={tone(INK.beam)} stroke={tone(INK.wool)} strokeWidth="1.5" />
+          <Tiles a={[-24, -57]} b={[34, -57]} c={[2, -30]} d={[60, -30]} seed={seed} color={INK.slate} tone={tone} />
+          <path d="M-50-31L-24-57 2-31" fill="none" stroke={tone(INK.wool)} strokeWidth="3" strokeLinejoin="round" />
         </>
       );
     case "observatory":
       return (
         <>
-          <path d="M-34 0V-34H34V0z" fill={tone.shade} />
-          <path d="M-34 0V-34H4V0z" fill={tone.wall} />
-          <path d="M-38-34H38V-39H-38z" fill={tone.wood} />
-          <path d="M-35-39Q-34-74 0-76Q34-74 35-39z" fill={tone.mid} />
-          <path d="M-35-39Q-34-74 0-76Q-16-66-18-39z" fill={tone.wall} />
-          <path d="M6-39Q8-62 14-73Q20-71 25-66Q19-56 18-39z" fill={tone.roof} />
-          <path d="M11-50L31-84 38-80 18-45z" fill={tone.pale} />
-          <path d="M-35-39Q-34-74 0-76" fill="none" stroke={tone.high} strokeWidth="2.2" />
-          <path d="M-26-27H-14V-14H-26z" fill={tone.roof} />
-          <path d="M34 0V-20H62V0z" fill={tone.wall} />
-          <path d="M31-20L38-30H60L66-20z" fill={tone.roof} />
+          <path d="M-34 0V-34H-8V0z" fill={tone(bright(INK.cream, 0.25))} />
+          <path d="M-8 0V-34H16V0z" fill={tone(INK.cream)} />
+          <path d="M16 0V-34H34V0z" fill={dim(INK.cream)} />
+          <path d="M-34 0V-5H34V0z" fill={dim(INK.stone, 0.14)} />
+          {(
+            [
+              ["M-35-39L-29-60-14-73-18-39z", bright(INK.slate, 0.32)],
+              ["M-18-39L-14-73 0-76 2-39z", bright(INK.slate, 0.12)],
+              ["M2-39L0-76 14-73 18-39z", INK.slate],
+              ["M18-39L14-73 29-60 35-39z", shaded(INK.slate, 0.32)],
+            ] as const
+          ).map(([d, color]) => (
+            <path key={d} d={d} fill={tone(color)} />
+          ))}
+          <path d="M6-39L10-62 14-73 24-66 20-56 18-39z" fill={tone(INK.beam)} />
+          <path d="M11-50L31-84 38-80 18-45z" fill={tone(INK.gold)} />
+          <path d="M15-47.5L35-82 38-80 18-45z" fill={dim(INK.gold, 0.2)} />
+          <path d="M-38-34H38V-39.5H-38z" fill={tone(INK.wood)} />
+          <path d="M-26-27H-14V-14H-26z" fill={tone(INK.glass)} stroke={tone(INK.beam)} strokeWidth="1.5" />
+          <path d="M34 0V-20H62V0z" fill={dim(INK.cream, 0.16)} />
+          <path d="M31-19L38-31H48V-19z" fill={tone(INK.brick)} />
+          <path d="M48-19V-31H60L66-19z" fill={dim(INK.brick)} />
         </>
       );
     case "cottage":
       return (
         <>
-          <path d="M-36 0V-24H36V0z" fill={tone.wall} />
-          <path d="M14 0V-24H36V0z" fill={tone.shade} />
-          <path d="M-44-20Q-34-50-16-52H16Q34-50 44-20Q30-26 20-23Q10-29 0-23Q-10-29-20-23Q-32-26-44-20z" fill={tone.wood} />
-          <path
-            d="M-36-28Q-28-44-18-48M-22-30Q-16-42-10-48M-6-30Q-4-42-1-48M10-30Q9-42 8-48M24-30Q21-42 16-48"
-            fill="none"
-            stroke={tone.high}
-            strokeWidth="1.1"
-            opacity=".7"
-          />
-          <path d="M20-50V-66H29V-46z" fill={tone.shade} />
-          <path d="M-6 0V-18H4V0z" fill={tone.roof} />
-          <path
-            d="M-60 0V-9M-52 0V-10M-44 0V-9M44 0V-9M52 0V-10M60 0V-9M-62-6H-42M42-6H62"
-            stroke={tone.pale}
-            strokeWidth="1.6"
-          />
+          <path d="M-36 0V-26H14V0z" fill={tone(INK.cream)} />
+          <path d="M14 0V-26H36V0z" fill={dim(INK.cream, 0.2)} />
+          <path d="M-36 0V-4H36V0z" fill={dim(INK.stone, 0.1)} />
+          <path d="M-35 0V-24M-9 0V-24M7 0V-24M35 0V-24" stroke={tone(INK.beam)} strokeWidth="2" />
+          <path d="M-6 0V-18H4V0z" fill={tone(INK.plum)} />
+          <path d="M20-46V-66H29V-42z" fill={tone(INK.stone)} />
+          <path d="M25-46V-66H29V-42z" fill={dim(INK.stone)} />
+          {(
+            [
+              ["M-45-19L-34-42-17-52-20-24-32-21z", bright(INK.amber, 0.24)],
+              ["M-20-24L-17-52H1L0-22-10-25z", INK.amber],
+              ["M0-22L1-52H17L20-24 10-26z", shaded(INK.amber, 0.1)],
+              ["M20-24L17-52 34-42 45-19 32-21z", shaded(INK.amber, 0.3)],
+            ] as const
+          ).map(([d, color]) => (
+            <path key={d} d={d} fill={tone(color)} />
+          ))}
+          <path d="M-37-31L-20-36M-19-37L0-35 18-37M20-36L38-32" fill="none" stroke={dim(INK.amber, 0.36)} strokeWidth="1" />
+          <path d="M-17-52H17" stroke={tone(bright(INK.amber, 0.5))} strokeWidth="2.4" strokeLinecap="round" />
+          <Fence xs={[-60, -51, -42]} from={-62} to={-40} tone={tone} />
+          <Fence xs={[42, 51, 60]} from={40} to={62} tone={tone} />
         </>
       );
     case "bridge":
       return (
         <>
-          <path d="M-62 6Q-34-34 0-34T62 6H34Q24-16 0-16T-34 6z" fill={tone.shade} />
-          <path d="M-62-2Q-34-41 0-41T62-2V4Q34-34 0-34T-62 4z" fill={tone.wall} />
-          <path d="M-34 6Q-24-16 0-16T34 6" fill="none" stroke={tone.high} strokeWidth="2.4" strokeDasharray="6 1.5" />
-          <path
-            d="M-48-6L-42-1M-37-17L-33-10M-24-26L-21-18M-9-30L-8-21M8-30L7-21M23-26L20-18M37-17L33-10"
-            stroke={tone.body}
-            strokeWidth="1"
-          />
+          <path d="M-62 6L-44-17-22-30 0-34 22-30 44-17 62 6H34L20-10 0-16-20-10-34 6z" fill={dim(INK.stone)} />
+          <path d="M-62-2L-44-25-22-38 0-41V-30L-22-27-44-14-62 6z" fill={tone(INK.stone)} />
+          <path d="M0-41L22-38 44-25 62-2V6L44-14 22-27 0-30z" fill={dim(INK.stone, 0.14)} />
+          <path d="M-62-2L-44-25-22-38 0-41 22-38 44-25 62-2" fill="none" stroke={tone(bright(INK.stone, 0.55))} strokeWidth="2.6" strokeLinejoin="round" />
+          <path d="M-52-14L-48-7M-33-31L-30-21M-11-39L-10-29M11-39L10-29M33-31L30-21M52-14L48-7" stroke={dim(INK.stone, 0.5)} strokeWidth="1.2" />
         </>
       );
     case "stones":
@@ -328,17 +356,14 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
             [14, -20, 4],
             [20, -24, 3.6],
             [24, -28, 3.2],
-          ].map(([x, y, r]) => (
-            <g key={x}>
-              <ellipse cx={x} cy={y! + r! * 0.3} rx={r} ry={r! * 0.42} fill={tone.shade} />
-              <ellipse cx={x} cy={y} rx={r! * 0.92} ry={r! * 0.32} fill={tone.pale} />
-            </g>
+          ].map(([x, y, r], i) => (
+            <Crown key={x} mass={[x!, y!, r!, r! * 0.5]} seed={seed + i * 5} colors={[shaded(INK.stone, 0.45), INK.stone, bright(INK.stone, 0.7)]} tone={tone} sides={6} />
           ))}
           <path
-            d="M-58 8Q-57-6-61-18M-52 8Q-52-5-49-15M44-2Q45-12 42-20M50-2Q51-10 54-18"
+            d="M-58 8L-59-6-61-18M-52 8L-52-5-49-15M44-2L44-12 42-20M50-2L51-10 54-18"
             fill="none"
-            stroke={tone.high}
-            strokeWidth="1.5"
+            stroke={tone(colors[1]!)}
+            strokeWidth="1.8"
             strokeLinecap="round"
           />
         </>
@@ -354,18 +379,11 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
             [18, -2, 0.46, -1],
             [35, 6, 0.52, 1],
             [52, -4, 0.43, -1],
-          ].map(([x, y, s, side]) => (
+          ].map(([x, y, s, side], i) => (
             <g key={x} transform={`translate(${x} ${y}) scale(${s! * side!} ${s})`}>
-              <path d="M-9 0V-6M-4 0V-6M5 0V-6M9 0V-6" stroke={tone.body} strokeWidth="2" />
-              <path d="M-13-8Q-16-15-9-17Q-5-22 1-19Q8-21 11-16Q16-13 13-8Q12-3 5-4Q-2-2-7-4Q-12-3-13-8z" fill={tone.wall} />
-              <path
-                d="M-13-10Q-15-15-9-17Q-5-22 1-19Q8-21 11-16"
-                fill="none"
-                stroke={tone.pale}
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-              <path d="M12-14Q19-17 21-11Q20-7 16-8Q12-9 12-14z" fill={tone.body} />
+              <path d="M-8 0V-6M-4 0V-6M5 0V-6M9 0V-6" stroke={tone(INK.beam)} strokeWidth="2" />
+              <Crown mass={[0, -11, 13.5, 8.5]} seed={seed + i * 9} colors={[shaded(INK.wool, 0.42), shaded(INK.wool, 0.1), "#ffffff"]} tone={tone} />
+              <path d="M11-16L18-17 21-11 17-7 12-9z" fill={tone(INK.beam)} />
             </g>
           ))}
         </>
@@ -383,11 +401,9 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
             [38, 7],
           ].map(([x, y], i) => (
             <g key={x} transform={`translate(${x} ${y})`}>
-              <path d="M-1.5 0V-16H1.5V0z" fill={tone.wood} />
-              <Leaves season={season} tone={tone} seed={seed + i * 11} masses={[[0, -24, 13, 12]]} />
-              {season !== "winter" && (
-                <path d="M-6-22h.1M3-28h.1M5-19h.1M-2-32h.1" stroke={tone.pale} strokeWidth="3.2" strokeLinecap="round" />
-              )}
+              <path d="M-1.8 0L-1.2-16H1.2L1.8 0z" fill={tone(INK.beam)} />
+              <Leaves season={season} tone={tone} colors={colors} seed={seed + i * 11} masses={[[0, -24, 13, 12.5]]} />
+              {(season === "summer" || season === "autumn") && <path d="M-6-22h.1M3-28h.1M5-19h.1M-2-32h.1" stroke={tone(INK.brick)} strokeWidth="3" strokeLinecap="round" />}
             </g>
           ))}
         </>
@@ -395,18 +411,19 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
     case "reeds":
       return (
         <>
-          <path
-            d={Array.from({ length: 40 }, (_, i) => {
-              const x = -62 + i * 2.6 + (i > 21 ? 24 : 0);
-              const h = 12 + chance(seed + i) * 15;
-              return `M${n(x)} 6Q${n(x + 1)} ${n(-h * 0.5)} ${n(x + (chance(seed + i * 3) - 0.4) * 9)} ${n(-h)}`;
-            }).join("")}
-            fill="none"
-            stroke={tone.high}
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-          <path d="M-52-23V-17M-31-27V-21M31-26V-20M52-24V-18" stroke={tone.wood} strokeWidth="2.2" strokeLinecap="round" />
+          {[0, 1].map((side) => (
+            <path
+              key={side}
+              d={Array.from({ length: 40 }, (_, i) => {
+                if (i % 2 !== side) return "";
+                const x = -62 + i * 2.6 + (i > 21 ? 24 : 0);
+                const h = 12 + chance(seed + i) * 15;
+                return `M${n(x - 1)} 6L${n(x + (chance(seed + i * 3) - 0.4) * 9)} ${n(-h)} ${n(x + 1.2)} 6z`;
+              }).join("")}
+              fill={tone(season === "winter" ? INK.hay : colors[1 + side]!)}
+            />
+          ))}
+          <path d="M-52-23V-17M-31-27V-21M31-26V-20M52-24V-18" stroke={tone(INK.beam)} strokeWidth="2.4" strokeLinecap="round" />
           {!isHeronAway && (
             <g transform="translate(5 1)">
               <Heron tone={tone} />
@@ -421,32 +438,21 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
             const h = 78 + chance(seed + i) * 26 - Math.abs(i - 1) * 6;
             return (
               <g key={x} transform={`translate(${x} ${n(i * 1.5)})`}>
-                <path d="M-1.5 0V-14H1.5V0z" fill={tone.wood} />
-                <path
-                  d={`M0 ${n(-h)}Q8 ${n(-h * 0.62)} 8.5 ${n(-h * 0.36)}Q7-9 0-8Q-7-9-8.5 ${n(-h * 0.36)}Q-8 ${n(-h * 0.62)} 0 ${n(-h)}z`}
-                  fill={season === "winter" ? "none" : tone.leaf}
-                />
-                {season === "winter" && (
+                <path d="M-1.8 0V-14H1.8V0z" fill={tone(INK.beam)} />
+                {season === "winter" ? (
                   <path
                     d={[0.2, 0.32, 0.44, 0.56, 0.68].reduce(
-                      (d, t) =>
-                        `${d}M0 ${n(-h * t)}q-6 ${n(-h * 0.06)}-6 ${n(-h * 0.2)}M0 ${n(-h * (t + 0.05))}q6 ${n(-h * 0.06)} 6 ${n(-h * 0.2)}`,
+                      (d, t) => `${d}M0 ${n(-h * t)}L-5 ${n(-h * (t + 0.09))}-6 ${n(-h * (t + 0.2))}M0 ${n(-h * (t + 0.05))}L5 ${n(-h * (t + 0.12))} 6 ${n(-h * (t + 0.24))}`,
                       `M0-10V${n(-h * 0.96)}`,
                     )}
                     fill="none"
-                    stroke={tone.wood}
-                    strokeWidth="1.3"
+                    stroke={tone(INK.beam)}
+                    strokeWidth="1.4"
                     strokeLinecap="round"
                   />
+                ) : (
+                  <Crown mass={[0, -h * 0.54, 9, h * 0.46]} seed={seed + i * 13} colors={colors} tone={tone} />
                 )}
-                <path
-                  d={`M-1 ${n(-h * 0.9)}Q-5 ${n(-h * 0.6)}-5.5 ${n(-h * 0.36)}M0 ${n(-h * 0.7)}Q-2 ${n(-h * 0.5)}-1.5 ${n(-h * 0.28)}M3 ${n(-h * 0.55)}Q4 ${n(-h * 0.4)} 3-14`}
-                  fill="none"
-                  stroke={tone.leafHigh}
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                  opacity=".7"
-                />
               </g>
             );
           })}
@@ -455,63 +461,47 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
     case "willow":
       return (
         <>
-          <path d="M-8 2Q-3-20-9-44L-3-46Q0-36 5-48L10-46Q3-22 9 2z" fill={tone.wood} />
-          <Leaves season={season} tone={tone} seed={seed} masses={[[0, -66, 34, 18]]} />
-          <path
-            d={Array.from({ length: 21 }, (_, i) => {
-              const x = -46 + i * 4.6;
-              const top = -72 + Math.abs(i - 10) * 1.9;
-              return `M${n(x * 0.8)} ${n(top)}Q${n(x * 1.15)} ${n(top + 14)} ${n(x * 1.1)} ${n(top + 38 + chance(seed + i) * 24)}`;
-            }).join("")}
-            fill="none"
-            stroke={tone.leafMid}
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <path
-            d={Array.from({ length: 14 }, (_, i) => {
-              const x = -44 + i * 6.4;
-              const top = -70 + Math.abs(i - 7) * 2.6;
-              return `M${n(x * 0.8)} ${n(top)}Q${n(x * 1.12)} ${n(top + 14)} ${n(x * 1.06)} ${n(top + 30 + chance(seed + i * 3) * 18)}`;
-            }).join("")}
-            fill="none"
-            stroke={tone.leafHigh}
-            strokeWidth="1"
-            strokeLinecap="round"
-            opacity=".8"
-          />
+          <path d="M-8 2L-5-22-9-44-3-46 1-38 5-48 10-46 4-20 9 2z" fill={tone(INK.beam)} />
+          <Leaves season={season} tone={tone} colors={colors} seed={seed} masses={[[0, -66, 36, 19]]} />
+          {[0, 1, 2].map((shade) => (
+            <path
+              key={shade}
+              d={Array.from({ length: 13 }, (_, i) => {
+                if (Math.min(2, Math.floor(i / 5 + chance(seed + i * 5))) !== shade) return "";
+                const x = -44 + i * 7.3;
+                const top = -70 + Math.abs(i - 6) * 2.8;
+                const long = 38 + chance(seed + i) * 22;
+                const wide = season === "winter" ? 1 : 3.8;
+                return `M${n(x * 0.86)} ${n(top)}L${n(x * 1.12 - wide)} ${n(top + long * 0.55)} ${n(x * 1.08)} ${n(top + long)} ${n(x * 1.12 + wide)} ${n(top + long * 0.5)}z`;
+              }).join("")}
+              fill={tone(season === "winter" ? INK.wood : colors[2 - shade]!)}
+            />
+          ))}
         </>
       );
     case "flowers": {
       const stems = Array.from(
-        { length: 90 },
+        { length: 72 },
         (_, i) => [-74 + chance(seed + i) * 148, -10 + chance(seed + i * 3) * 24, 4 + chance(seed + i * 7) * 6] as const,
       );
       return (
         <>
           <path
-            d={stems.map(([x, y, h]) => `M${n(x)} ${n(y)}q1 ${n(-h / 2)} 0 ${n(-h)}`).join("")}
+            d={stems.map(([x, y, h]) => `M${n(x)} ${n(y)}l1 ${n(-h / 2)} -1 ${n(-h / 2)}`).join("")}
             fill="none"
-            stroke={tone.mid}
+            stroke={tone(colors[0]!)}
             strokeWidth="1.3"
           />
-          <path
-            d={stems.map(([x, y, h]) => `M${n(x)} ${n(y - h)}h.1`).join("")}
-            fill="none"
-            stroke={tone.pale}
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
-          <path
-            d={stems
-              .filter((_, i) => i % 3 === 0)
-              .map(([x, y, h]) => `M${n(x + 3)} ${n(y - h + 2)}h.1`)
-              .join("")}
-            fill="none"
-            stroke={tone.high}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
+          {["#f3a6b8", INK.gold, "#ffffff", "#b59ad6"].map((color, shade) => (
+            <path
+              key={color}
+              d={stems
+                .filter((_, i) => i % 4 === shade)
+                .map(([x, y, h]) => `M${n(x - 1.9)} ${n(y - h)}l1.9-1.9 1.9 1.9-1.9 1.9z`)
+                .join("")}
+              fill={tone(season === "winter" ? INK.hay : color)}
+            />
+          ))}
         </>
       );
     }
@@ -520,12 +510,12 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
         <>
           {HIVES.map(([x, y]) => (
             <g key={x} transform={`translate(${x} ${y}) scale(.42)`}>
-              <path d="M-11 0V-7M11 0V-7" stroke={tone.wood} strokeWidth="2" />
-              <path d="M-13-7H13V-10H-13z" fill={tone.wood} />
-              <path d="M-11-10Q-13-32 0-34Q13-32 11-10z" fill={tone.shade} />
-              <path d="M-11-10Q-13-32 0-34Q-3-20-2-10z" fill={tone.wall} />
-              <path d="M-11.5-16H11.5M-11-22H11M-9-28H9" stroke={tone.pale} strokeWidth="1.2" opacity=".7" />
-              <path d="M-3-10V-14H3V-10z" fill={tone.body} />
+              <path d="M-11 0V-7M11 0V-7" stroke={tone(INK.beam)} strokeWidth="2.4" />
+              <path d="M-13-6H13V-10H-13z" fill={tone(INK.wood)} />
+              <path d="M-11-10L-12-20-8-30 0-34-2-10z" fill={tone(bright(INK.hay))} />
+              <path d="M-2-10L0-34 8-30 12-20 11-10z" fill={dim(INK.hay, 0.2)} />
+              <path d="M-11.5-16H11.5M-11-22H11M-9-28H9" stroke={dim(INK.hay, 0.42)} strokeWidth="1.4" />
+              <path d="M-3-10V-15H3V-10z" fill={tone(INK.beam)} />
             </g>
           ))}
         </>
@@ -533,13 +523,14 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
     case "jetty":
       return (
         <>
-          <path d="M-24 0L6-50 18-50 6 0z" fill={tone.wood} />
-          <path d="M-19-8H8M-14-16H10M-9.5-24H12M-4.5-32H14M0-40H16" stroke={tone.shade} strokeWidth="1.2" />
-          <path d="M-24 0L6-50" stroke={tone.high} strokeWidth="1.4" />
-          <path d="M6-46V-60M18-46V-58M-12-16V-32M12-18V-32" stroke={tone.wall} strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M24-36Q42-28 62-37Q58-24 48-24H34Q27-26 24-36z" fill={tone.body} />
-          <path d="M24-36Q42-28 62-37" fill="none" stroke={tone.pale} strokeWidth="1.5" />
-          <path d="M18-52Q22-40 27-35" fill="none" stroke={tone.high} strokeWidth=".8" />
+          <path d="M-24 0L6-50 18-50 6 0z" fill={tone(INK.wood)} />
+          <path d="M-19-8L-14-16H10L8-8zM-9.5-24L-4.5-32H14L12-24zM0-40L6-50H18L16-40z" fill={tone(bright(INK.wood, 0.22))} />
+          <path d="M-24 0H6V3H-24z" fill={dim(INK.wood, 0.4)} />
+          <path d="M6-46V-60M18-46V-58M-12-16V-32M12-18V-32" stroke={tone(INK.beam)} strokeWidth="2.8" />
+          <path d="M24-36L42-31 62-37 57-26 48-24H34L27-28z" fill={tone(INK.brick)} />
+          <path d="M42-31L62-37 57-26 48-24z" fill={dim(INK.brick)} />
+          <path d="M24-36L42-31 62-37" fill="none" stroke={tone(INK.cream)} strokeWidth="1.6" />
+          <path d="M18-52L22-42 27-35" fill="none" stroke={tone(INK.cream)} strokeWidth=".8" />
         </>
       );
     case "firs":
@@ -553,15 +544,17 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
     case "oak":
       return (
         <>
-          <path d="M-7 0Q-3-16-5-34L-16-48-12-51-2-40 0-58 4-40 15-52 18-48 6-33Q5-14 10 0z" fill={tone.wood} />
+          <path d="M-7 0L-4-18-5-34-16-48-12-51-2-40 0-58 4-40 15-52 18-48 6-33 6-16 10 0z" fill={tone(INK.wood)} />
+          <path d="M2 0L1-20 4-40 15-52 18-48 6-33 6-16 10 0z" fill={tone(INK.beam)} />
           <Leaves
             season={season}
             tone={tone}
+            colors={colors}
             seed={seed}
             masses={[
-              [-23, -56, 22, 16],
-              [24, -55, 22, 16],
-              [0, -74, 29, 20],
+              [24, -55, 23, 17],
+              [-23, -56, 23, 17],
+              [0, -73, 30, 21],
             ]}
           />
         </>
@@ -572,20 +565,15 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
           {(
             [
               [-34, 1, 0.64],
-              [6, 6, 0.82],
               [40, -2, 0.53],
+              [6, 6, 0.82],
             ] as const
           ).map(([x, y, s]) => (
             <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
-              <path d="M-17 0Q-20-20-6-31L0-38 6-31Q20-20 17 0Q0 5-17 0z" fill={tone.shade} />
-              <path d="M-17 0Q-20-20-6-31L0-38Q-2-16-3 2Q-10 2-17 0z" fill={tone.wall} />
-              <path
-                d="M-14-5Q-14-18-5-29M-9-2Q-9-18-2-32M4-1Q6-16 2-30M11-3Q12-16 5-28"
-                fill="none"
-                stroke={tone.pale}
-                strokeWidth="1"
-                opacity=".8"
-              />
+              <path d="M-17 0L-16-17 0-38-5 3z" fill={tone(bright(INK.hay, 0.4))} />
+              <path d="M-5 3L0-38 8 2z" fill={tone(INK.hay)} />
+              <path d="M8 2L0-38 16-17 17 0z" fill={dim(INK.hay, 0.28)} />
+              <path d="M0-37V-44" stroke={tone(INK.beam)} strokeWidth="2" />
             </g>
           ))}
         </>
@@ -597,17 +585,18 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
             const h = 60 + chance(seed + i) * 30;
             return (
               <g key={x}>
-                <path d={`M${x} 0L${x + 1} ${n(-h)}`} stroke={tone.pale} strokeWidth="2.4" />
+                <path d={`M${x - 1.4} 0L${x} ${n(-h)}H${x + 1.6}L${x + 1.6} 0z`} fill={tone(INK.wool)} />
+                <path d={`M${x} -10h1.6M${x - 1} -21h1.6M${x} -33h1.6`} stroke={tone(INK.beam)} strokeWidth="1.5" />
                 <Leaves
                   season={season}
                   tone={tone}
+                  colors={colors}
                   seed={seed + i * 9}
                   masses={[
-                    [x, -h * 0.72, 11, 20],
-                    [x + 1, -h, 7, 17],
+                    [x, -h * 0.74, 12, 20],
+                    [x + 1, -h, 8, 17],
                   ]}
                 />
-                <path d={`M${x} -10h2M${x - 1} -21h2M${x} -33h2`} stroke={tone.body} strokeWidth="1.4" />
               </g>
             );
           })}
@@ -615,38 +604,35 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
       );
     case "gate":
       return (
-        <>
-          <g transform="scale(1 .6)">
-            <path d="M-72 6L-68-13Q-44-18-20-15L-20 4zM22 4L22-15Q46-18 70-10L74 9z" fill={tone.shade} />
-            <path
-              d="M-68-13Q-44-18-20-15M22-15Q46-18 70-10"
-              stroke={tone.pale}
-              strokeWidth="2.6"
-              fill="none"
-              strokeDasharray="9 2 6 2"
-            />
-            <path d="M-66-5H-22M-68 0H-22M24-6H70M24 0H72" stroke={tone.wall} strokeWidth="1.8" strokeDasharray="8 3 5 3" />
-            <path d="M-18 5V-24M20 5V-24" stroke={tone.wall} strokeWidth="4" />
-            <path d="M-15-18H17M-15-11H17M-15-4H17M-15-3L17-18" stroke={tone.high} strokeWidth="1.8" />
-          </g>
-        </>
+        <g transform="scale(1 .6)">
+          <path d="M-72 6L-68-13-44-16-20-15V4z" fill={tone(INK.stone)} />
+          <path d="M22 4V-15L46-16 70-10 74 9z" fill={dim(INK.stone, 0.18)} />
+          <path
+            d="M-70-3L-46-6-20-5M-58 5V-4M-40 4V-5M-28 4V-5M-62-4V-13M-50-6V-15M-32-5V-15M22-5L46-6 72 0M32 4V-5M48 5V-6M62 7V-2M38-5V-15M56-3V-13"
+            fill="none"
+            stroke={dim(INK.stone, 0.42)}
+            strokeWidth="1.3"
+          />
+          <path d="M-68-13L-44-16-20-15M22-15L46-16 70-10" stroke={tone(bright(INK.stone, 0.6))} strokeWidth="3" fill="none" />
+          <path d="M-15-18H17M-15-11H17M-15-4H17M-15-3L17-18" stroke={tone(INK.wood)} strokeWidth="2.6" />
+          <path d="M-18 5V-24M20 5V-24" stroke={tone(INK.beam)} strokeWidth="4" />
+        </g>
       );
     case "boat":
       return (
         <>
           <g transform="translate(0 3) scale(.55)">
-            <path d="M-38-13Q-4 1 36-17Q32 4 14 6L-18 7Q-34 4-38-13z" fill={tone.shade} />
-            <path d="M-38-13Q-4 1 36-17Q2-13-38-13z" fill={tone.wall} />
-            <path d="M-20-10L-14-4M4-11L10-5M-12 14L50-22" stroke={tone.pale} strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M-38-13L0-9 36-17 0-3z" fill={tone(INK.beam)} />
+            <path d="M-38-13L-20-6 0-3-2 7H-18L-30 2z" fill={tone(bright(INK.slate, 0.2))} />
+            <path d="M0-3L18-8 36-17 30-1 14 6-2 7z" fill={dim(INK.slate, 0.25)} />
+            <path d="M-38-13L-20-6 0-3 18-8 36-17" fill="none" stroke={tone(INK.cream)} strokeWidth="2.2" strokeLinejoin="round" />
+            <path d="M-12 14L50-22" stroke={tone(INK.wood)} strokeWidth="2.4" strokeLinecap="round" />
           </g>
           <path
-            d="M-36 6Q-35-8-38-22M-32 7Q-31-6-28-26M-27 7Q-26-5-22-17M34 6Q34-6 31-20M38 6Q39-8 42-24M30 6Q29-4 26-14"
-            fill="none"
-            stroke={tone.high}
-            strokeWidth="1.2"
-            strokeLinecap="round"
+            d="M-37 6L-39-22-35 6zM-33 7L-28-26-31 7zM-28 7L-22-17-26 7zM33 6L31-20 35 6zM37 6L42-24 39 6zM29 6L26-14 31 6z"
+            fill={tone(season === "winter" ? INK.hay : colors[1]!)}
           />
-          <path d="M-38-22V-16M-28-26V-20M42-24V-18M31-20V-14" stroke={tone.wood} strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M-38-22V-16M-28-26V-20M42-24V-18M31-20V-14" stroke={tone(INK.beam)} strokeWidth="2.4" strokeLinecap="round" />
         </>
       );
   }

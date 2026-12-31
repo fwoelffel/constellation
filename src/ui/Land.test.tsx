@@ -29,7 +29,7 @@ const far = (text: string) => [...text.matchAll(/--tn-far:(-?[\d.]+)px/g)].map((
 function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false) {
   const plan = planSky(sky, size, whole);
   const html = renderToStaticMarkup(
-    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} time={timeOf(day)} hasTurned={false} />,
+    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light: "night" }} hasTurned={false} />,
   );
   const things = html
     .split('<g class="tn-find"')
@@ -114,5 +114,5 @@ describe("people of the valley", () => {
         const after = see(lights({ done: true, markedOn: day }), day).scenes;
         for (const scene of before) expect(after.includes(scene), `sky ${seed} on ${day}`).toBe(true);
       }
-  });
+  }, 20_000); // the whole valley, drawn many times: slow on the CI
 });

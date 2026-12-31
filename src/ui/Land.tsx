@@ -1,16 +1,18 @@
-// The valley under the sky. All of it is always there, drawn in the dark: each lit star shows the part under it.
+// The valley under the sky, like a small painted model. All of it is always there, bare: each lit star gives its colours to the part under it.
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { chance, seedOf } from "./chance";
-import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Spot } from "./layout";
+import { crest, hasRoom, isPhone, ridge, type Plan, type Size, type Spot } from "./layout";
 import { t } from "./language";
 import { companyOf, type Company } from "./company";
+import { crown, crownShades, shadesOf, skin, type Skin } from "./facets";
 import { FALLING, hasWindow, Life } from "./Life";
-import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
+import { isByWater, LAMPS, Motif, POOLS, type Kind } from "./motifs";
+import { airIn, bareGround, bareThing, bright, groundTone, hillIn, mix, paintsIn, shaded, thingTone, type Look, type Tone } from "./palette";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { Cat, Firefly, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
-import { comesOn, ownSeason, paint, shareOf, type Season, type Time } from "./season";
+import { comesOn, ownSeason, shareOf, type Season } from "./season";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -87,11 +89,11 @@ type LandProps = {
   delays: ReadonlyMap<GoalId, number>;
   tonight: ReadonlyMap<GoalId, number> | null;
   today: IsoDate;
-  time: Time;
-  /** It comes after another season: what this evening has already shown again is not played once more. */
+  look: Look;
+  /** It comes after another season, or another light: what this evening has already shown again is not played once more. */
   hasTurned: boolean;
 };
-export const Land = memo(function Land({ plan, sky, delays, tonight, today, time, hasTurned }: LandProps) {
+export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, hasTurned }: LandProps) {
   const [played] = useState(hasTurned ? tonight : null);
   const [back, setBack] = useState(played); // the evening whose light is on the ground again
   useEffect(() => {
@@ -99,12 +101,14 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     const first = setTimeout(() => setBack(tonight), Math.min(...tonight.values()));
     return () => clearTimeout(first);
   }, [tonight]);
-  const dye = (color: string) => paint(time, "ground", color);
-  const wet = (color: string) => paint(time, "water", color);
+  const { time, light } = look;
+  const paints = paintsIn(time);
+  const [on, bare] = [groundTone(light), bareGround(light)];
+  const air = airIn(light);
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
   const phone = isPhone(size);
-  const id = `${whole ? "tn-whole" : "tn-near"}-${time}`; // two of them are there at once while one fades
+  const id = `${whole ? "tn-whole" : "tn-near"}-${light}-${time}`; // two of them are there at once while one fades
   const depth = H - horizon;
   const lake = phone ? 34 : Math.min(66, depth * 0.17);
   const shore = (x: number) =>
@@ -439,14 +443,23 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   /** Places drawn at random, the same at each drawing. */
   const scatter = (count: number, w: number) => Array.from({ length: Math.round(count) }, (_, i) => chance(i * 3.7 + count) * w);
   const FOLDS = [0, 0.2, 0.42, 0.68]; // the four slopes, from the lake to your feet
-  /** Bushes along the crest of a slope, in stretches. */
-  const hedges = (t: number, seed: number) =>
+  /** Each slope in facets, under the crest of the next one. The nearer, the larger. */
+  const slopes = FOLDS.map((t, i) => {
+    const long = (FOLDS[i + 1] ?? 1) + 0.06 - t;
+    return skin({ width, cell: (46 + 24 * i) * k, rows: [0, 0.3, 0.64, 1].map((part) => t + part * long), at: fold, seed: 300 * i, fall: 0.7 });
+  });
+  const grass = FOLDS.map((_, i) =>
+    shadesOf(mix(paints.grass[1]!, paints.grass[2]!, 0.35 + 0.2 * i), mix(paints.grass[0]!, paints.grass[1]!, 0.26 * i)),
+  );
+  /** Bushes along the crest of a slope, in stretches: their shape, or their side in the light. */
+  const hedges = (t: number, seed: number, isLight = false) =>
     scatter(width / (15 * k), width)
       .map((x, i) => {
         if (Math.sin(x / (210 * k) + seed * 5) < 0.1) return "";
-        const y = fold(t, x) + 1;
+        const y = fold(t, x) + 2;
         const r = sizeAt(y) * (4 + 6 * chance(i * 2.3 + seed));
-        return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r * 1.1)} 0 0 1 ${n(2 * r)} 0z`;
+        const top = `M${n(x - r)} ${n(y)}l${n(r * 0.24)} ${n(-r * 0.8)} ${n(r * 0.66)} ${n(-r * 0.36)}`;
+        return isLight ? `${top} ${n(r * 0.2)} ${n(r * 0.6)}z` : `${top} ${n(r * 0.76)} ${n(r * 0.4)} ${n(r * 0.34)} ${n(r * 0.76)}z`;
       })
       .join("");
   /** A flower or a leaf in the grass, smaller than the head of who stands there. */
@@ -454,16 +467,6 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
     const r = sizeAt(y) * 0.95;
     return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0z`;
   };
-  // Fields: their rows open out towards you.
-  const furrows = scatter(width / (520 * k), width)
-    .map((x, i) => {
-      const t = FOLDS[1 + (i % 2)]!;
-      return Array.from({ length: 12 }, (_, row) => {
-        const [a, b] = [x + row * 13 * k, x - 60 * k + row * 26 * k];
-        return `M${n(a)} ${n(fold(t, a) + 5)}Q${n((a + b) / 2)} ${n(fold(t + 0.09, a))} ${n(b)} ${n(fold(t + 0.17, b))}`;
-      }).join("");
-    })
-    .join("");
   // While snow comes or goes, it lies in patches.
   const snow = shareOf(time, "winter");
   const patches = scatter(width / (7 * k), width)
@@ -474,7 +477,10 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       return `M${n(x - r)} ${n(y)}q${n(r * 0.4)} ${n(-r * 0.22)} ${n(r)} ${n(-r * 0.12)}t${n(r)} ${n(r * 0.12)}q${n(-r)} ${n(r * 0.26)} ${n(-2 * r)} 0z`;
     })
     .join("");
-  const ridgeLine = line(width, (x) => horizon - ridge(x, k), 7);
+  const hills = skin({ width, cell: 25 * k, rows: [0, 0.42, 1], at: (t, x) => horizon + 2 - (ridge(x, k) + 2) * (1 - t), seed: 1500, fall: 0.3, relief: 0.3 });
+  const farShades = shadesOf(paints.hills[1]!, paints.hills[0]!);
+  const water = skin({ width, cell: 84 * k, rows: [0, 0.1, 0.24, 0.42, 0.68, 1], at: (t) => horizon - 1 + lake * 2 * t, seed: 1800, fall: 0.8, relief: 0.24 });
+  const waterShades = shadesOf(paints.water[1]!, paints.water[0]!);
   const foothill = (x: number) =>
     horizon - k * (3 + 9 * (0.5 + 0.5 * Math.sin(x / (310 * k) + 2)) * (0.6 + 0.4 * Math.sin(x / (83 * k))));
 
@@ -501,13 +507,24 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const masked = (drawing: string, name: string, w: number) =>
     strips(w).map((i) => <use key={i} href={`#${id}-${drawing}`} mask={`url(#${name}-${i})`} />);
 
+  /** A surface in facets, down to `foot`. Each has a thin line of its own colour, for no gap to show between two. */
+  const faceted = ({ paths, edge }: Skin, shades: readonly string[], tone: Tone, foot: number) => (
+    <>
+      <path d={`M${edge}V${n(foot)}H0z`} fill={tone(shades[2]!)} />
+      {paths.map((d, i) => {
+        const color = tone(shades[i]!);
+        return <path key={i} d={d} fill={color} stroke={color} strokeWidth=".7" strokeLinejoin="round" />;
+      })}
+    </>
+  );
   // Ice, with the snow blown over it and the tracks of the skates.
   const ice = (
     <>
-      <rect x="0" y={horizon - 1} width={width} height={lake * 2} fill="#b3cfdc" opacity=".62" />
-      {scatter(width / (110 * k), width).map((x, i) => (
-        <ellipse key={i} cx={n(x)} cy={n(horizon + 8 + lake * 1.15 * chance(i + 5))} rx={n((40 + 70 * chance(i)) * k)} ry="3" fill="#f2f8fa" opacity=".3" />
-      ))}
+      <rect x="0" y={horizon - 1} width={width} height={lake * 2} fill={on("#d9e8f4")} opacity=".6" />
+      {scatter(width / (110 * k), width).map((x, i) => {
+        const [y, r] = [horizon + 8 + lake * 1.15 * chance(i + 5), (40 + 70 * chance(i)) * k];
+        return <path key={i} d={`M${n(x - r)} ${n(y)}l${n(r * 0.7)}-3 ${n(r * 0.8)} 1 ${n(r * 0.5)} 2 ${n(-r)} 3z`} fill={on("#ffffff")} opacity=".5" />;
+      })}
       <path
         d={scatter(width / (34 * k), width)
           .map((x, i) => {
@@ -516,45 +533,36 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           })
           .join("")}
         fill="none"
-        stroke="#f7fbfc"
+        stroke={on("#ffffff")}
         strokeWidth=".9"
         strokeLinecap="round"
-        opacity=".5"
+        opacity=".7"
       />
     </>
   );
-  const farShore = (
+  /** The far shore, with trees so small that they give the lake its size. */
+  const farShore = (tone: Tone) => {
+    const [dark, pale] = [mix(paints.hills[1]!, "#3f7566", 0.55), mix(paints.hills[1]!, "#7fae8c", 0.5)];
+    const trees = scatter(width / (4.5 * k), width).map((x, i) => [x, foothill(x) + 1, k * (4 + 9 * chance(i + 3) ** 2)] as const);
+    return (
+      <>
+        <path d={`M${line(width, foothill, 16)}V${horizon + 1}H0z`} fill={tone(dark)} />
+        <path d={trees.map(([x, y, h]) => `M${n(x - h * 0.3)} ${n(y)}L${n(x)} ${n(y - h)}L${n(x + h * 0.3)} ${n(y)}z`).join("")} fill={tone(dark)} />
+        <path d={trees.map(([x, y, h]) => `M${n(x - h * 0.3)} ${n(y)}L${n(x)} ${n(y - h)}V${n(y)}z`).join("")} fill={tone(pale)} />
+      </>
+    );
+  };
+  const bankBare = (
     <>
-      {/* The far shore, with trees so small that they give the lake its size. */}
-      <path d={`M${line(width, foothill, 9)}V${horizon + 1}H0z`} fill={dye("#072522")} />
-      <path
-        d={scatter(width / (4.5 * k), width)
-          .map((x, i) => {
-            const y = foothill(x) + 1;
-            const h = k * (4 + 9 * chance(i + 3) ** 2);
-            return `M${n(x - h * 0.26)} ${n(y)}L${n(x)} ${n(y - h)}L${n(x + h * 0.26)} ${n(y)}z`;
-          })
-          .join("")}
-        fill={dye("#072522")}
-      />
-      <path d={`M${line(width, (x) => horizon + ridge(x, k) * 0.5, 9)}V${horizon}H0z`} fill={wet("#0b312d")} opacity=".5" />
-    </>
-  );
-  const bankDark = (
-    <>
-      {FOLDS.map((t, i) => (
-        <path
-          key={t}
-          d={`M${line(width, (x) => fold(t, x))}V${H}H0z`}
-          fill={dye(["#103733", "#0c2f2b", "#092724", "#071f1d"][i]!)}
-        />
+      {slopes.map((slope, i) => (
+        <g key={i}>
+          {faceted(slope, grass[i]!, bare, H)}
+          {i > 0 && <path d={hedges(FOLDS[i]!, i - 1)} fill={bare(shaded(paints.bushes))} />}
+        </g>
       ))}
-      {FOLDS.slice(1).map((t, i) => (
-        <path key={t} d={hedges(t, i)} fill={dye(["#0c2f2b", "#092724", "#071f1d"][i]!)} />
-      ))}
-      <path d={path} fill={dye("#17443d")} opacity=".7" />
+      <path d={path} fill={bare(paints.path)} opacity=".8" />
       {streams.map((d, i) => (
-        <path key={i} d={d} fill={wet("#174a43")} />
+        <path key={i} d={d} fill={bare(paints.water[1]!)} />
       ))}
     </>
   );
@@ -576,9 +584,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
-            <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, season)} season={season} isHeronAway={isAway} />
+            <Motif kind={kind} seed={seedOf(goal.id)} tone={bareThing(light, far)} season={season} isHeronAway={isAway} />
             <g className="tn-shown">
-              <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far, time, season, kind)} season={season} isHeronAway={isAway} />
+              <Motif kind={kind} seed={seedOf(goal.id)} tone={thingTone(look, far)} season={season} isHeronAway={isAway} />
             </g>
             {lamps && (
               <g className="tn-lamp">
@@ -586,7 +594,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                   <g key={lx}>
                     <circle cx={lx + lw / 2} cy={ly + lh / 2} r={46} fill={`url(#${id}-lamp)`} />
                     <path d={`M${lx} ${ly}h${lw}v${lh}h${-lw}z`} fill="#ffe2a0" />
-                    <path d={`M${lx + lw / 2} ${ly}v${lh}`} stroke="#5b5a3c" strokeWidth="1" />
+                    <path d={`M${lx + lw / 2} ${ly}v${lh}`} stroke="#7a4f3a" strokeWidth="1" />
                   </g>
                 ))}
               </g>
@@ -611,19 +619,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                     ry: 150 * k,
                   }))}
                 </defs>
-                <rect x="0" y={horizon - 1} width={width} height={lake * 2} fill={`url(#${id}-water)`} />
-                <rect
-                  x="0"
-                  y={horizon - 1}
-                  width={width}
-                  height={lake * 2}
-                  fill={`url(#${id}-bright)`}
-                  opacity={shareLit(JSON.parse(by).length) * 0.72}
-                />
+                {faceted(water, waterShades, bare, horizon + lake * 2)}
+                <g opacity={shareLit(JSON.parse(by).length) ** 0.6}>{faceted(water, waterShades, on, horizon + lake * 2)}</g>
                 {isFrozen && <g opacity={0.25 + 0.75 * shareLit(JSON.parse(by).length)}>{ice}</g>}
-                <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill={dye("#0a2f2b")} />
-                {masked("ridge-lit", name, width)}
-                {farShore}
+                {faceted(hills, farShades, bare, horizon + 2)}
+                {farShore(bare)}
+                {masked("far-lit", name, width)}
+                <path d={`M${line(width, (x) => horizon + ridge(x, k) * 0.5, 16)}V${horizon}H0z`} fill={on(paints.hills[1]!)} opacity=".3" />
                 {!isFrozen && masked("glints", name, width)}
               </svg>
             );
@@ -670,7 +672,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                     ry: POOL.ry * thing.k,
                   }))}
                 </defs>
-                {bankDark}
+                {bankBare}
                 {masked("bank-lit", name, width)}
               </svg>
             );
@@ -685,60 +687,24 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${id}-under`}>
-            <stop stopColor={dye("#02100f")} stopOpacity=".6" />
-            <stop offset=".5" stopColor={dye("#02100f")} stopOpacity=".28" />
-            <stop offset="1" stopColor={dye("#02100f")} stopOpacity="0" />
+            <stop stopColor={air.shadow} stopOpacity={light === "day" ? 0.36 : 0.6} />
+            <stop offset=".5" stopColor={air.shadow} stopOpacity={light === "day" ? 0.16 : 0.28} />
+            <stop offset="1" stopColor={air.shadow} stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${id}-mist`}>
-            <stop stopColor={dye("#a9ceb2")} stopOpacity=".34" />
-            <stop offset="1" stopColor={dye("#a9ceb2")} stopOpacity="0" />
+            <stop stopColor={air.mist} stopOpacity=".3" />
+            <stop offset="1" stopColor={air.mist} stopOpacity="0" />
           </radialGradient>
-          <linearGradient id={`${id}-water`} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor={wet("#1c4d45")} />
-            <stop offset=".35" stopColor={wet("#0e3733")} />
-            <stop offset="1" stopColor={wet("#062321")} />
-          </linearGradient>
-          <linearGradient id={`${id}-bright`} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor={wet("#9cc4a0")} />
-            <stop offset=".3" stopColor={wet("#5f9a82")} />
-            <stop offset="1" stopColor={wet("#245f54")} />
-          </linearGradient>
-          <linearGradient id={`${id}-far`} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor={dye("#5a8f75")} />
-            <stop offset="1" stopColor={dye("#23564a")} />
-          </linearGradient>
-          {FOLDS.map((t, i) => (
-            <linearGradient
-              key={t}
-              id={`${id}-fold-${i}`}
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              x2="0"
-              y1={horizon + depth * t + lake * (1 - t)}
-              y2={horizon + depth * Math.min(1.1, t + 0.42)}
-            >
-              <stop stopColor={dye(["#7ba884", "#5b8f6d", "#467a5b", "#356a50"][i]!)} />
-              <stop offset=".45" stopColor={dye(["#3b7560", "#2c6450", "#245746", "#1c4c3f"][i]!)} />
-              <stop offset="1" stopColor={dye("#14403a")} />
-            </linearGradient>
-          ))}
           <radialGradient id={`${id}-lamp`}>
-            <stop stopColor="#ffdc96" stopOpacity=".85" />
-            <stop offset=".3" stopColor="#ffcf80" stopOpacity=".3" />
-            <stop offset="1" stopColor="#ffcf80" stopOpacity="0" />
+            {/* In daylight, a lamp only warms its window. */}
+            <stop stopColor="#ffdc96" stopOpacity={light === "day" ? 0.5 : 0.85} />
+            <stop offset=".3" stopColor="#ffc873" stopOpacity={light === "day" ? 0.12 : 0.34} />
+            <stop offset="1" stopColor="#ffc873" stopOpacity="0" />
           </radialGradient>
           {/* What the light shows of the ground. */}
-          <g id={`${id}-ridge-lit`}>
-            <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill={`url(#${id}-far)`} />
-            <path d={`M${ridgeLine}`} fill="none" stroke={dye("#c6d1a6")} strokeWidth="1.3" opacity=".8" />
-            <path
-              d={scatter(width / (13 * k), width)
-                .map((x, i) => `M${n(x)} ${n(horizon - ridge(x, k) * (0.9 - 0.4 * chance(i)))}l${n(6 * k)} ${n(9 * k)}`)
-                .join("")}
-              stroke={dye("#17443a")}
-              strokeWidth="1.4"
-              opacity=".6"
-            />
+          <g id={`${id}-far-lit`}>
+            {faceted(hills, farShades, on, horizon + 2)}
+            {farShore(on)}
           </g>
           <g id={`${id}-glints`}>
             <path
@@ -748,49 +714,37 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                   return `M${n(x)} ${n(horizon + 3 + lake * 1.2 * at)}h${n((5 + 30 * chance(i + 4)) * (0.5 + at))}`;
                 })
                 .join("")}
-              stroke={dye("#d5e2bd")}
+              stroke={air.mist}
               strokeWidth="1.1"
               strokeLinecap="round"
-              opacity=".4"
+              opacity=".5"
             />
           </g>
           <g id={`${id}-bank-lit`}>
-            {FOLDS.map((t, i) => (
-              <g key={t}>
-                <path d={`M${line(width, (x) => fold(t, x))}V${H}H0z`} fill={`url(#${id}-fold-${i})`} />
-                <path
-                  d={`M${line(width, (x) => fold(t, x))}`}
-                  fill="none"
-                  stroke={dye("#cfd6ab")}
-                  strokeWidth={1 + i * 0.3}
-                  opacity={0.75 - i * 0.12}
-                />
+            {slopes.map((slope, i) => (
+              <g key={i}>
+                {faceted(slope, grass[i]!, on, H)}
+                <path d={`M${slope.edge}`} fill="none" stroke={on(bright(paints.grass[0]!, 0.5))} strokeWidth={1.2 + i * 0.3} opacity=".7" />
                 {i > 0 && (
-                  <path
-                    d={hedges(t, i - 1)}
-                    fill={dye(["#2f6852", "#285c49", "#205040"][i - 1]!)}
-                    stroke={dye("#8fb083")}
-                    strokeWidth=".7"
-                    strokeOpacity=".5"
-                  />
+                  <>
+                    <path d={hedges(FOLDS[i]!, i - 1)} fill={on(shaded(paints.bushes, 0.16))} />
+                    <path d={hedges(FOLDS[i]!, i - 1, true)} fill={on(bright(paints.bushes, 0.24))} />
+                  </>
                 )}
               </g>
             ))}
-            <path d={furrows} fill="none" stroke={dye("#b7c795")} strokeWidth="1.2" opacity=".34" />
             <path
-              d={scatter(width / (3.4 * k), width)
+              d={scatter(width / (8 * k), width)
                 .map((x, i) => {
                   const y = fold(0.03 + 0.95 * chance(i + 2), x);
-                  const s = sizeAt(y) * 1.1;
-                  return `M${n(x)} ${n(y)}l${n(-2 * s)} ${n(-5 * s)}M${n(x)} ${n(y)}l${n(s)} ${n(-6.5 * s)}M${n(x)} ${n(y)}l${n(3 * s)} ${n(-4 * s)}`;
+                  const s = sizeAt(y) * 1.2;
+                  return `M${n(x - s)} ${n(y)}l${n(-1.6 * s)} ${n(-5 * s)} ${n(2.4 * s)} ${n(3 * s)} ${n(0.8 * s)} ${n(-5 * s)} ${n(1.2 * s)} ${n(5 * s)} ${n(2.4 * s)} ${n(-2.6 * s)} ${n(-1.8 * s)} ${n(4.6 * s)}z`;
                 })
                 .join("")}
-              stroke={dye("#b4c79a")}
-              strokeWidth="1"
-              strokeLinecap="round"
-              opacity=".42"
+              fill={on(mix(paints.grass[2]!, paints.bushes, 0.5))}
+              opacity=".7"
             />
-            {snow > 0 && snow < 1 && <path d={patches} fill={paint(0, "ground", "#b4c79a")} opacity=".6" />}
+            {snow > 0 && snow < 1 && <path d={patches} fill={on("#ffffff")} opacity=".75" />}
             {FLECKS.map(({ season, colors }) =>
               colors.map((color, i) => (
                 <path
@@ -802,15 +756,15 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                         : "",
                     )
                     .join("")}
-                  fill={color}
-                  opacity=".85"
+                  fill={on(color)}
+                  opacity=".9"
                 />
               )),
             )}
-            <path d={path} fill={dye("#b9bd97")} />
-            <path d={path} fill="none" stroke={dye("#e2dcb4")} strokeWidth="1.2" opacity=".6" />
+            <path d={path} fill={on(paints.path)} />
+            <path d={path} fill="none" stroke={on(bright(paints.path, 0.5))} strokeWidth="1.4" opacity=".7" />
             {streams.map((d, i) => (
-              <path key={i} d={d} fill={wet("#6fa893")} stroke={dye("#d5e2bd")} strokeWidth="1.2" />
+              <path key={i} d={d} fill={on(mix(paints.water[0]!, paints.water[1]!, 0.45))} stroke={on(bright(paints.water[0]!))} strokeWidth="1.4" />
             ))}
           </g>
         </defs>
@@ -818,8 +772,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       {shareOf(time, "autumn") > 0.5 && (
         <svg className="tn-layer tn-wild" width={width} height={H} aria-hidden="true">
           <radialGradient id={`${id}-haze`}>
-            <stop stopColor={dye("#d5e2bd")} stopOpacity=".62" />
-            <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
+            <stop stopColor={air.mist} stopOpacity=".62" />
+            <stop offset="1" stopColor={air.mist} stopOpacity="0" />
           </radialGradient>
           {comesOn(today, "mist", 0.5) &&
             scatter(width / (170 * k), width).map((x, i) => (
@@ -830,7 +784,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           {comesOn(today, "geese", 0.25) &&
             views.map((x) => (
               <g key={x} {...moves(x, W)}>
-                <Geese x={x} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={dye("#04201d")} />
+                <Geese x={x} y={horizon - 62 * k} half={W / 2} k={0.85 * k} color={air.ink} />
               </g>
             ))}
         </svg>
@@ -869,8 +823,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
       {/* Apart from the valley, which would be painted again with each leaf. */}
       <svg className="tn-layer tn-life" width={width} height={H} aria-hidden="true">
         <radialGradient id={`${id}-smoke`}>
-          <stop stopColor={dye("#d5e2bd")} stopOpacity=".5" />
-          <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
+          <stop stopColor={air.mist} stopOpacity=".5" />
+          <stop offset="1" stopColor={air.mist} stopOpacity="0" />
         </radialGradient>
         {things.map((thing, i) => {
           const { key, goal, x, y, kind, k: s } = thing;
@@ -892,7 +846,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
                 isFar={whole}
                 isHome={homes.has(key)}
                 smoke={`url(#${id}-smoke)`}
-                heron={flight ? { tone: litTone(thing.depth, time, season, kind), to: flight } : undefined}
+                heron={flight ? { tone: thingTone(look, thing.depth), to: flight } : undefined}
               />
             </g>
           );
@@ -902,12 +856,12 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         <svg className="tn-layer tn-wild" width={width} height={H} aria-hidden="true">
           {views.map((x) => (
             <g key={x} {...moves(x, W * 0.4)}>
-              <Swallows x={x - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={dye("#04201d")} />
+              <Swallows x={x - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={air.ink} />
             </g>
           ))}
         </svg>
       )}
-      {shareOf(time, "summer") > 0.5 && (
+      {light === "night" && shareOf(time, "summer") > 0.5 && (
         <svg className="tn-layer tn-wild" width={width} height={H} aria-hidden="true">
           <radialGradient id={`${id}-firefly`}>
             <stop stopColor="#cdf082" stopOpacity=".6" />
@@ -932,84 +886,87 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   );
 });
 
-type Dye = (color: string) => string;
 /** What stands on the hill, another thing in front of each constellation. */
-function Landmark({ kind, dye }: { kind: number; dye: Dye }) {
+function Landmark({ kind, tone }: { kind: number; tone: Tone }) {
+  const [wood, beam, metal, brass] = ["#b27c52", "#7a4f3a", "#7288b4", "#e2b04a"] as const;
   if (kind === 0)
     return (
-      // the telescope, on its three legs
+      // the telescope, on its three legs, and the bench
       <>
-        <path d="M0-52L-20 4M0-52L19 5M0-52L3 8M-11-20H12" fill="none" stroke={dye("#04201d")} strokeWidth="4" strokeLinecap="round" />
-        <path d="M-34-37L-31-29 47-68 41-80z" fill={dye("#04201d")} />
-        <path d="M41-83L50-65 59-70 50-88zM-43-33L-34-28-30-34-37-40z" fill={dye("#04201d")} />
-        <path d="M-34-37L41-80" stroke={dye("#6d9a80")} strokeWidth="1.3" />
-        <circle cy="-54" r="6" fill={dye("#04201d")} />
-        <path d="M-104-22H-52M-104-14H-52M-104-34H-52M-104-42H-52M-98 6V-44M-58 6V-44" stroke={dye("#04201d")} strokeWidth="5" />
-        <path d="M-106-45H-50" stroke={dye("#6d9a80")} strokeWidth="1.3" />
+        <path d="M0-52L-20 4M0-52L19 5M0-52L3 8M-11-20H12" fill="none" stroke={tone(beam)} strokeWidth="4" strokeLinecap="round" />
+        <path d="M-34-37L-31-29 47-68 41-80z" fill={tone(shaded(metal, 0.2))} />
+        <path d="M-34-37L-32.5-33 44-74 41-80z" fill={tone(bright(metal))} />
+        <path d="M41-83L50-65 59-70 50-88zM-43-33L-34-28-30-34-37-40z" fill={tone(brass)} />
+        <path d="M45.5-74L50-65 59-70 54.5-79z" fill={tone(shaded(brass))} />
+        <circle cy="-54" r="6" fill={tone(brass)} />
+        <path d="M-98 6V-44M-58 6V-44" stroke={tone(beam)} strokeWidth="5" />
+        <path d="M-104-22H-52M-104-14H-52M-104-34H-52M-104-42H-52" stroke={tone(wood)} strokeWidth="5.4" />
+        <path d="M-104-24H-52M-104-36H-52M-104-44H-52" stroke={tone(bright(wood))} strokeWidth="1.4" />
       </>
     );
   if (kind === 1)
     return (
       // old posts and their wire
       <>
-        <path d="M-60 10L-56-46M0 14L-3-50M58 30L61-36" stroke={dye("#04201d")} strokeWidth="7" strokeLinecap="round" />
         <path
-          d="M-110-26Q-84-22-57-36Q-28-24-3-38Q30-22 61-26Q90-10 130 4M-110-10Q-84-6-58-20Q-28-8-2-20Q30-4 60-10"
+          d="M-110-26L-84-25-57-36-28-28-3-38 30-26 61-26 95-13 130 4M-110-10L-84-9-58-20-28-12-2-20 30-9 60-10"
           fill="none"
-          stroke={dye("#04201d")}
+          stroke={tone(shaded(beam))}
           strokeWidth="1.7"
         />
-        <path d="M-59.5-48L-52-47M-6.5-52L1-51" stroke={dye("#6d9a80")} strokeWidth="1.3" />
+        <path d="M-60 10L-56-46M0 14L-3-50M58 30L61-36" stroke={tone(beam)} strokeWidth="8" />
+        <path d="M-62 10L-58-46M-2 14L-5-50M56 30L59-36" stroke={tone(wood)} strokeWidth="4" />
       </>
     );
-  if (kind === 2)
+  if (kind === 2) {
+    const umbels = ([
+      [-30, 78, -8],
+      [-6, 104, 6],
+      [20, 70, 12],
+      [40, 50, 10],
+    ] as const).map(([x, h, lean]) => ({ x, tx: x + lean, ty: -h }));
     return (
       // tall umbels
-      <path
-        d={[
-          [-30, 78, -8],
-          [-6, 104, 6],
-          [20, 70, 12],
-          [40, 50, 10],
-        ]
-          .map(([x, h, lean]) => {
-            const [tx, ty] = [x! + lean!, -h!];
-            return `M${x} 12Q${x} ${ty / 2} ${tx} ${ty}${[-14, -8, -2, 4, 10, 15].map((d) => `M${tx} ${ty}Q${tx + d * 0.7} ${ty - 7} ${tx + d} ${ty - 12 + Math.abs(d) * 0.3}m-3 0h6`).join("")}`;
-          })
-          .join("")}
-        fill="none"
-        stroke={dye("#04201d")}
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
+      <>
+        <path
+          d={umbels.map(({ x, tx, ty }) => `M${x} 12L${x} ${ty / 2} ${tx} ${ty}${[-14, -5, 5, 15].map((d) => `M${tx} ${ty}L${tx + d} ${ty - 10}`).join("")}`).join("")}
+          fill="none"
+          stroke={tone("#5f9e62")}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <path
+          d={umbels.flatMap(({ tx, ty }) => [-14, -5, 5, 15].map((d) => `M${tx + d - 5} ${ty - 9}l2-5 6 0 2 5z`)).join("")}
+          fill={tone("#fbf3ea")}
+        />
+      </>
     );
-  return (
-    // a big stone
-    <>
-      <path d="M-62 18Q-60-18-34-28Q-14-42 12-34Q44-30 54-6Q60 8 58 26z" fill={dye("#04201d")} />
-      <path d="M-55-8Q-48-24-33-28Q-14-42 12-34Q32-31 43-20" fill="none" stroke={dye("#6d9a80")} strokeWidth="1.3" />
-    </>
-  );
+  }
+  const shades = crownShades([shaded("#b8b2be", 0.5), "#b8b2be", "#f0edf2"]);
+  return crown(-3, 0, 62, 38, 11, 9).map((d, i) => d && <path key={i} d={d} fill={tone(shades[i]!)} />); // a big stone
 }
 
-/** Your lantern, by the telescope: it needs no star, so that the valley is never quite dark. */
-const Lantern = ({ glow, dye }: { glow: string; dye: Dye }) => (
+/** Your lantern, by the telescope: it needs no star, so that the valley is never quite dark. By day, it is out. */
+const Lantern = ({ glow, isOn, tone }: { glow: string; isOn: boolean; tone: Tone }) => (
   <>
-    <circle cy="-9" r="58" fill={`url(#${glow})`} />
-    <path d="M-5-17Q0-31 5-17" fill="none" stroke={dye("#04201d")} strokeWidth="1.6" />
-    <path d="M-5-17H5L6.5 0H-6.5z" fill={dye("#04201d")} />
-    <path d="M-3.5-14.5H3.5L4.5-3H-4.5z" fill="#ffe2a0" />
-    <path d="M0-14.5V-3" stroke="#5b5a3c" />
+    {isOn && <circle cy="-9" r="58" fill={`url(#${glow})`} />}
+    <path d="M-5-17L-3-25H3L5-17" fill="none" stroke={tone("#7a4f3a")} strokeWidth="1.8" />
+    <path d="M-5-17H5L6.5 0H-6.5z" fill={tone("#7a4f3a")} />
+    <path d="M-3.5-14.5H3.5L4.5-3H-4.5z" fill={isOn ? "#ffe2a0" : tone("#cfdbe8")} />
+    <path d="M0-14.5V-3" stroke={tone("#7a4f3a")} />
   </>
 );
 
-type HillProps = { size: Size; index: number; period: number; time: Time; today: IsoDate };
+type HillProps = { size: Size; index: number; period: number; look: Look; today: IsoDate };
 /** The hill you stand on, under the words, in front of every view. `period`: from the hill of one constellation to the next. */
-export const Hill = memo(function Hill({ size, index, period, time, today }: HillProps) {
-  const dye = (color: string) => paint(time, "ground", color);
+export const Hill = memo(function Hill({ size, index, period, look, today }: HillProps) {
   if (!hasRoom(size)) return null;
   const { w: W, h: H } = size;
-  const id = `${time}-${index}`;
+  const { time, light } = look;
+  const { high, low } = hillIn(look);
+  const paints = paintsIn(time);
+  const [on, tone, air] = [groundTone(light), thingTone(look, 1), airIn(light)];
+  const id = `${light}-${time}-${index}`;
   const snow = shareOf(time, "winter");
   const phone = isPhone(size);
   const pad = 0.3 * W; // on each side, for the slope to go on while the view turns
@@ -1021,30 +978,25 @@ export const Hill = memo(function Hill({ size, index, period, time, today }: Hil
     Array.from({ length: Math.round(count) }, (_, i) => {
       const { x, y, tall } = at(i);
       const bend = (chance(i + 11 + seed) - 0.35) * tall * 0.55;
-      const w = 0.7 + tall * 0.035;
-      return `M${n(x - w)} ${n(y + 4)}Q${n(x)} ${n(y - tall * 0.6)} ${n(x + bend)} ${n(y - tall)}Q${n(x + w)} ${n(y - tall * 0.5)} ${n(x + w)} ${n(y + 4)}z`;
+      const w = 1 + tall * 0.05;
+      return `M${n(x - w)} ${n(y)}L${n(x + bend)} ${n(y - tall)} ${n(x + w)} ${n(y)} ${n(x)} ${n(y + 5 + tall * 0.3)}z`;
     }).join("");
   const { spot, small } = spotOf(size);
-  // The lower edge of the snow, on the way back along the crest.
-  const underSnow = line(full, (x) => edge(x) + snow * ((phone ? 4 : 7) + 3 * Math.sin(x / 47) + 2 * Math.sin(x / 19)), 10)
-    .split("L")
-    .toReversed();
   const lamp = spot - 37 * small; // between the bench and the telescope
+  const slope = skin({
+    width: full,
+    cell: phone ? 60 : 92,
+    rows: [0, 0.05, 0.13, 0.23, 0.35, 0.49, 0.65, 0.82, 1],
+    at: (t, x) => edge(x) + (deep - Math.min(edge(x), H)) * t,
+    seed: seed + 2100,
+    fall: 0.5,
+  });
+  const shades = shadesOf(low, high);
+  /** The grass on it, from the light one to the one in the shade. */
+  const green = (t: number) => (light === "day" ? mix(paints.grass[1]!, mix(paints.grass[2]!, "#3f6f66", 0.3), t) : mix(mix("#37447a", paints.grass[2]!, 0.16), low, t));
   return (
     <svg className="tn-hill" style={{ left: index * period - pad }} width={full} height={deep} aria-hidden="true">
       <defs>
-        <linearGradient
-          id={`tn-hill-${id}`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          x2="0"
-          y1={voiceTop(size, false) - 30}
-          y2={H}
-        >
-          <stop stopColor={dye("#072623")} />
-          <stop offset=".22" stopColor={dye("#051d1b")} />
-          <stop offset="1" stopColor={dye("#031211")} />
-        </linearGradient>
         <radialGradient id={`tn-glow-${id}`}>
           <stop stopColor="#ffdc96" stopOpacity=".55" />
           <stop offset=".3" stopColor="#ffcf80" stopOpacity=".16" />
@@ -1052,36 +1004,38 @@ export const Hill = memo(function Hill({ size, index, period, time, today }: Hil
         </radialGradient>
       </defs>
       <g transform={`translate(${n(pad + spot)} ${n(crest(size, spot) + 2)}) scale(${small})`}>
-        <Landmark kind={index % 4} dye={dye} />
+        <Landmark kind={index % 4} tone={tone} />
         {index === 0 && comesOn(today, "cat", 0.15) && (
           <g className="tn-wild" transform="translate(-72 -46)">
-            <Cat ink={dye("#04201d")} rim={dye("#6d9a80")} />
+            <Cat ink={air.ink} rim={light === "day" ? "#8f84ad" : "#7d76b0"} />
           </g>
         )}
       </g>
-      <path d={`M${line(full, edge, 10)}V${deep}H0z`} fill={`url(#tn-hill-${id})`} />
-      <path d={`M${line(phone ? full : pad + 0.66 * W, edge, 10)}`} fill="none" stroke={dye("#3d6d5b")} strokeWidth="1.2" opacity=".5" />
       <path
-        d={blades(full / (4.5 + 9.5 * snow), (i) => {
+        d={blades(full / (6 + 9 * snow), (i) => {
           const x = chance(i * 3.7 + seed) * full;
           return { x, y: edge(x), tall: (6 + 17 * chance(i + 5) ** 2) * (phone ? 0.6 : 1) };
         })}
-        fill={dye("#062320")}
+        fill={green(0.35)}
       />
-      {snow > 0 && <path d={`M${line(full, edge, 10)}L${underSnow.join("L")}z`} fill="#8fb0c2" opacity=".55" />}
+      <path d={`M${slope.edge}V${deep}H0z`} fill={shades[2]} />
+      {slope.paths.map((d, i) => (
+        <path key={i} d={d} fill={shades[i]} stroke={shades[i]} strokeWidth=".7" strokeLinejoin="round" />
+      ))}
+      <path d={`M${slope.edge}`} fill="none" stroke={snow > 0 ? on(mix(high, "#ffffff", snow)) : high} strokeWidth={1.4 + 3 * snow} strokeLinejoin="round" />
       <g transform={`translate(${n(pad + lamp)} ${n(crest(size, lamp) + 3)}) scale(${small})`}>
-        <Lantern glow={`tn-glow-${id}`} dye={dye} />
+        <Lantern glow={`tn-glow-${id}`} isOn={light === "night"} tone={tone} />
       </g>
       {/* The slope is thick with grass where no word is written. */}
       {!phone &&
         [0, 1, 2].map((row) => (
           <path
             key={row}
-            fill={dye(["#0b322d", "#07261f", "#041917"][row]!)}
-            d={blades(full / 7, (i) => {
+            fill={green(0.2 + row * 0.3)}
+            d={blades(full / 9, (i) => {
               // Shorter and shorter towards the words.
               const from = chance(i * 2.9 + seed + row * 31) ** 0.7;
-              const x = pad + W * (0.57 + 0.5 * from);
+              const x = pad + W * (0.63 + 0.44 * from);
               const thick = Math.min(1, from * 2.6);
               return {
                 x,

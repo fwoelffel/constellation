@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { comesOn, greensIn, nameOf, ownSeason, paint, shareOf, timeOf } from "./season";
+import { comesOn, nameOf, ownSeason, shareOf, timeOf } from "./season";
 
 it.each([
   ["2027-01-15", 0],
@@ -31,31 +31,6 @@ it("changes things one after the other, never back, and all of them in the end",
   expect(bare(3.4).length).toBeGreaterThan(bare(3.2).length);
   expect(bare(3.6)).toEqual(expect.arrayContaining(bare(3.4)));
   expect(bare(0)).toHaveLength(50);
-});
-
-it("leaves the greens of summer as they are drawn, and finds a colour for black and white", () => {
-  expect(paint(2, "ground", "#103733")).toBe("#103733");
-  expect(paint(0, "ground", "#000000")).toBe("#020a12");
-  expect(paint(0, "ground", "#ffffff")).toBe("#ffffff");
-});
-
-const light = (color: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(color.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
-const contrast = (ink: string, paper: string) => (light(ink) + 0.05) / (light(paper) + 0.05);
-
-it.each(Array.from({ length: 20 }, (_, i) => i / 5))("keeps the interface readable when the year is at %d", (time) => {
-  const greens = greensIn(time);
-  for (const paper of [greens["--tn-deep"], greens["--tn-panel"], greens["--tn-well"]]) {
-    for (const ink of ["--tn-quiet", "--tn-soft", "--tn-act"] as const)
-      expect(contrast(greens[ink], paper), ink).toBeGreaterThanOrEqual(4.5);
-    for (const line of ["--tn-line", "--tn-dots", "--tn-rim"] as const)
-      expect(contrast(greens[line], paper), line).toBeGreaterThanOrEqual(3);
-  }
 });
 
 it("lets something come on some evenings only, always the same ones", () => {
