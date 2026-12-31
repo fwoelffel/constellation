@@ -4,7 +4,29 @@ on:
   push: { branches: [main], tags: ['**'] }
   workflow_dispatch:
 jobs:
+  # The squash of an up-to-date pull request holds the very files its CI has tested. In doubt, or if this fails, main is tested again.
+  tested:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read, actions: read }
+    outputs:
+      same: ${{ steps.compare.outputs.result }}
+    steps:
+      - uses: actions/github-script@v9
+        id: compare
+        with:
+          script: |
+            const { repos, actions } = github.rest
+            const { data: [pull] } = await repos.listPullRequestsAssociatedWithCommit({ ...context.repo, commit_sha: context.sha })
+            if (!pull) return false
+            const head_sha = pull.head.sha
+            const treeOf = async (ref) => (await repos.getCommit({ ...context.repo, ref })).data.commit.tree.sha
+            if (await treeOf(head_sha) !== await treeOf(context.sha)) return false
+            const { data: passed } = await actions.listWorkflowRuns({ ...context.repo, workflow_id: 'ci.yml', head_sha, event: 'pull_request', status: 'success' })
+            return passed.total_count > 0
   check:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -13,6 +35,8 @@ jobs:
       - run: npm ci
       - run: npm run check
   e2e:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15 # usually 4; the download of a browser can hang
     strategy:
@@ -61,8 +85,11 @@ jobs:
         with: { name: image, path: image.tar, retention-days: 1 }
   deploy:
     needs: [check, e2e, build, image]
+    # Skipped tests must not skip this job, as they would by default; tests that failed or timed out must.
     # GitHub Pages needs a public repository.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !github.event.repository.private
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     concurrency: pages
@@ -74,7 +101,9 @@ jobs:
         id: deploy
   push:
     needs: [check, e2e, build, image]
-    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-latest
     permissions: { packages: write }
     concurrency: push-${{ github.ref }}
@@ -91,7 +120,9 @@ jobs:
   # Minor and patch updates merge on their own. GitHub does not let this token change a workflow, so actions wait for a person.
   automerge:
     needs: [check, e2e, build, image]
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions: { contents: write, pull-requests: write, actions: write }
     steps:
