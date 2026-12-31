@@ -501,6 +501,7 @@
     "name": "Style",
     "classic": "Classique",
     "paper": "Papier",
+    "diorama": "Diorama",
     "failed": "Ce style n’a pas pu être téléchargé. Rien n’a changé.",
     "none": "L’application n’a pas pu être téléchargée en entier. Tes objectifs ne risquent rien : réessaie plus tard."
   },

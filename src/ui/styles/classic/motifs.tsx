@@ -1,7 +1,7 @@
 // Everything that grows and stands in the valley, drawn once in the dark and once in the light.
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "@/ui/chance";
-import { Heron } from "./Nature";
+import { Heron } from "@/ui/Nature";
 import type { Kind } from "@/ui/found";
 import { mix, type Look, type Season } from "@/ui/season";
 import { paint, paintIn } from "./palette";

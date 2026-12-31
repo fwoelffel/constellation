@@ -16,6 +16,8 @@ export type LandProps = {
   /** It comes after another season or light: what this evening has already shown again is not played once more. */
   hasTurned: boolean;
 };
+/** The weather of this style, in front of the valley and behind the hill. The snow comes from the app. */
+export type WeatherProps = { today: IsoDate; look: Look };
 export type HillProps = { size: Size; index: number; period: number; look: Look; today: IsoDate };
 
 export type Rgb = readonly [red: number, green: number, blue: number];
@@ -28,10 +30,11 @@ export type Style = Readonly<{
   css: string;
   Land: ComponentType<LandProps>;
   Hill: ComponentType<HillProps>;
-  /** The background of the sky, for CSS. */
-  skyIn(look: Look): string;
+  Weather?: ComponentType<WeatherProps>;
+  /** The background of the sky, for CSS. The weather can change it from one day to the next. */
+  skyIn(look: Look, today: IsoDate): string;
   /** The colour of the browser around the page. */
-  themeIn(look: Look): string;
+  themeIn(look: Look, today: IsoDate): string;
   /** The colours of the interface that follow the season, as CSS variables. */
   interfaceIn(look: Look): Readonly<Record<`--tn-${string}`, string>>;
   /** The hill, under the words. */
@@ -48,6 +51,7 @@ export type Style = Readonly<{
 const STYLES = {
   classic: () => import("./classic"),
   paper: () => import("./paper"),
+  diorama: () => import("./diorama"),
 } satisfies Record<string, () => Promise<{ style: Style }>>;
 export type StyleName = keyof typeof STYLES;
 export const STYLE_NAMES = Object.keys(STYLES) as StyleName[];

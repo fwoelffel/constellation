@@ -1,0 +1,69 @@
+// The pictures of this style, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is only downloaded once it is drawn.
+import { useEffect, useState } from "react";
+import { between, type Light, type Look, type Season } from "@/ui/season";
+import type { Kind } from "@/ui/found";
+import places from "./places.json";
+
+const FILES = import.meta.glob<string>("./images/*.webp", { query: "?url&no-inline", import: "default", eager: true });
+export const urlOf = (name: string) => FILES[`./images/${name}.webp`]!;
+
+/** Spring and summer are drawn once: only their orchards differ. */
+const seasonOf = (season: Season) => (season === "autumn" || season === "winter" ? season : "green");
+/** What a star brings, as it is called on the sheet of this season. */
+export const nameOf = (kind: Kind, season: Season) => (kind === "orchard" && season === "spring" ? "blossom" : kind);
+export const sheetOf = (season: Season, light: Light) => `things-${seasonOf(season)}-${light}`;
+/** A ground at this time of the year: one picture, or two while a season goes and the next one comes, the second over the first. */
+export const groundsOf = (piece: string, { time, light }: Look) => {
+  const [goes, comes, far] = between(time);
+  const [from, to] = [goes, comes].map((season) => urlOf(`${piece}-${seasonOf(season)}-${light}`)) as [string, string];
+  return from === to || far === 0 ? [{ url: from, share: 1 }] : [{ url: from, share: 1 }, { url: to, share: far }];
+};
+
+/** Where a thing is on its sheet, in pixels: its box, its foot from the corner of the box, and how long a metre is. */
+type Place = readonly [x: number, y: number, w: number, h: number, footX: number, footY: number, metre: number];
+type Sheet = Readonly<{ size: readonly [w: number, h: number] } & Record<string, Place | readonly number[]>>;
+export const placeOf = (sheet: string, name: string) => {
+  const { size, ...all } = (places as unknown as Record<string, Sheet>)[sheet]!;
+  const place = (all as Record<string, Place>)[name];
+  return place && { size, box: place };
+};
+
+const here = new Set<string>();
+/** Whether these pictures are there, for the valley to come at once rather than piece by piece. One that cannot be downloaded is not waited for. */
+export function useLoaded(urls: Iterable<string>) {
+  const [, look] = useState(0);
+  const missing = [...urls].filter((url) => !here.has(url)).join(" ");
+  useEffect(() => {
+    if (!missing) return;
+    let isWaiting = true;
+    const all = missing.split(" ");
+    void Promise.allSettled(all.map((src) => Object.assign(new Image(), { src }).decode())).then(() => {
+      for (const url of all) here.add(url);
+      if (isWaiting) look((n) => n + 1);
+    });
+    return () => void (isWaiting = false);
+  }, [missing]);
+  return missing === "";
+}
+
+/** The stage the pictures were drawn on: a page of 1440 × 860 whose horizon is at 482. */
+export const STAGE = { width: 1440, horizon: 482, deep: 378 };
+/** Each ground: from where to where it goes on the stage. The first two go round. */
+export const GROUNDS = { far: { x: 0, y: 376, w: 1700, h: 224 }, meadow: { x: 0, y: 516, w: 1800, h: 224 }, glen: { x: 900, y: 516, w: 740, h: 354 }, brook: { x: 640, y: 556, w: 160, h: 176 } } as const;
+export type GroundName = keyof typeof GROUNDS;
+
+const { shoreline } = places.ground;
+/** The edge of the lake along the meadow, on the stage. */
+export const shoreAt = (u: number) => {
+  const at = ((u / 20) % shoreline.length) + shoreline.length;
+  const i = Math.floor(at);
+  const [a, b] = [shoreline[i % shoreline.length]!, shoreline[(i + 1) % shoreline.length]!];
+  return a + (b - a) * (at - i);
+};
+/** Whether a tree hides the lake there, on the meadow or in the glen. */
+const isWithin = (parts: readonly (readonly number[])[], u: number) => parts.some(([from, to]) => u > from! && u < to!);
+export const isWooded = (ground: "meadow" | "glen", u: number) => isWithin(places.ground.trees[ground], ground === "glen" ? u : u - Math.floor(u / GROUNDS.meadow.w) * GROUNDS.meadow.w);
+/** Where a home or a bridge can stand in the glen: its place on the stage, and how long a metre is there. */
+export type Slot = readonly [u: number, y: number, metre: number];
+export const CLEARING = places.ground.clearing as unknown as Slot;
+export const SLOTS = places.ground.slots as unknown as Readonly<Record<"far" | "mid" | "home" | "near" | "ford", Slot>>;

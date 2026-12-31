@@ -1,0 +1,8 @@
+{
+  "name": "constellation-diorama",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

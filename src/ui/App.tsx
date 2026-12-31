@@ -133,9 +133,9 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
     return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
   }, [sky, size, sheet, hasFont]);
   return (
-    <div className="tn-app" data-light={light} data-season={nameOf(time)} style={{ background: skyIn({ time, light }) }} ref={root}>
+    <div className="tn-app" data-light={light} data-season={nameOf(time)} style={{ background: skyIn({ time, light }, today) }} ref={root}>
       <style>{css}</style>
-      <meta name="theme-color" content={themeIn({ time, light })} />
+      <meta name="theme-color" content={themeIn({ time, light }, today)} />
       <Air color={glow} />
       {plans && (
         <Visit

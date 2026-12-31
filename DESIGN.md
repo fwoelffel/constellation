@@ -93,6 +93,15 @@ What this page says holds for every style, but for the colours above and the sha
 
 **Paper** is a small model of the same valley, in flat facets without an outline, lit from the left: the left side of a thing is lighter than the right, and `facets.ts` cuts small facets along larger folds. It is pastel by day and dusk by night: a sky from indigo to mauve, words and outlines in lavender by night, in dark violet by day. The valley is painted once, in daylight; the season changes its paint, the ambience its light. What no star has lit is a bare model in the dark by night, and a drawing in pencil by day, where only the edge of the crowns and the roofs is drawn, not each facet. Its values are in `paper.css` for the light and the words, in `palette.ts` for the rest.
 
+**Diorama** is a cosy model seen from 27 m up: simple shapes in many shades, a light cel shading, wooden houses in detail, and plants that stay low and thick, so as not to hide the view. The sun comes from the left by day, the moon by night. It is made of pictures: the scene is rendered in 3D once, by `tools/diorama`, and the app only places and slides them, as one block.
+- **The ground** is a stage 1440 px wide that fits the height of the page: the far shore, a meadow that goes round, and a glen with a river, a path and a clearing. The home of a main star stands in the glen on a computer; a phone, which has less room, only has the meadow, whose bank goes higher over the lake.
+- **What waits for its star** is a dark shape by night, whose windows are not lit, and a white model with pencil edges by day. The ground it stands on is dark too by night, until the light of its star reaches it.
+- **The hill** is a tile of grass bent along its edge on a canvas. It fades to one colour under the words, which keep their contrast. By night, the lantern lights what stands next to it.
+- **The weather** has petals in spring, leaves in autumn, large flakes by day in winter and a shower one day in six the rest of the year, whose sky stays pale enough for the words. By night, petals, leaves and flakes stay under the hills or small: they must not pass for stars.
+- **When the device is slow**, after a rotation under 30 frames a second, there is less rain and fewer fireflies, then none, and the hill is less fine (`pace.ts`). What stands in the valley stays.
+
+Its values are in `diorama.css` for the light and the words, in `palette.ts` for the sky and the hill, in `tools/diorama/look.js` for the pictures.
+
 ## Typography
 
 **Font:** Averia Serif Libre, in 300, 400 and 700, served by the app. Titles are measured to be placed, so the sky waits for the typeface, 1.5 s at most.

@@ -161,7 +161,7 @@ export function Visit({
 
   const { size } = near;
   const { dressed } = dressing;
-  const { Hill, skyIn, interfaceIn, hillIn, dust, snow } = dressed.style;
+  const { Hill, Weather, skyIn, interfaceIn, hillIn, dust, snow } = dressed.style;
   const { w: W } = size;
   const phone = isPhone(size);
   // On a phone the visit stops everywhere, in the order of the sky: nothing is left to look around for.
@@ -864,7 +864,7 @@ export function Visit({
           </radialGradient>
         </defs>
       </svg>
-      <Turning of={look}>{(of) => <div className="tn-sky" style={{ background: skyIn(of) }} />}</Turning>
+      <Turning of={look}>{(of) => <div className="tn-sky" style={{ background: skyIn(of, today) }} />}</Turning>
       <main className="tn-under" inert={page === "index"}>
         <div
           className="tn-voice"
@@ -1130,6 +1130,7 @@ export function Visit({
             onReach={turnTo}
           />
           <Snow today={today} look={look} colors={snow} />
+          {Weather && <Weather today={today} look={look} />}
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillNow}px` } as CSSProperties}>
             <Turning of={look}>
               {(of) =>

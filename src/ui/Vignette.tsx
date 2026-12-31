@@ -283,6 +283,23 @@ const Folded = () => (
   </>
 );
 
+/** The diorama style: a wooden house by a round tree, near the lake. */
+const Cosy = () => (
+  <>
+    <P c="#a3ccdd" d="M0 0H40V40H0z" />
+    <P c="#8fae9c" d="M0 18L9 9 15 14 23 6 32 15 40 11V22H0z" />
+    <P c="#5fc0c4" d="M0 20H40V30H0z" />
+    <P c="#86ab4c" d="M0 27Q14 23 40 26V40H0z" />
+    <P c="#5b7078" d="M8 21L17 13 21 20V31H8z" />
+    <P c="#c9733f" d="M17 11L6 21 8 23 17 15.5 26 23 28 21z" />
+    <P c="#ffe9b8" d="M11 23h4v4h-4z" />
+    <P c="#5d3d2c" d="M17.5 24h3.6v7h-3.6zM31 25h2v8h-2z" />
+    <P c="#3f7a34" d="M32 11a7.5 7.5 0 0 1 5 13q-5 3-10 0a7.5 7.5 0 0 1 5-13z" />
+    <P c="#7fb348" d="M32 11a7.5 7.5 0 0 1 4 8q-5-3-10 1a7.5 7.5 0 0 1 6-9z" />
+    <P c="#b2d05e" d="M0 34Q16 29 40 35V40H0z" />
+  </>
+);
+
 /** Stars over the hills at night, with something written under each, or nothing. */
 function Words({ isHidden }: { isHidden: boolean }) {
   const { sky, hills } = LAKES.night;
@@ -322,7 +339,7 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 };
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
-  style: { classic: framed(<Smooth />), paper: framed(<Folded />) } satisfies Record<StyleName, ReactNode>,
+  style: { classic: framed(<Smooth />), paper: framed(<Folded />), diorama: framed(<Cosy />) } satisfies Record<StyleName, ReactNode>,
   goals: { automatic: framed(<Words isHidden={false} />), hidden: framed(<Words isHidden />) },
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
   valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },
