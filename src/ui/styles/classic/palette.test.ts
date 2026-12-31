@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { contrast } from "@/ui/contrast.fixture";
-import { LIGHTS } from "@/ui/season";
+import { LIGHTS, SEASONS } from "@/ui/season";
+import { paperTone, pencilIn } from "./motifs";
 import { greensIn, paint } from "./palette";
 
 it("leaves the greens of summer as they are drawn, and finds a colour for black and white", () => {
@@ -20,3 +21,6 @@ it.each(LOOKS)("keeps the interface readable by $light when the year is at $time
       expect(contrast(greens[line], paper), line).toBeGreaterThanOrEqual(3);
   }
 });
+
+it.each(SEASONS)("draws lines that can be seen on the paper in %s", (season) =>
+  expect(contrast(pencilIn(season), paperTone(season).wall)).toBeGreaterThanOrEqual(3));

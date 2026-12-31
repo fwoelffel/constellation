@@ -500,6 +500,7 @@
   "style": {
     "name": "Style",
     "classic": "Classic",
+    "paper": "Paper",
     "failed": "This style could not be downloaded. Nothing has changed.",
     "none": "The app could not be downloaded in full. Your goals are safe: try again later."
   },

@@ -47,6 +47,7 @@ export type Style = Readonly<{
 
 const STYLES = {
   classic: () => import("./classic"),
+  paper: () => import("./paper"),
 } satisfies Record<string, () => Promise<{ style: Style }>>;
 export type StyleName = keyof typeof STYLES;
 export const STYLE_NAMES = Object.keys(STYLES) as StyleName[];

@@ -40,6 +40,7 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - Keep a journal of the goals: when each one was created, changed or linked. It is not shown, and it goes with the sky, in the saved file as in the export. A change taken back within ten minutes is not noted, and a deleted goal takes its history with it. Damaged, it never keeps the sky from opening.
 - Place the stars by itself. Nobody moves them.
 - Show in the valley what each lit star brings: a tree, a boat, a house for a main star. The menu can also show all of it without waiting for the stars: in full colour, where only what is lit has its lamp and its people, or full of life.
+- Choose the style of the drawing in the menu: classic, or paper, a small model in flat facets. The goals, the sentences and the places of the stars are the same in both. The browser remembers it.
 - Hide the goals, from the menu, to show the sky to somebody: no title, date or number of a goal is left on the page, even for a screen reader, and nothing can be opened or changed. The sky can still be turned. The browser remembers it until the goals are shown again; by default, they are.
 
 **Lasting limits**
