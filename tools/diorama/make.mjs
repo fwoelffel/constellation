@@ -7,12 +7,14 @@ import { chromium } from "@playwright/test";
 const here = import.meta.dirname;
 const out = path.join(here, "../../src/ui/styles/diorama");
 const [only = "", passes = "96"] = process.argv.slice(2);
-const TYPES = { ".html": "text/html", ".js": "text/javascript" };
+/** Written here rather than in a file: the development server of the app looks for its dependencies in every HTML page of the repository. */
+const PAGE = `<!doctype html>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+<script type="module" src="page.js"></script>`;
 const server = http.createServer((ask, answer) => {
-  const file = path.join(here, path.normalize(new URL(ask.url, "http://x").pathname).replace(/\/$/, "/index.html"));
-  fs.readFile(file, (error, data) =>
-    error ? answer.writeHead(404).end() : answer.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(data),
-  );
+  const { pathname } = new URL(ask.url, "http://x");
+  if (pathname === "/") return answer.writeHead(200, { "content-type": "text/html" }).end(PAGE);
+  fs.readFile(path.join(here, path.normalize(pathname)), (error, data) => (error ? answer.writeHead(404).end() : answer.writeHead(200, { "content-type": "text/javascript" }).end(data)));
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 
