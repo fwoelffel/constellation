@@ -29,8 +29,8 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
     }
     await expect(page.getByRole("textbox")).toHaveCount(0);
     await button(page, "Menu").click();
-    await expect(button(page, "Import")).toHaveCount(0);
-    await expect(button(page, "Export")).toHaveCount(0);
+    await expect(button(page, "Import")).toBeDisabled();
+    await expect(button(page, "Export")).toBeDisabled();
 
     await page.reload();
     await expect(page.getByText("The goals are hidden.")).toBeVisible();
@@ -53,6 +53,16 @@ test("hiding the goals closes the open star and the page of every star, which co
   await choose(page, "Shown");
   await expect(index(page)).toBeVisible();
   await expect(named(page, "Japan").or(inSky(page, "Japan")).first()).toBeVisible();
+});
+
+test("the menu does not move under the mouse when the goals are hidden", async ({ page }) => {
+  await open(page, trip);
+  await button(page, "Menu").click();
+  const hidden = page.getByRole("radio", { name: "Hidden" });
+  const before = await hidden.boundingBox();
+  await hidden.click();
+  await expect(page.getByText("The goals are hidden.")).toBeVisible();
+  expect(await hidden.boundingBox()).toEqual(before);
 });
 
 test("an empty sky with hidden goals asks for nothing", async ({ page }) => {

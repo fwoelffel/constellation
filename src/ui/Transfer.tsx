@@ -100,9 +100,10 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
         // It stays open to try one season after the other.
         onClick={(event) => (event.target as Element).closest("button") && event.currentTarget.hidePopover()}
       >
+        {/* With hidden goals, they stay in their place: the pictures would move under the mouse. */}
         {onPick && (
           <>
-            <button type="button" className="tn-do" onClick={() => leave() && picker.current!.click()}>
+            <button type="button" className="tn-do" disabled={secret !== null} onClick={() => leave() && picker.current!.click()}>
               {t("common.import")}
             </button>
             <input
@@ -115,7 +116,7 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
           </>
         )}
         {onExport && (
-          <button type="button" className="tn-do" onClick={() => leave() && onExport()}>
+          <button type="button" className="tn-do" disabled={secret !== null} onClick={() => leave() && onExport()}>
             {t("common.export")}
           </button>
         )}

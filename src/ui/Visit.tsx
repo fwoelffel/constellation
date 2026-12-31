@@ -1206,8 +1206,8 @@ export function Visit({
               onSecret={chooseSecret}
               file={file}
               leave={leave}
-              onPick={!isShared && !secret && state.storage !== "offline" && pick}
-              onExport={!isUnread && !secret && (() => saveCopy(session.getState(), file))}
+              onPick={!isShared && state.storage !== "offline" && pick}
+              onExport={!isUnread && (() => saveCopy(session.getState(), file))}
               onLanguage={onLanguage}
             />
           </span>
