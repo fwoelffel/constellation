@@ -1,7 +1,7 @@
-// The small round pictures of the menu: the same tree in the four seasons, and a land in each colour of the interface. Always in daylight, in flat facets lit from the left.
+// The small round pictures of the menu: a house by a lake in the two ambiences, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
-import { mix, SEASONS, type Season } from "./season";
+import { LIGHTS, mix, SEASONS, type Light, type Season } from "./season";
 
 const P = ({ c, d }: { c: string; d: string }) => <path fill={c} d={d} />;
 const Dots = ({ c, d, w }: { c: string; d: string; w: number }) => <path stroke={c} strokeWidth={w} strokeLinecap="round" d={d} />;
@@ -168,24 +168,62 @@ function Land({ season }: { season: Season }) {
   );
 }
 
+const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", readonly [string, string]> & { pane: string }> = {
+  day: { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" },
+  night: { sky: ["#0b2540", "#1c4a63"], hills: ["#1f5a5c", "#16444b"], lake: ["#2b6b78", "#17475a"], grass: ["#2f6b52", "#1d4d42"], wall: ["#8d9a8a", "#566a66"], roof: ["#3f5164", "#283547"], pane: "#ffd982" },
+};
+/** The sun is on the left and the moon on the right, to be seen both in the automatic one. */
+function Lake({ light }: { light: Light }) {
+  const { sky, hills, lake, grass, wall, roof, pane } = LAKES[light];
+  return (
+    <>
+      <P c={sky[0]} d="M0 0H40V40H0z" />
+      <P c={sky[1]} d="M0 17L40 9V40H0z" />
+      {light === "day" ? (
+        <P c="#ffe08a" d="M11 5l3.2 1.3 1.3 3.2-1.3 3.2L11 14l-3.2-1.3-1.3-3.2 1.3-3.2z" />
+      ) : (
+        <P c="#fff2d4" d="M30.5 4L26.3 5.7 24.5 9.8 26.3 14 30.5 15.7 34 14.4 30.6 12.8 29.2 9.8 29.8 6.6z" />
+      )}
+      <P c={hills[0]} d="M0 25L8 19 17 24 29 18 40 24V40H0z" />
+      <P c={hills[1]} d="M8 19L17 24 14 30H6zM29 18L40 24V30H31z" />
+      <P c={lake[0]} d="M0 26H40V40H0z" />
+      <P c={lake[1]} d="M0 30L40 27V40H0z" />
+      <P c={grass[0]} d="M0 35L12 31 40 34V40H0z" />
+      <P c={grass[1]} d="M12 31L40 34V40H22z" />
+      <P c={wall[0]} d="M12 34V24.5L17 19 22 24.5V34z" />
+      <P c={wall[1]} d="M22 34V24.5H31V34z" />
+      <P c={roof[0]} d="M17 18L11 24.6 12.4 25.6 17 20.6 21.6 25.6 23 24.6z" />
+      <P c={roof[1]} d="M17 18H27L32.4 25H23z" />
+      <P c={pane} d="M15.2 26.5h3.6v3.8h-3.6zM25 27.2h3.4v3.4H25z" />
+    </>
+  );
+}
+
 const framed = (inner: ReactNode) => (
   <svg viewBox="0 0 40 40" aria-hidden="true">
     {inner}
   </svg>
 );
-/** One for each season, and a slice of the four for the automatic one. */
-const setOf = (Scene: typeof Tree) => ({
-  automatic: framed(
-    <>
-      {SEASONS.map((season, i) => (
-        <svg key={season} x={i * 10} width="10" height="40" viewBox={`${i * 10} 0 10 40`}>
-          <Scene season={season} />
-        </svg>
-      ))}
-      <path stroke="#ffffff" d="M10 0V40M20 0V40M30 0V40" />
-    </>,
-  ),
-  ...(Object.fromEntries(SEASONS.map((season) => [season, framed(<Scene season={season} />)])) as Record<Season, ReactNode>),
-});
+/** One for each, and a slice of them all for the automatic one. */
+const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode) => {
+  const slice = 40 / all.length;
+  return {
+    automatic: framed(
+      <>
+        {all.map((one, i) => (
+          <svg key={one} x={i * slice} width={slice} height="40" viewBox={`${i * slice} 0 ${slice} 40`}>
+            {draw(one)}
+          </svg>
+        ))}
+        <path stroke="#ffffff" d={all.map((_, i) => (i > 0 ? `M${i * slice} 0V40` : "")).join("")} />
+      </>,
+    ),
+    ...(Object.fromEntries(all.map((one) => [one, framed(draw(one))])) as Record<T, ReactNode>),
+  };
+};
 // Made once: nothing in them ever changes.
-export const VIGNETTES = { season: setOf(Tree), accent: setOf(Land) };
+export const VIGNETTES = {
+  ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
+  season: setOf(SEASONS, (season) => <Tree season={season} />),
+  accent: setOf(SEASONS, (season) => <Land season={season} />),
+};

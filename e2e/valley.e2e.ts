@@ -77,14 +77,41 @@ test("the colour chosen in the menu stays, whatever the season, until it follows
   expect(await kept(page, "constellation:accent")).toBeNull();
 });
 
-test("the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
+test("day and night follow the theme of the system, until one of them is chosen in the menu", async ({ page }) => {
+  const light = (name: string) => page.locator(`.tn-app[data-light="${name}"]`);
+  const choice = (name: string) => page.getByRole("group", { name: "Ambience" }).getByRole("radio", { name });
+  await open(page, sky, "2027-01-09");
+  await expect(light("night")).toBeVisible();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(light("day")).toBeVisible();
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#a9d2ee");
+
+  await button(page, "Menu").click();
+  await expect(choice("Like the system")).toBeChecked();
+  await choice("Night").click();
+  await expect(light("night")).toBeVisible();
+  await page.reload();
+  await expect(light("night")).toBeVisible();
+
+  await button(page, "Menu").click();
+  await expect(choice("Night")).toBeChecked();
+  await choice("Like the system").click();
+  await expect(light("day")).toBeVisible();
+  expect(await kept(page, "constellation:ambience")).toBeNull();
+});
+
+test("the ambiences, the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
-  for (const [group, automatic, before, other] of [["Season", "Automatic", "Summer", "Autumn"], ["Colour", "Like the season", "Forest", "Sand"]] as const) {
+  for (const [group, count, automatic, before, other] of [
+    ["Ambience", 3, "Like the system", "Day", "Night"],
+    ["Season", 5, "Automatic", "Summer", "Autumn"],
+    ["Colour", 5, "Like the season", "Forest", "Sand"],
+  ] as const) {
     const line = page.getByRole("group", { name: group });
     const choices = line.getByRole("radio");
-    await expect(choices).toHaveCount(5);
+    await expect(choices).toHaveCount(count);
     const boxes = await choices.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
     expect(new Set(boxes.map(({ y }) => y)).size).toBe(1);
     for (const { width, height } of boxes) expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);

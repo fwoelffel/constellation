@@ -5,7 +5,7 @@ import { createBrowserIds } from "@/adapters/browser-ids";
 import { fetchSky } from "@/adapters/fetch-sky";
 import { createLocalStorageFlagStore } from "@/adapters/local-storage-flag-store";
 import { createLocalStorageLanguageStore } from "@/adapters/local-storage-language-store";
-import { createLocalStorageSeasonStore } from "@/adapters/local-storage-season-store";
+import { createLocalStorageChoiceStore } from "@/adapters/local-storage-choice-store";
 import { createLocalStorageSkyStore } from "@/adapters/local-storage-sky-store";
 import { createLocalStorageVisitStore } from "@/adapters/local-storage-visit-store";
 import { createMemorySkyStore } from "@/adapters/memory-sky-store";
@@ -37,8 +37,9 @@ const visitStore: VisitStore = address
 const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
 const listStore = createLocalStorageFlagStore("constellation:list", () => window.localStorage);
 const languageStore = createLocalStorageLanguageStore(() => window.localStorage, navigator.languages);
-const seasonStore = createLocalStorageSeasonStore("constellation:season", () => window.localStorage);
-const accentStore = createLocalStorageSeasonStore("constellation:accent", () => window.localStorage);
+const seasonStore = createLocalStorageChoiceStore("constellation:season", () => window.localStorage);
+const accentStore = createLocalStorageChoiceStore("constellation:accent", () => window.localStorage);
+const ambienceStore = createLocalStorageChoiceStore("constellation:ambience", () => window.localStorage);
 
 const session = createSkySession({ store: await createStore(), clock, ids: createBrowserIds() });
 const visits = visitStore.open(clock.today());
@@ -53,6 +54,7 @@ const draw = () =>
         pauseStore={pauseStore}
         seasonStore={seasonStore}
         accentStore={accentStore}
+        ambienceStore={ambienceStore}
         listStore={listStore}
         file={{ format: formatSky, parse: parseSky }}
         isShared={!!address}
