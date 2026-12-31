@@ -16,10 +16,14 @@ const skyApi: Plugin = {
   },
 };
 
+/** The tag or, without one, the commit. The CI gives them; there are none elsewhere. */
+const { GITHUB_REF_TYPE, GITHUB_REF_NAME, GITHUB_SHA = "" } = process.env;
+const build = GITHUB_REF_TYPE === "tag" ? GITHUB_REF_NAME : GITHUB_SHA.slice(0, 7);
+
 export default defineConfig({
   plugins: [react(), skyApi],
   define: {
-    "import.meta.env.BUILD_NUMBER": JSON.stringify(process.env.GITHUB_RUN_NUMBER ?? ""), // of the CI; none elsewhere
+    "import.meta.env.BUILD_NAME": JSON.stringify(build),
     "import.meta.env.BUILD_DAY": JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },

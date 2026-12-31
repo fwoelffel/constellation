@@ -507,7 +507,7 @@
   },
   "about": {
     "name": "About",
-    "build": "Build {{number}}, of {{date}}.",
+    "build": "Build {{name}}, of {{date}}.",
     "local": "Built outside the CI, on {{date}}.",
     "source": "Source code on GitHub"
   },
