@@ -714,7 +714,7 @@ test("the season turns with the days: the old one fades, then goes; “Reduce mo
   await expect(gone).not.toHaveCount(0);
   await expect(gone).toHaveCount(0);
   // The land of the new season is where the old one was.
-  const unplaced = page.locator(".tn-scene:not([data-off]) [data-ratio]:not([style*='translate3d'])");
+  const unplaced = page.locator(".tn-scene:not([data-off]) [data-land]:not([style*='translate3d'])");
   await expect(unplaced).toHaveCount(0);
 
   // Between two seasons, the sky has some of both: 1 March is a little more than halfway.
@@ -1184,9 +1184,26 @@ test("what comes to the valley while you are there is in its place at once", asy
   await page.locator("#tn-star-n-m2").click();
   await button(page, "Light it").click();
   await expect(inValley(page, ".tn-wild")).toHaveCount(1);
-  const places = await inValley(page, "[data-ratio='1.12']").evaluateAll((layers) => layers.map((one) => (one as HTMLElement).style.transform));
+  const places = await inValley(page, "[data-land]").evaluateAll((layers) => layers.map((one) => (one as HTMLElement).style.transform));
   expect(new Set(places).size).toBe(1);
   expect(places[0]).toContain("translate3d");
+});
+
+test("the lake, its shore and what stands there go by together when the view turns", async ({ page }) => {
+  const lit = { done: true, doneOn: "2026-12-20" };
+  await seeValley(page, "2027-01-18", goal("m3", "Read more", 1500, 300, lit), goal("m31", "Read a novel", 1550, 450, { ...lit, parentIds: ["m3"] }));
+  /** Where each drawing of the valley is, from the first one. */
+  const gaps = () =>
+    inValley(page, "svg:has(.tn-mirror, .tn-find, mask)").evaluateAll((all) => {
+      const lefts = all.map((one) => one.getBoundingClientRect().left);
+      return { count: lefts.length, first: lefts[0]!, gap: Math.max(...lefts) - Math.min(...lefts) };
+    });
+  const before = await gaps();
+  expect(before.count).toBeGreaterThan(3);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await gaps()).first).toBeLessThan(before.first - 500);
+  expect((await gaps()).gap).toBeLessThan(10); // on the way, each is measured a moment after the other
+  await expect.poll(async () => (await gaps()).gap).toBeLessThan(1);
 });
 
 test("people hold still when asked, and are there when the valley was already held", async ({ page }) => {

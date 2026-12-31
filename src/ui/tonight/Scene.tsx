@@ -562,7 +562,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
   const [old, setOld] = useState(wave);
   if (!isShown && wave !== old) setOld(wave);
 
-  // Turning the view moves the layers of the land, the near ones faster. By hand: a CSS variable would style every star and tree again.
+  // Turning the view moves all the layers of the land as one, or what stands there would slide on the water and the ground. By hand: a CSS variable would style every star and tree again.
   const half = plan.size.w / 2;
   const cam = given ?? half;
   const scene = useRef<HTMLDivElement>(null);
@@ -571,10 +571,10 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
     if (!scene.current) return;
     const land = landAt(cam, grip);
     const easing = grip ? "" : easingAt(paceOf(moments.current, "land", land, TURN.duration, performance.now()));
-    for (const layer of scene.current.querySelectorAll<HTMLElement>("[data-ratio]")) {
+    for (const layer of scene.current.querySelectorAll<HTMLElement>("[data-land]")) {
       layer.style.transitionTimingFunction = easing;
       // On a whole pixel, or the strips of the ground would show a seam.
-      layer.style.transform = `translate3d(${Math.round(half - land * Number(layer.dataset["ratio"]))}px, 0, 0)`;
+      layer.style.transform = `translate3d(${Math.round(half - land)}px, 0, 0)`;
     }
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
   }, [isDrawn, isShown, half, cam, given, grip, shown.time, shown.sky, shown.today]); // the layers they bring have no place yet
