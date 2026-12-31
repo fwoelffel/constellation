@@ -1,10 +1,11 @@
 // What is not needed every evening, folded in a menu: the season of the valley, the colour of the interface, the language, and the sky in a file.
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { SEASONS, type Season } from "./season";
+import { VIGNETTES } from "./Vignette";
 import { sayReplace, type Told } from "./words";
 
 type MenuProps = {
@@ -22,17 +23,34 @@ type MenuProps = {
   onAccent(accent: Season | null): void;
 };
 type ChoiceProps = { of: "season" | "accent"; chosen: Season | null; onChoose(season: Season | null): void };
-const Choice = ({ of, chosen, onChoose }: ChoiceProps) => (
-  <fieldset>
-    <legend>{t(`${of}.name`)}</legend>
-    {[null, ...SEASONS].map((season) => (
-      <label key={season}>
-        <input type="radio" name={`tn-${of}`} checked={chosen === season} onChange={() => onChoose(season)} />
-        {t(`${of}.${season ?? "automatic"}`)}
-      </label>
-    ))}
-  </fieldset>
-);
+/** Pictures on one line: the name of the one that is chosen, or pointed at, is written above. */
+function Choice({ of, chosen, onChoose }: ChoiceProps) {
+  const [pointed, setPointed] = useState<Season | null>();
+  const nameOf = (season: Season | null) => t(`${of}.${season ?? "automatic"}`);
+  return (
+    <fieldset>
+      <legend>
+        {t(`${of}.name`)}
+        <span aria-hidden="true">{t("common.chosen", { one: nameOf(pointed === undefined ? chosen : pointed) })}</span>
+      </legend>
+      {[null, ...SEASONS].map((season) => (
+        <label key={season} onPointerEnter={() => setPointed(season)} onPointerLeave={() => setPointed(undefined)}>
+          <input
+            type="radio"
+            name={`tn-${of}`}
+            aria-label={nameOf(season)}
+            checked={chosen === season}
+            onChange={() => {
+              onChoose(season);
+              setPointed(undefined); // the keys can choose another one than the mouse is on
+            }}
+          />
+          {VIGNETTES[of][season ?? "automatic"]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
