@@ -344,3 +344,32 @@ test("a star that lights up only with all its stars lights them too, and undo ta
   await expect(inSky(page, "Van, to do")).toBeVisible();
   await expect(inSky(page, "Boxes, done")).toBeVisible();
 });
+
+test("the focus has moved before the next key, without waiting for a frame", async ({ page }) => {
+  await open(page, sky);
+  await inSky(page, "Piano").click();
+  await button(page, "Piano").click();
+  await expect(ink(page, "Title")).toBeFocused();
+  // From the page itself: a key sent by the test arrives too late to show it.
+  const focusAfter = (key: string) =>
+    page.evaluate(async (key) => {
+      window.requestAnimationFrame = () => 0;
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      await new Promise((then) => setTimeout(then));
+      return document.activeElement!.getAttribute("aria-label") ?? document.activeElement!.textContent;
+    }, key);
+  expect(await focusAfter("Escape")).toBe("Piano");
+  await button(page, "link it to another star").focus();
+  expect(await focusAfter("Enter")).toBe("a star to choose");
+});
+
+test("a letter that would leave a refused title is not written into it", async ({ page }) => {
+  await open(page, sky);
+  await inSky(page, "Piano").click();
+  await button(page, "Piano").click();
+  await ink(page, "Title").fill("");
+  await button(page, "Keep this title").press("i");
+  await expect(alert(page, "Give your goal a title.")).toBeVisible();
+  await expect(ink(page, "Title")).toBeFocused();
+  await expect(ink(page, "Title")).toHaveText("");
+});

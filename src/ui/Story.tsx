@@ -4,7 +4,7 @@ import { isDay, type Goal, type GoalId } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
 import { foundOf } from "./Land";
-import { lightOn, withUndo, type PageProps, type WritingProps } from "./pages";
+import { lightOn, useOnceShown, withUndo, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import {
   isAlone,
@@ -62,8 +62,9 @@ export function Story({
   const [isUnfolded, setUnfolded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const day = useRef<HTMLInputElement>(null);
+  const onceShown = useOnceShown();
   const focusOn = (...places: string[]) =>
-    requestAnimationFrame(() =>
+    onceShown(() =>
       places
         .map((place) => box.current?.querySelector<HTMLElement>(place))
         .find(Boolean)
@@ -538,7 +539,7 @@ export function Story({
                 to="down"
                 onPress={() => {
                   setUnfolded(true);
-                  requestAnimationFrame(() => {
+                  onceShown(() => {
                     const rest = box.current?.querySelector<HTMLElement>("[data-rest]"); // gone, if its page was closed at once
                     rest?.focus({ preventScroll: true });
                     rest?.scrollIntoView({ block: "nearest" });

@@ -6,7 +6,7 @@ import type { Goal, GoalId } from "@/domain/goal";
 import { t } from "./language";
 import type { Plan } from "./layout";
 import { Line, WriteLine } from "./Lines";
-import { withUndo, type Draft, type PageProps, type WritingProps } from "./pages";
+import { useOnceShown, withUndo, type Draft, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Say, Word, Wrong } from "./sentence";
 import { Trouble } from "./Trouble";
 import { sayRefusal, stars, tell, UNDO, type Told } from "./words";
@@ -140,7 +140,8 @@ function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }:
   const [name, setName] = useState("");
   const [refusal, setRefusal] = useState<Told | null>(null); // of this name: said here, not over the sky
   const box = useRef<HTMLDivElement>(null);
-  const focusOn = (place: string) => requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(place)?.focus());
+  const onceShown = useOnceShown();
+  const focusOn = (place: string) => onceShown(() => box.current?.querySelector<HTMLElement>(place)?.focus());
   const stop = () => {
     setNamed(null);
     setRefusal(null);
