@@ -2,7 +2,7 @@
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
 import { chance } from "@/ui/chance";
 import { crown, crownShades } from "./facets";
-import { Heron } from "./Nature";
+import { Heron, type Plumage } from "@/ui/Nature";
 import { bright, leavesIn, shaded, type Tone } from "./palette";
 import type { Kind } from "@/ui/found";
 import type { Season } from "@/ui/season";
@@ -184,6 +184,8 @@ const Panes = ({ kind, tone }: { kind: Kind; tone: Tone }) =>
       <path d={`M${x + w / 2} ${y}v${h}${y + h < 0 ? `M${x} ${y + h / 2}h${w}` : ""}`} stroke={tone(INK.beam)} strokeWidth="1" />
     </g>
   ));
+
+export const plumageIn = (tone: Tone): Plumage => ({ wood: tone("#7a4f3a"), pale: tone("#e4e2ee"), shade: tone("#8a93b8") });
 
 type MotifProps = { kind: Kind; seed: number; tone: Tone; season: Season; isHeronAway?: boolean };
 export function Motif(props: MotifProps) {
@@ -407,7 +409,7 @@ function Drawing({ kind, seed, tone, season, isHeronAway }: MotifProps) {
           <path d="M-52-23V-17M-31-27V-21M31-26V-20M52-24V-18" stroke={tone(INK.beam)} strokeWidth="2.4" strokeLinecap="round" />
           {!isHeronAway && (
             <g transform="translate(5 1)">
-              <Heron tone={tone} />
+              <Heron tone={plumageIn(tone)} />
             </g>
           )}
         </>
