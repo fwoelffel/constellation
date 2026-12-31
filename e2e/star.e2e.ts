@@ -36,6 +36,7 @@ test("a star page changes its title and its day; a refusal keeps the text, and E
   await page.keyboard.press("Enter");
   await expect(alert(page, "Give your goal a title.")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(button(page, "Piano for four hands")).toBeFocused();
   await button(page, "2 April").press("Enter");
   await button(page, "No date").click();
   await expect(heading(page)).toContainText("“Piano for four hands” has no date");
