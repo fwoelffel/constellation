@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
 import { quote, t } from "../language";
-import { DayLine, isWholeDay } from "./DayLine";
+import { DayLine, isUnasked, isWholeDay } from "./DayLine";
 import { foundOf } from "./Land";
 import { lightOn, withUndo, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
@@ -132,6 +132,8 @@ export function Story({
             );
     return outcome.ok || stay();
   };
+  /** The same, on the way elsewhere. */
+  const keepOnLeaving = () => keep(isDate && isUnasked(found, value, today) ? found : value);
   const finish = (written?: string) => {
     if (keep(written)) stop();
   };
@@ -145,7 +147,7 @@ export function Story({
   useEffect(() => {
     draftRef.current = editing && {
       keep: () => {
-        if (!keep()) return false;
+        if (!keepOnLeaving()) return false;
         setEditing(null);
         return true;
       },
@@ -173,7 +175,7 @@ export function Story({
     return () => document.removeEventListener("visibilitychange", onHidden);
   });
   const edit = (what: Edit | "leaving") => {
-    if (editing === what || (editing && !keep())) return;
+    if (editing === what || (editing && !keepOnLeaving())) return;
     setEditing(what);
     setValue(valueOf(what));
     setFound(valueOf(what));
