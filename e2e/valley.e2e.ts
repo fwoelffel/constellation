@@ -114,6 +114,7 @@ test("the ambiences, the valley, the seasons and the colours are pictures on one
   await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
   for (const [group, count, automatic, before, other] of [
+    ["Goals", 2, "Shown", "Shown", "Hidden"],
     ["Ambience", 3, "Like the system", "Day", "Night"],
     ["Valley", 3, "As the stars light up", "In full colour", "Full of life"],
     ["Season", 5, "Automatic", "Summer", "Autumn"],

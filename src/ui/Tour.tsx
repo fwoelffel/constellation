@@ -69,15 +69,17 @@ type DotsProps = {
   stops: readonly Stop[];
   aloneAt: number; // the first star without links, or -1
   at: number | null; // null: over the whole sky
+  isSecret: boolean; // they are numbered, instead of named after their main star
   onGo(at: number | null): void;
 };
 /** Where you are among the constellations, and the way to each. */
-export function Dots({ size, stops, aloneAt, at, onGo }: DotsProps) {
+export function Dots({ size, stops, aloneAt, at, isSecret, onGo }: DotsProps) {
+  const total = aloneAt < 0 ? stops.length : aloneAt;
   const screens: { at: number | null; title: string; kind: string; isDone?: boolean }[] = [
     { at: null, title: t("visit.wholeSky"), kind: "whole" },
     ...stops
-      .slice(0, aloneAt < 0 ? stops.length : aloneAt)
-      .map(({ root }, i) => ({ at: i, title: root.title, kind: "stop", isDone: root.done })),
+      .slice(0, total)
+      .map(({ root }, i) => ({ at: i, title: isSecret ? t("goals.stop", { number: i + 1, total }) : root.title, kind: "stop", isDone: root.done })),
     ...(aloneAt < 0 ? [] : [{ at: aloneAt, title: t("visit.alone"), kind: "alone" }]),
   ];
   const here = screens.findLastIndex((screen) => at === screen.at || (at !== null && screen.at !== null && screen.at <= at));

@@ -9,6 +9,9 @@ export type Time = number;
 /** How much of the valley is there before its stars are lit, beyond what they show: its colours, or its life too. */
 export const REVEALS = ["colours", "life"] as const;
 export type Reveal = (typeof REVEALS)[number];
+/** Whether the goals can be read; without a choice, they are. */
+export const SECRETS = ["hidden"] as const;
+export type Secret = (typeof SECRETS)[number];
 
 /** Seasons are whole months, as the weather goes. Around the first day of each, twenty days lead from one to the next, five by five. shortcut: the north of the world only, until someone looks up from the south. */
 export const timeOf = (day: IsoDate): Time => {

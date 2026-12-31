@@ -13,7 +13,7 @@ import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
 import { accentOf, hillIn, interfaceIn, mix, skyIn, type Light } from "./palette";
-import { nameOf, timeIn, wholeOf, type Reveal, type Season } from "./season";
+import { nameOf, timeIn, wholeOf, type Reveal, type Season, type Secret } from "./season";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
@@ -68,6 +68,9 @@ type VisitProps = WritingProps & {
   /** What the valley shows without waiting for its stars; null: nothing. */
   reveal: Reveal | null;
   onReveal(reveal: Reveal | null): void;
+  /** The goals are hidden: only the sky and the valley are left, to be looked at. */
+  secret: Secret | null;
+  onSecret(secret: Secret | null): void;
   light: Light;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
@@ -90,6 +93,8 @@ export function Visit({
   onAmbience,
   reveal,
   onReveal,
+  secret,
+  onSecret,
   light,
   plans: { near, whole },
   sheet,
@@ -114,7 +119,7 @@ export function Visit({
   const [openId, setOpen] = useState<GoalId | null>(null);
   const [start, setStart] = useState<Edit | null>(null); // the word its page opens on
   const isUnread = !evening.isKnown; // no star to show is not an empty sky
-  const [page, setPage] = useState<"index" | "wish" | "import" | null>(sky.length === 0 && !isUnread ? "wish" : null); // the first goal is written at once
+  const [page, setPage] = useState<"index" | "wish" | "import" | null>(sky.length === 0 && !isUnread && !secret ? "wish" : null); // the first goal is written at once
   const [picked, setPicked] = useState<StoredSky | null>(null); // the sky of a file, which waits for an answer
   const [wave, setWave] = useState<Wave | null>(null);
   /** The last change, with everything as it was before: it can be taken back until the next one, wherever you look. */
@@ -159,12 +164,12 @@ export function Visit({
   const mode: Mode =
     phone && (chosenMode === "around" || chosenMode === "rest")
       ? "visit"
-      : !phone && chosenMode === "visit" && tour.length === 0
+      : !phone && chosenMode === "visit" && (secret || tour.length === 0)
         ? "around"
         : chosenMode;
   const clamp = (x: number) => Math.min(Math.max(x, W / 2), Math.max(W / 2, near.width - W / 2));
   const isWhole = page === "wish" || mode === "arrival" || mode === "rest" || mode === "end";
-  const isLow = mode === "end" && !page;
+  const isLow = (mode === "end" || (secret !== null && isWhole)) && !page;
   const end = near.stops.length - 1;
   const stopAt = (id: GoalId | null | undefined) => near.stops.findIndex(({ root: main }) => main.id === id);
   const stop = stopAt(faced.id) >= 0 ? stopAt(faced.id) : Math.max(0, Math.min(faced.at, end));
@@ -396,6 +401,16 @@ export function Visit({
     });
   };
 
+  /** Nothing that tells a goal stays open. The visit starts again, whichever way it goes. */
+  const chooseSecret = (next: Secret | null) => {
+    if (!leave()) return;
+    hush();
+    setOpen(null);
+    setPage(null);
+    setMode("arrival");
+    onSecret(next);
+  };
+
   const change: Change = (about, run, tell) => {
     const before = session.getState();
     const { sky: was, galaxies: groups } = before;
@@ -593,7 +608,7 @@ export function Visit({
         if (page) closePage();
         else if (open) closeStar();
         else if (sheet > 0 && document.activeElement?.closest(".tn-index")) closeList();
-      } else if (isUnread) return;
+      } else if (isUnread || (secret && (event.key === "i" || event.key === "n"))) return;
       else if (event.key === "i") {
         event.preventDefault(); // or a title that is refused, and gets the focus back, would take the letter
         if (page === "index") closePage();
@@ -768,10 +783,10 @@ export function Visit({
   // Taken on its way, it goes on from there, and stops at its ends as the land does.
   const hillNow = Math.min(Math.max(hillAt() + (grip?.hill ?? 0), 0), lastHill * period);
 
-  const isTour = hasRows && (!page || page === "index") && !opened && !!facing && !isUnread;
+  const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
-  const scene = { sky, today, look, reveal, open: open ?? added, wave, spoken, onOpen: openStar };
+  const scene = { sky, today, look, reveal, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
   // Nothing would move in a sky without dates.
   const days = (day > 0 || sky.some((g) => g.due && !g.done && !g.failed)) && (
@@ -858,11 +873,25 @@ export function Visit({
             !opened && { onPointerDown: onDown, onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: onUp })}
           aria-live={sheet > 0 ? "polite" : undefined}
         >
-          {!isUnread && <Trouble state={state} file={file} lost={lost} />}
+          {!isUnread && <Trouble state={state} file={file} lost={secret ? [] : lost} />}
           {page === "import" ? (
             <Replace picked={picked} state={state} hands={hands} wrong={wrong} onReplace={replace} onClose={closePage} />
           ) : isUnread ? (
             <Unread session={session} state={state} isShared={isShared} />
+          ) : secret ? (
+            <>
+              <p className="tn-say" data-speech tabIndex={-1}>
+                {t("goals.said")}
+              </p>
+              {facing && (
+                <div className="tn-acts">
+                  <Path onPress={() => (isWhole ? go("around", 0) : go("arrival"))}>
+                    {isWhole ? t("visit.lookAround") : t("visit.wholeSky")}
+                  </Path>
+                  {!isWhole && <span className="tn-hint">{phone ? t("visit.swipeToo") : t("visit.drag")}</span>}
+                </div>
+              )}
+            </>
           ) : page === "wish" ? (
             <Wish
               session={session}
@@ -1118,11 +1147,12 @@ export function Visit({
               stops={near.stops}
               aloneAt={aloneAt}
               at={mode === "visit" ? stop : null}
+              isSecret={secret !== null}
               onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
             />
           )}
           <span className="tn-edge-words">
-            {!isUnread && (
+            {!isUnread && !secret && (
               <>
                 {/* Its answer is no longer on screen: the last change can still be taken back. */}
                 {live?.canUndo && !isTold && (
@@ -1174,6 +1204,8 @@ export function Visit({
               onAmbience={onAmbience}
               reveal={reveal}
               onReveal={onReveal}
+              secret={secret}
+              onSecret={chooseSecret}
               file={file}
               leave={leave}
               onPick={!isShared && state.storage !== "offline" && pick}
