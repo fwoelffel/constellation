@@ -1,8 +1,7 @@
 import type { SkyStore } from "@/application/ports";
 import { formatSky, parseSky } from "./parse-sky";
-import { keyOf } from "./key";
 
-const KEY = keyOf("sky");
+const KEY = "constellation:sky";
 
 // `storage` is a function: merely reading window.localStorage can throw.
 export function createLocalStorageSkyStore(

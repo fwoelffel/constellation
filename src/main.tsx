@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { createBrowserClock } from "@/adapters/browser-clock";
 import { createBrowserIds } from "@/adapters/browser-ids";
 import { fetchSky } from "@/adapters/fetch-sky";
-import { keyOf } from "@/adapters/key";
 import { createLocalStorageFlagStore } from "@/adapters/local-storage-flag-store";
 import { createLocalStorageLanguageStore } from "@/adapters/local-storage-language-store";
 import { createLocalStorageSeasonStore } from "@/adapters/local-storage-season-store";
@@ -35,11 +34,11 @@ const clock = createBrowserClock();
 const visitStore: VisitStore = address
   ? { open: () => ({ last: null, isAgain: false }) }
   : createLocalStorageVisitStore(() => window.localStorage);
-const pauseStore = createLocalStorageFlagStore(keyOf("paused"), () => window.localStorage);
-const listStore = createLocalStorageFlagStore(keyOf("list"), () => window.localStorage);
+const pauseStore = createLocalStorageFlagStore("constellation:paused", () => window.localStorage);
+const listStore = createLocalStorageFlagStore("constellation:list", () => window.localStorage);
 const languageStore = createLocalStorageLanguageStore(() => window.localStorage, navigator.languages);
-const seasonStore = createLocalStorageSeasonStore(keyOf("season"), () => window.localStorage);
-const accentStore = createLocalStorageSeasonStore(keyOf("accent"), () => window.localStorage);
+const seasonStore = createLocalStorageSeasonStore("constellation:season", () => window.localStorage);
+const accentStore = createLocalStorageSeasonStore("constellation:accent", () => window.localStorage);
 
 const session = createSkySession({ store: await createStore(), clock, ids: createBrowserIds() });
 const visits = visitStore.open(clock.today());
