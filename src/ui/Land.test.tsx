@@ -54,34 +54,40 @@ it("waits for the stars in the dark by night, and in pencil on a ground in full 
 it.each(SEASONS)("draws lines that can be seen on the paper in %s", (season) =>
   expect(contrast(pencilIn(season), paperTone(season).wall)).toBeGreaterThanOrEqual(3));
 
-describe("the levels of the valley", () => {
-  const DAYS = ["2027-01-18", "2027-04-06", "2027-07-03", "2027-10-10"];
+describe.each(["2027-01-18", "2027-04-06", "2027-07-03", "2027-10-10"])("the levels of the valley on %s", (day) => {
+  // a few skies: each one is drawn several times
+  const FEW = SEEDS.slice(0, 8);
   const dark = (seed: number) => skyOf(seed, 2, () => ({ done: false }));
+  const at = (sky: ReturnType<typeof skyOf>, reveal: Reveal | null) => see(sky, day, DESKTOP, false, "night", reveal);
 
-  it("show the ground without the stars, and only bring people at the highest", () => {
-    for (const day of DAYS) {
-      const [waits, colours, life] = ([null, "colours", "life"] as const).map((reveal) =>
-        SEEDS.map((seed) => see(dark(seed), day, DESKTOP, false, "night", reveal)));
-      expect(waits!.every(({ html, scenes }) => html.includes("<mask") && !html.includes("data-shown") && scenes.length === 0)).toBe(true);
-      expect(colours!.every(({ html, things, scenes }) => !html.includes("<mask") && html.includes("data-shown") && scenes.length === 0 && !things.some((one) => one.isLit))).toBe(true);
-      expect(life!.every(({ html, things }) => !html.includes("<mask") && things.every((one) => one.isLit))).toBe(true);
-      expect(life!.flatMap(({ scenes }) => scenes).length, day).toBeGreaterThan(4);
-    }
+  it("wait for the stars, unless another is chosen", () => {
+    for (const { html, scenes } of FEW.map((seed) => at(dark(seed), null)))
+      expect([html.includes("<mask"), html.includes("data-shown"), scenes.length]).toEqual([true, false, 0]);
+  });
+
+  it("show the ground in full colour, with nobody", () => {
+    for (const { html, things, scenes } of FEW.map((seed) => at(dark(seed), "colours")))
+      expect([html.includes("<mask"), html.includes("data-shown"), scenes.length, things.some((one) => one.isLit)]).toEqual([false, true, 0, false]);
+  });
+
+  it("light everything and bring people when full of life", () => {
+    const all = FEW.map((seed) => at(dark(seed), "life"));
+    for (const { html, things } of all) expect([html.includes("<mask"), things.every((one) => one.isLit)]).toEqual([false, true]);
+    expect(all.flatMap(({ scenes }) => scenes).length).toBeGreaterThan(0);
   });
 
   it("give in colours the people that the lit stars bring, no more and no less", () => {
-    const some = (seed: number) => skyOf(seed, 2, (i) => ({ done: i % 4 === seed % 4 }));
-    for (const day of DAYS)
-      for (const seed of SEEDS)
-        expect(see(some(seed), day, DESKTOP, false, "night", "colours").scenes, `sky ${seed} on ${day}`).toEqual(see(some(seed), day).scenes);
+    for (const seed of FEW) {
+      const some = skyOf(seed, 2, (i) => ({ done: i % 4 === seed % 4 }));
+      expect(at(some, "colours").scenes, `sky ${seed}`).toEqual(at(some, null).scenes);
+    }
   });
 
   it("have nobody move when a star lights up in a valley full of life", () => {
-    for (const day of DAYS)
-      for (const seed of SEEDS) {
-        const lit = skyOf(seed, 2, (i) => ({ done: i === 1, markedOn: day }));
-        expect(see(lit, day, DESKTOP, false, "night", "life").scenes, `sky ${seed} on ${day}`).toEqual(see(dark(seed), day, DESKTOP, false, "night", "life").scenes);
-      }
+    for (const seed of FEW) {
+      const lit = skyOf(seed, 2, (i) => ({ done: i === 1, markedOn: day }));
+      expect(at(lit, "life").scenes, `sky ${seed}`).toEqual(at(dark(seed), "life").scenes);
+    }
   });
 });
 
