@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { dueStatusOf, progressOf, type Goal, type GoalId, type Sky } from "@/domain/goal";
+import { seedOf } from "./chance";
 import { t } from "./language";
 import type { Change, Draft, WritingProps } from "./pages";
+import { Fallen, Lit, Unlit } from "./Light";
 import { sayAdded, sayDay, statusLine } from "./words";
 import { readLine } from "./written";
 
@@ -14,18 +16,11 @@ function Check({ sky, goal, onMark }: { sky: Sky; goal: Goal; onMark(goal: Goal)
   const star = (
     <svg viewBox="-22 -22 44 44" aria-hidden="true">
       {goal.failed ? (
-        <circle r="5" className="tn-ember" />
+        <Fallen r={5.3} seed={seedOf(goal.id)} />
       ) : goal.done ? (
-        <path
-          transform={isMain ? "scale(1.5)" : undefined}
-          d="M0-11.500Q1.100-1.100 9.200 0Q1.100 1.100 0 11.500Q-1.100 1.100-9.200 0Q-1.100-1.100 0-11.500z"
-        />
+        <Lit r={isMain ? 7 : 5} isMain={isMain} seed={seedOf(goal.id)} />
       ) : (
-        <>
-          <circle r={isMain ? 8 : 6.4} className="tn-ring" />
-          {isMain && <circle r="12" className="tn-ring tn-ring-main" />}
-          {done > 0 && <circle r={isMain ? 5 : 4} className="tn-dawn" opacity={0.25 + (done / total) * 0.4} />}
-        </>
+        <Unlit r={isMain ? 7 : 6} isMain={isMain} share={total ? done / total : 0} />
       )}
     </svg>
   );

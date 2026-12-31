@@ -127,9 +127,9 @@ export function heightOf(plan: Plan, goal: Goal, day: number, today: IsoDate): n
   if (!goal.due) return plan.rows.get(goal.id)!;
   const left = daysUntil(goal.due, today) - dayFor(goal, day, today);
   const shore = plan.horizon - ridge(plan.xs.get(goal.id)!, plan.scale);
-  const rest = shore - plan.radii.get(goal.id)! - 2; // it touches the shore that day, and is half sunk the day after
+  const rest = shore - plan.radii.get(goal.id)! - 2; // it touches the shore that day, and sinks the day after, but for the top of its light
   if (left >= 0) return heightIn(plan, left, rest);
-  return goal.done || goal.failed ? rest - 4 : rest + (shore + 1 - rest) * Math.min(1, -left);
+  return goal.done || goal.failed ? rest - 4 : rest + (shore - plan.radii.get(goal.id)! * 0.3 - rest) * Math.min(1, -left);
 }
 
 /** The main stars, those linked to each other side by side. */
