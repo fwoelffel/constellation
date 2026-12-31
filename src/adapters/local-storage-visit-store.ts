@@ -1,7 +1,8 @@
 import type { Visits, VisitStore } from "@/application/ports";
 import { isDay, type IsoDate } from "@/domain/goal";
+import { keyOf } from "./key";
 
-const KEY = "constellation:visits";
+const KEY = keyOf("visits");
 
 type Days = { day: IsoDate; before: IsoDate | null }; // the last day the sky was opened, and the one before it
 
