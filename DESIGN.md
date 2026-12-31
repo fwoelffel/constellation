@@ -114,7 +114,7 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 **The Name Rule.** A name never covers a star or another name if there is room elsewhere, and stays off the shore. From afar, only the main stars, and those whose day is near, keep theirs.
 
-**The Whole Valley Rule.** The landscape slides or fades as one piece. It is never stretched.
+**The Whole Valley Rule.** The landscape slides or fades as one piece. It is never stretched. One block slides, never its layers one by one: browsers let them drift apart, and a bridge leaves its river.
 
 ## Elevation & Depth
 

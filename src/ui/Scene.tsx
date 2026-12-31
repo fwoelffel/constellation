@@ -570,7 +570,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
   const [old, setOld] = useState(wave);
   if (!isShown && wave !== old) setOld(wave);
 
-  // Turning the view moves all the layers of the land as one, or what stands there would slide on the water and the ground. By hand: a CSS variable would style every star and tree again.
+  // Turning the view moves the land as one block: layers that slide each by itself drift apart, and bridges would leave their river, by far in Chromium when the page is zoomed. By hand: a CSS variable would style every star and tree again.
   const half = plan.size.w / 2;
   const cam = given ?? half;
   const scene = useRef<HTMLDivElement>(null);
@@ -579,13 +579,12 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
     if (!scene.current) return;
     const land = landAt(plan, cam, grip);
     const easing = grip ? "" : easingAt(paceOf(moments.current, "land", land, TURN.duration, performance.now()));
-    for (const layer of scene.current.querySelectorAll<HTMLElement>("[data-land]")) {
-      layer.style.transitionTimingFunction = easing;
-      // On a whole pixel, or the strips of the ground would show a seam.
-      layer.style.transform = `translate3d(${Math.round(half - land)}px, 0, 0)`;
-    }
+    const block = scene.current.querySelector<HTMLElement>("[data-land]")!;
+    block.style.transitionTimingFunction = easing;
+    // On a whole pixel, or the strips of the ground would show a seam.
+    block.style.transform = `translate3d(${Math.round(half - land)}px, 0, 0)`;
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
-  }, [isDrawn, isShown, plan, half, cam, given, grip, shown.time, shown.sky, shown.today]); // the layers they bring have no place yet
+  }, [isDrawn, plan, half, cam, given, grip]);
   useMoves(scene, shown, landAt(plan, cam, grip), isShown && isDrawn, grip !== null);
   const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
@@ -804,11 +803,13 @@ const View = memo(
     return (
       <div className="tn-scene" ref={scene} data-whole={whole || undefined} data-off={!isShown || undefined} inert={!isShown}>
         <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} />
-        <Turning of={time}>
-          {(of, turn) => (
-            <Land plan={plan} sky={sky} delays={delays} tonight={tonight} today={today} time={of} hasTurned={turn > 0} />
-          )}
-        </Turning>
+        <div className="tn-land" data-land>
+          <Turning of={time}>
+            {(of, turn) => (
+              <Land plan={plan} sky={sky} delays={delays} tonight={tonight} today={today} time={of} hasTurned={turn > 0} />
+            )}
+          </Turning>
+        </div>
         <div
           className="tn-layer tn-names"
           role="group"

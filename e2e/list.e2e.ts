@@ -67,7 +67,7 @@ test("beside the sky, every star stays on its page until it is hidden, and the c
 test("beside the sky, every star slides in without throwing the valley about, or is there at once with “Reduce motion”", async ({ page }) => {
   /** Where all of the land is, even on its way. */
   const places = () =>
-    page.locator(".tn-hills, .tn-scene:not([data-off]) :is(.tn-star, .tn-layer, .tn-find, .tn-mirror, .tn-alive)")
+    page.locator(".tn-hills, .tn-scene:not([data-off]) :is(.tn-star, .tn-land, .tn-layer, .tn-find, .tn-mirror, .tn-alive)")
       .evaluateAll((all) => all.map((one) => getComputedStyle(one).transform));
   /** Presses this, and says what slides. */
   const slides = (press: Locator) =>

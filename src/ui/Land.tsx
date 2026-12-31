@@ -597,7 +597,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
 
   return (
     <>
-      <div className="tn-layer tn-ground" data-land>
+      <div className="tn-layer tn-ground">
         <Turning of={lit} fade={DAWN}>
           {(by, turn) => {
             const name = `${id}-far-mask-${turn}`;
@@ -630,7 +630,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           }}
         </Turning>
       </div>
-      <svg className="tn-layer" data-land data-frozen={isFrozen || undefined} width={width} height={horizon + lake * 1.7} aria-hidden="true">
+      <svg className="tn-layer" data-frozen={isFrozen || undefined} width={width} height={horizon + lake * 1.7} aria-hidden="true">
         {sky.map((goal) => {
           const isMain = goal.parentIds.length === 0;
           return (
@@ -656,7 +656,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           );
         })}
       </svg>
-      <div className="tn-layer tn-ground" data-land>
+      <div className="tn-layer tn-ground">
         <Turning of={lit} fade={DAWN}>
           {(by, turn) => {
             const name = `${id}-bank-mask-${turn}`;
@@ -677,7 +677,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
           }}
         </Turning>
       </div>
-      <svg className="tn-layer" data-land width={width} height={H} aria-hidden="true">
+      <svg className="tn-layer" width={width} height={H} aria-hidden="true">
         <defs>
           <radialGradient id={`${id}-pool`}>
             <stop stopColor="#fff" />
@@ -816,7 +816,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         </defs>
       </svg>
       {shareOf(time, "autumn") > 0.5 && (
-        <svg className="tn-layer tn-wild" data-land width={width} height={H} aria-hidden="true">
+        <svg className="tn-layer tn-wild" width={width} height={H} aria-hidden="true">
           <radialGradient id={`${id}-haze`}>
             <stop stopColor={dye("#d5e2bd")} stopOpacity=".62" />
             <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
@@ -836,12 +836,12 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         </svg>
       )}
       {things.some(isBehind) && (
-        <svg className="tn-layer" data-land width={width} height={H} aria-hidden="true">
+        <svg className="tn-layer" width={width} height={H} aria-hidden="true">
           {stand(things.filter(isBehind))}
         </svg>
       )}
       {/* People are apart from what is painted once, behind what stands nearer to you. */}
-      <svg className="tn-layer tn-people" data-land width={width} height={H} aria-hidden="true">
+      <svg className="tn-layer tn-people" width={width} height={H} aria-hidden="true">
         {[...company.values()].map(
           ({ key, box, drawing }) =>
             box && (
@@ -851,7 +851,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
             ),
         )}
       </svg>
-      <svg className="tn-layer" data-land width={width} height={H} aria-hidden="true">
+      <svg className="tn-layer" width={width} height={H} aria-hidden="true">
         {stand(things.filter((thing) => !isBehind(thing)))}
         <g className="tn-all" opacity={share ** 1.4}>
           {scatter(width / (300 * k), width).map((x, i) => (
@@ -867,7 +867,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         </g>
       </svg>
       {/* Apart from the valley, which would be painted again with each leaf. */}
-      <svg className="tn-layer tn-life" data-land width={width} height={H} aria-hidden="true">
+      <svg className="tn-layer tn-life" width={width} height={H} aria-hidden="true">
         <radialGradient id={`${id}-smoke`}>
           <stop stopColor={dye("#d5e2bd")} stopOpacity=".5" />
           <stop offset="1" stopColor={dye("#d5e2bd")} stopOpacity="0" />
@@ -899,7 +899,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         })}
       </svg>
       {shareOf(time, "spring") > 0.5 && comesOn(today, "swallows", 0.5) && (
-        <svg className="tn-layer tn-wild" data-land width={width} height={H} aria-hidden="true">
+        <svg className="tn-layer tn-wild" width={width} height={H} aria-hidden="true">
           {views.map((x) => (
             <g key={x} {...moves(x, W * 0.4)}>
               <Swallows x={x - W * 0.12} y={horizon - 6 * k} w={W * 0.24} h={34 * k} k={2.2 * k} color={dye("#04201d")} />
@@ -908,7 +908,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
         </svg>
       )}
       {shareOf(time, "summer") > 0.5 && (
-        <svg className="tn-layer tn-wild" data-land width={width} height={H} aria-hidden="true">
+        <svg className="tn-layer tn-wild" width={width} height={H} aria-hidden="true">
           <radialGradient id={`${id}-firefly`}>
             <stop stopColor="#cdf082" stopOpacity=".6" />
             <stop offset="1" stopColor="#cdf082" stopOpacity="0" />
