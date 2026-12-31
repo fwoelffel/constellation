@@ -136,6 +136,16 @@ describe("server", () => {
     expect((await fetch(base, { method: "POST" })).status).toBe(405);
   });
 
+  it("sends its texts compressed to those who can read them", async () => {
+    const read = async (path: string, accepted: string) => {
+      const response = await fetch(base + path, { headers: { "Accept-Encoding": accepted } });
+      return [response.headers.get("Content-Encoding"), response.headers.get("Vary"), await response.text()];
+    };
+    expect(await read("/", "gzip, br")).toEqual(["gzip", "Accept-Encoding", "<h1>app</h1>"]);
+    expect(await read("/", "identity")).toEqual([null, "Accept-Encoding", "<h1>app</h1>"]);
+    expect(await read("/icon-192.png", "gzip")).toEqual([null, null, ""]);
+  });
+
   it("says how to fix a folder it cannot write in, and keeps the sky readable", async () => {
     expect(log).not.toHaveBeenCalled();
     server.close();
