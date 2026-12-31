@@ -11,12 +11,12 @@ it("writes a long date", () => {
 });
 
 it("tells a failed goal, and what has failed below", () => {
-  const goal: Goal = { id: "a", title: "Run", due: "2027-01-01", done: false, failed: true, parentIds: [], x: 0, y: 0 };
+  const goal: Goal = { id: "a", title: "Run", due: "2027-01-01", done: false, failed: true, parentIds: [] };
   expect(starName(goal, { done: 1, failed: 1, total: 3 }, true, "none", "2027-01-10")).toBe("Run, failed, 1 of 3, 1 failed");
 });
 
 describe("in French", () => {
-  const goal: Goal = { id: "a", title: "Courir", due: "2027-01-01", done: false, parentIds: [], x: 0, y: 0 };
+  const goal: Goal = { id: "a", title: "Courir", due: "2027-01-01", done: false, parentIds: [] };
 
   it("writes the first of a month, and only that one, as 1er", () => {
     setLanguage("fr");

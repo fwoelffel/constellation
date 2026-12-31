@@ -8,9 +8,9 @@ export function createLocalStorageSkyStore(
   storage: () => Storage,
   events: Pick<Window, "addEventListener" | "removeEventListener">,
 ): SkyStore {
-  const save: SkyStore["save"] = (sky, galaxies, view, journal, language) => {
+  const save: SkyStore["save"] = (stored) => {
     try {
-      storage().setItem(KEY, formatSky({ sky, galaxies, view, journal, language }));
+      storage().setItem(KEY, formatSky(stored));
       return true;
     } catch {
       return false;

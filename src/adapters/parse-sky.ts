@@ -5,12 +5,7 @@ import { LIST_FIELDS, SINGLE_FIELDS, type Entry, type EntryField, type EntryValu
 
 export const isLanguage = (value: unknown): value is Language => value === "en" || value === "fr";
 
-// A star absurdly far away would make the search for a free place run almost forever.
-const MAX_POSITION = 100_000;
-const isPosition = (value: unknown): value is number =>
-  typeof value === "number" && value >= 0 && value <= MAX_POSITION;
-
-// Keeps the known fields only.
+// Keeps the known fields only: older skies also hold the places of the stars and the galaxy on screen.
 function parseGalaxies(raw: unknown): Galaxy[] | null {
   if (!Array.isArray(raw)) return null;
   const galaxies: Galaxy[] = [];
@@ -31,7 +26,7 @@ const isOptionalDay = (value: unknown): value is string | undefined =>
 
 function parseGoal(raw: unknown): Goal | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { id, title, due, done, doneOn, markedOn, checkOn, failed, synced, parentIds, galaxyIds, x, y } = raw as Record<string, unknown>;
+  const { id, title, due, done, doneOn, markedOn, checkOn, failed, synced, parentIds, galaxyIds } = raw as Record<string, unknown>;
   if (typeof id !== "string") return null;
   if (typeof title !== "string" || title !== title.trim() || titleError(title)) return null;
   if (due !== null && (typeof due !== "string" || !isDay(due))) return null;
@@ -40,11 +35,10 @@ function parseGoal(raw: unknown): Goal | null {
   if (failed !== undefined && typeof failed !== "boolean") return null;
   if (synced !== undefined && typeof synced !== "boolean") return null;
   if (!isIdList(parentIds) || !(galaxyIds === undefined || isIdList(galaxyIds))) return null;
-  if (!isPosition(x) || !isPosition(y)) return null;
   return {
     id, title, due, done, ...(doneOn && { doneOn }), ...((done || failed) && markedOn && { markedOn }),
     ...(!done && !failed && checkOn && { checkOn }), ...(!done && failed && { failed }), ...(synced && { synced }),
-    parentIds, ...(galaxyIds && { galaxyIds }), x, y,
+    parentIds, ...(galaxyIds && { galaxyIds }),
   };
 }
 
@@ -72,12 +66,12 @@ function isValidGraph(sky: Sky): boolean {
   });
 }
 
-export const formatSky = ({ sky, galaxies, view, journal, language }: StoredSky): string =>
+export const formatSky = ({ sky, galaxies, journal, language }: StoredSky): string =>
   JSON.stringify({
     version: 1,
-    goals: sky,
+    // shortcut: versions before 2027 refuse a star without a place, and one can still be open in a tab; drop it once they are gone.
+    goals: sky.map((goal) => ({ ...goal, x: 0, y: 0 })),
     ...(galaxies.length > 0 && { galaxies }),
-    ...(view !== null && { view }),
     ...(language && { language }),
     ...(journal.length > 0 && { journal }),
   });
@@ -89,7 +83,7 @@ export function parseSky(raw: string): StoredSky | null {
   } catch {
     return null;
   }
-  const { version, goals, galaxies: rawGalaxies = [], view, journal, language } = (data ?? {}) as Record<string, unknown>;
+  const { version, goals, galaxies: rawGalaxies = [], journal, language } = (data ?? {}) as Record<string, unknown>;
   if (version !== 1 || !Array.isArray(goals)) return null;
   const sky = goals.map(parseGoal);
   const galaxies = parseGalaxies(rawGalaxies);
@@ -99,7 +93,6 @@ export function parseSky(raw: string): StoredSky | null {
   return {
     sky,
     galaxies,
-    view: typeof view === "string" && known.has(view) ? view : null,
     journal: parseJournal(journal),
     ...(isLanguage(language) && { language }),
   };

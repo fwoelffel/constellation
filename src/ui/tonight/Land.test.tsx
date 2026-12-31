@@ -13,8 +13,6 @@ const star = (id: string, parentIds: readonly string[], patch: Partial<Goal> = {
   due: null,
   done: true,
   parentIds: [...parentIds],
-  x: 0,
-  y: 0,
   ...patch,
 });
 /** Constellations of four stars, whose places on the ground are drawn from their ids. */

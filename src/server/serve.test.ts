@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serve } from "./serve";
 
-const goal = { id: "a", title: "Piano", due: null, done: false, parentIds: [], x: 200, y: 200 };
+const goal = { id: "a", title: "Piano", due: null, done: false, parentIds: [], x: 0, y: 0 };
 const sky = (goals: unknown[] = [goal]) => JSON.stringify({ version: 1, goals });
 
 let folder: string;
@@ -119,7 +119,7 @@ describe("sky API", () => {
 
 describe("server", () => {
   it("serves the app, and nothing else", async () => {
-    const page = await fetch(`${base}/?readonly=true`);
+    const page = await fetch(`${base}/?sky=demo-sky.json`);
     expect([page.status, await page.text()]).toEqual([200, "<h1>app</h1>"]);
     expect(page.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
     expect(page.headers.get("Cache-Control")).toBe("no-cache");

@@ -4,7 +4,7 @@ import { planSky } from "./layout";
 import { aimOf, facing as restAt, held, paceOf, recounted, seenAt, settle, towards, turnOf, type Wheel } from "./turn";
 
 const SIZE = { w: 1000, h: 800 };
-const star = (id: string, parentIds: string[] = []): Goal => ({ id, title: id, due: null, done: false, parentIds, x: 0, y: 0 });
+const star = (id: string, parentIds: string[] = []): Goal => ({ id, title: id, due: null, done: false, parentIds });
 const family = (id: string, count = 1) => [star(id), ...Array.from({ length: count }, (_, i) => star(`${id}${i}`, [id]))];
 /** Four constellations: `b` is wider than the view, and `x` and `y`, without links, share theirs. */
 const sky: Sky = [...family("a"), ...family("b", 12), star("x"), star("y"), ...family("c")];

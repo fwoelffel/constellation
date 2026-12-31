@@ -3,7 +3,7 @@ import type { Goal, Sky } from "./goal";
 import { record, type Entry } from "./journal";
 
 const goal = (id: string, over: Partial<Goal> = {}): Goal => ({
-  id, title: `Goal ${id}`, due: null, done: false, parentIds: [], x: 200, y: 200, ...over,
+  id, title: `Goal ${id}`, due: null, done: false, parentIds: [], ...over,
 });
 const time = (minutes: number) => new Date(Date.UTC(2027, 4, 4, 12, minutes)).toISOString();
 
@@ -41,7 +41,7 @@ describe("record", () => {
   });
 
   it("does not note a star that moves, nor the day already told by the time", () => {
-    expect(after([goal("a", { done: true })], [0, [goal("a", { done: true, x: 5, y: 6, markedOn: "2027-05-04" })]])).toEqual([]);
+    expect(after([goal("a", { done: true })], [0, [goal("a", { done: true, markedOn: "2027-05-04" })]])).toEqual([]);
   });
 
   it("forgets a change taken back within ten minutes, and only that one", () => {

@@ -1,10 +1,9 @@
-import type { Galaxy, View } from "@/domain/galaxy";
+import type { Galaxy } from "@/domain/galaxy";
 import type { GoalId, IsoDate, Sky } from "@/domain/goal";
 import type { Journal } from "@/domain/journal";
 
 export type LoadResult =
-  // Nothing stored yet = empty sky. `view` is the galaxy the places were worked out for, `opened` the one this device was on.
-  | { kind: "loaded"; sky: Sky; galaxies?: readonly Galaxy[]; view?: View; journal?: Journal; language?: Language; opened?: View }
+  | ({ kind: "loaded"; sky: Sky } & Partial<StoredSky>) // nothing stored yet = empty sky
   | { kind: "unreadable" } // data exists but is not a valid sky
   | { kind: "unavailable" } // storage blocked
   | { kind: "offline"; stored?: StoredSky }; // the last sky the server confirmed, if any
@@ -14,9 +13,9 @@ export type Dropped = "outdated" | "failed";
 
 export interface SkyStore {
   load(): LoadResult;
-  save(sky: Sky, galaxies: readonly Galaxy[], view: View, journal: Journal, language?: Language): boolean; // false = not kept
-  /** What the user did not ask for and can be worked out again: places in the view just opened, goals checked by their date. */
-  saveDerived(sky: Sky, galaxies: readonly Galaxy[], view: View, journal: Journal, language?: Language): boolean;
+  save(stored: StoredSky): boolean; // false = not kept
+  /** What the user did not ask for and can be worked out again: goals checked by their date. */
+  saveDerived(stored: StoredSky): boolean;
   onExternalChange(listener: (dropped?: Dropped) => void): () => void; // another tab or device wrote, or a change is dropped
 }
 
@@ -49,7 +48,7 @@ export interface VisitStore {
 }
 
 /** `language`: the one chosen for the interface, if any. */
-export type StoredSky = Readonly<{ sky: Sky; galaxies: readonly Galaxy[]; view: View; journal: Journal; language?: Language }>;
+export type StoredSky = Readonly<{ sky: Sky; galaxies: readonly Galaxy[]; journal: Journal; language?: Language }>;
 
 /** How a sky is written in a file. */
 export interface SkyFormat {

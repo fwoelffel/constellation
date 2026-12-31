@@ -19,7 +19,7 @@ export function createSkyFile(folder: string) {
       return { raw: content.toString(), version: versionOf(content) };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      return { raw: formatSky({ sky: [], galaxies: [], view: null, journal: [] }), version: NO_VERSION };
+      return { raw: formatSky({ sky: [], galaxies: [], journal: [] }), version: NO_VERSION };
     }
   }
 

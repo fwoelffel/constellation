@@ -1,7 +1,6 @@
 // Where everything stands. Height is time: a dated star sinks as its day comes, an undated one stays high.
 import { constellationOf } from "@/domain/galaxy";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
-import { girthsOf } from "@/domain/layout";
 import { chance } from "../chance";
 
 export type Size = Readonly<{ w: number; h: number }>;
@@ -173,6 +172,13 @@ function crosses(a: Spot, b: Spot, box: Box) {
 
 /** A main star that nothing helps: on a phone, they are all told together, after the constellations. */
 export const isLone = (sky: Sky, root: Goal) => !sky.some((g) => g.parentIds.includes(root.id));
+
+/** How a star grows with the number of its sub-goals. Its drawing only follows by half (`radii`). */
+function girthsOf(sky: Sky): ReadonlyMap<GoalId, number> {
+  const children = new Map<GoalId, number>();
+  for (const { parentIds } of sky) for (const id of parentIds) children.set(id, (children.get(id) ?? 0) + 1);
+  return new Map(sky.map(({ id }) => [id, Math.min(3, 1 + 0.1 * (children.get(id) ?? 0))]));
+}
 
 /** Lays the sky out in a view of this size: one constellation after the other, or the whole of it at once. */
 export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
