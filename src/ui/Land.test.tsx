@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Goal, IsoDate, Sky } from "@/domain/goal";
 import { foundOf, Land } from "./Land";
 import { crest, planSky, type Size } from "./layout";
-import { timeOf } from "./season";
+import { paperTone, pencilIn } from "./motifs";
+import { SEASONS, timeOf, type Light } from "./season";
+import { contrast } from "./contrast.fixture";
 
 const DESKTOP = { w: 1440, h: 860 };
 const PHONE = { w: 390, h: 844 };
@@ -26,10 +28,10 @@ const spot = (text: string) => {
 };
 const far = (text: string) => [...text.matchAll(/--tn-far:(-?[\d.]+)px/g)].map(([, value]) => Number(value));
 /** What the valley shows on this day: what the stars bring, and the drawing of each scene with people. */
-function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false) {
+function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false, light: Light = "night") {
   const plan = planSky(sky, size, whole);
   const html = renderToStaticMarkup(
-    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light: "night" }} hasTurned={false} />,
+    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light }} hasTurned={false} />,
   );
   const things = html
     .split('<g class="tn-find"')
@@ -37,10 +39,20 @@ function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false) {
     .map((text) => ({ ...spot(text), k: Number(/scale\(([\d.]+)\)/.exec(text)![1]), isLit: text.startsWith(' data-lit="true"') }));
   const people = html.split("tn-people")[1]!.split("</svg>")[0]!;
   const scenes = people.split(/<g class="tn-come"[^>]*>/).slice(1);
-  return { plan, things, scenes };
+  return { plan, html, things, scenes };
 }
 const isWalk = (scene: string) => scene.includes("skewY");
 const isSkating = (scene: string) => scene.includes("tn-fallen");
+
+it("waits for the stars in the dark by night, and in pencil on a ground in full colours by day", () => {
+  const sky = skyOf(1, 1, (i) => ({ done: i === 1 }));
+  const [night, day] = (["night", "day"] as const).map((light) => see(sky, "2027-07-01", DESKTOP, false, light).html);
+  expect([night!.includes("<mask"), night!.includes("tn-sketch")]).toEqual([true, false]);
+  expect([day!.includes("<mask"), day!.includes("tn-sketch")]).toEqual([false, true]);
+});
+
+it.each(SEASONS)("draws lines that can be seen on the paper in %s", (season) =>
+  expect(contrast(pencilIn(season), paperTone(season).wall)).toBeGreaterThanOrEqual(3));
 
 describe("people of the valley", () => {
   it("find room on a phone too", () => {

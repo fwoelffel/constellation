@@ -84,7 +84,7 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 ### Named Rules
 **The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
-**The Ambience Rule.** The day is another set of colours for the same drawing (`season.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the mist by day, as it is in the dark by night. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
+**The Ambience Rule.** The day is another set of colours for the same drawing (`season.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no fireflies, and the lantern is out.
 
 **The One Light Rule.** Warm light says “achieved”, or “you can act here”. A star to light is never warm inside: its heart fills up with its sub-goals, and stays dim until it is lit.
 

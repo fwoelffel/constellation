@@ -1,4 +1,4 @@
-// The valley under the sky. All of it is always there, drawn in the dark: each lit star shows the part under it.
+// The valley under the sky. All of it is always there: in the dark by night, where each lit star shows the part under it, and in pencil by day, where each gives its colours to what it brings.
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { chance, seedOf } from "./chance";
@@ -6,7 +6,7 @@ import { crest, hasRoom, isPhone, ridge, voiceTop, type Plan, type Size, type Sp
 import { t } from "./language";
 import { companyOf, type Company } from "./company";
 import { FALLING, hasWindow, Life } from "./Life";
-import { darkTone, isByWater, LAMPS, litTone, Motif, POOLS, type Kind } from "./motifs";
+import { darkTone, isByWater, LAMPS, litTone, Motif, paperTone, pencilIn, POOLS, type Kind } from "./motifs";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { Cat, Firefly, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
@@ -40,6 +40,8 @@ const PICNIC: readonly Kind[] = ["orchard", "flowers", "oak"];
 /** Where the bench and the telescope are on the hill, or what stands there instead, and their scale. */
 const spotOf = (size: Size) =>
   isPhone(size) ? { spot: 0.84 * size.w, small: 0.5 } : { spot: 0.655 * size.w, small: Math.min(1, size.h / 815) };
+/** All of the ground, instead of the stars that light it. */
+const ALL = "all";
 /** How long the light of a star takes to spread on the ground, in ms. */
 const DAWN = 2800;
 /** How wide a mask is, in px: Safari paints all of it, even out of view. A round number, for no seam to show between two when zoomed. */
@@ -103,9 +105,6 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   const isDay = light === "day";
   const dye = (color: string) => paint(look, "ground", color);
   const wet = (color: string) => paint(look, "water", color);
-  // What no star has lit.
-  const dim = (color: string) => paint(look, isDay ? "unlit" : "ground", color);
-  const dimWet = (color: string) => paint(look, isDay ? "unlit" : "water", color);
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
   const phone = isPhone(size);
@@ -417,6 +416,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   const isBack = !tonight || tonight === back || isStill();
   /** The stars that light the ground, in one string: it only fades to another drawing when they change. */
   const lit = JSON.stringify(sky.filter((g) => g.done && (isBack || !tonight.has(g.id))).map((g) => g.id));
+  /** By day, the ground does not wait for the stars. */
+  const ground = isDay ? ALL : lit;
+  const shareIn = (by: string) => (by === ALL ? 1 : shareLit(JSON.parse(by).length));
   const delay = (goal: Goal, more = 0) =>
     ({ "--tn-delay": `${(tonight?.get(goal.id) ?? delays.get(goal.id) ?? 0) + 200 + more}ms` }) as CSSProperties;
   const flags = (goal: Goal) => ({
@@ -486,6 +488,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   const strips = (w: number) => Array.from({ length: Math.ceil(w / STRIP) }, (_, i) => i);
   // Under every lit star, a wide and soft pool where the drawing shows. With all of them lit, nothing is left in the dark.
   const masks = (name: string, by: string, w: number, at: (thing: Thing) => { cx: number; cy: number; rx: number; ry: number }) => {
+    if (by === ALL) return null;
     const shown = new Set(JSON.parse(by) as GoalId[]);
     const part = shareLit(shown.size);
     const pools = things.filter(({ goal }) => shown.has(goal.id)).map((thing) => ({ key: thing.key, ...at(thing) }));
@@ -503,8 +506,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
       );
     });
   };
-  const masked = (drawing: string, name: string, w: number) =>
-    strips(w).map((i) => <use key={i} href={`#${id}-${drawing}`} mask={`url(#${name}-${i})`} />);
+  const masked = (drawing: string, name: string, by: string, w: number) =>
+    by === ALL ? <use href={`#${id}-${drawing}`} /> : strips(w).map((i) => <use key={i} href={`#${id}-${drawing}`} mask={`url(#${name}-${i})`} />);
 
   // Ice, with the snow blown over it and the tracks of the skates.
   const ice = (
@@ -531,7 +534,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   const farShore = (
     <>
       {/* The far shore, with trees so small that they give the lake its size. */}
-      <path d={`M${line(width, foothill, 9)}V${horizon + 1}H0z`} fill={dim("#072522")} />
+      <path d={`M${line(width, foothill, 9)}V${horizon + 1}H0z`} fill={dye(isDay ? "#14403a" : "#072522")} />
       <path
         d={scatter(width / (4.5 * k), width)
           .map((x, i) => {
@@ -540,9 +543,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
             return `M${n(x - h * 0.26)} ${n(y)}L${n(x)} ${n(y - h)}L${n(x + h * 0.26)} ${n(y)}z`;
           })
           .join("")}
-        fill={dim("#072522")}
+        fill={dye(isDay ? "#14403a" : "#072522")}
       />
-      <path d={`M${line(width, (x) => horizon + ridge(x, k) * 0.5, 9)}V${horizon}H0z`} fill={dimWet("#0b312d")} opacity=".5" />
+      <path d={`M${line(width, (x) => horizon + ridge(x, k) * 0.5, 9)}V${horizon}H0z`} fill={wet("#0b312d")} opacity=".5" />
     </>
   );
   const bankDark = (
@@ -551,15 +554,15 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
         <path
           key={t}
           d={`M${line(width, (x) => fold(t, x))}V${H}H0z`}
-          fill={dim(["#103733", "#0c2f2b", "#092724", "#071f1d"][i]!)}
+          fill={dye(["#103733", "#0c2f2b", "#092724", "#071f1d"][i]!)}
         />
       ))}
       {FOLDS.slice(1).map((t, i) => (
-        <path key={t} d={hedges(t, i)} fill={dim(["#0c2f2b", "#092724", "#071f1d"][i]!)} />
+        <path key={t} d={hedges(t, i)} fill={dye(["#0c2f2b", "#092724", "#071f1d"][i]!)} />
       ))}
-      <path d={path} fill={dim("#17443d")} opacity=".7" />
+      <path d={path} fill={dye("#17443d")} opacity=".7" />
       {streams.map((d, i) => (
-        <path key={i} d={d} fill={dimWet("#174a43")} />
+        <path key={i} d={d} fill={wet("#174a43")} />
       ))}
     </>
   );
@@ -581,7 +584,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />
-            <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, light, season)} season={season} isHeronAway={isAway} />
+            {isDay ? (
+              <g className="tn-sketch" stroke={pencilIn(season)}>
+                <Motif kind={kind} seed={seedOf(goal.id)} tone={paperTone(season)} season={season} isHeronAway={isAway} />
+              </g>
+            ) : (
+              <Motif kind={kind} seed={seedOf(goal.id)} tone={darkTone(far, season)} season={season} isHeronAway={isAway} />
+            )}
             <g className="tn-shown">
               <Motif kind={kind} seed={seedOf(goal.id)} tone={litTone(far, look, season, kind)} season={season} isHeronAway={isAway} />
             </g>
@@ -603,7 +612,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   return (
     <>
       <div className="tn-layer tn-ground">
-        <Turning of={lit} fade={DAWN}>
+        <Turning of={ground} fade={DAWN}>
           {(by, turn) => {
             const name = `${id}-far-mask-${turn}`;
             return (
@@ -623,13 +632,13 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
                   width={width}
                   height={lake * 2}
                   fill={`url(#${id}-bright)`}
-                  opacity={shareLit(JSON.parse(by).length) * 0.72}
+                  opacity={shareIn(by) * 0.72}
                 />
-                {isFrozen && <g opacity={0.25 + 0.75 * shareLit(JSON.parse(by).length)}>{ice}</g>}
-                <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill={dim("#0a2f2b")} />
-                {masked("ridge-lit", name, width)}
+                {isFrozen && <g opacity={0.25 + 0.75 * shareIn(by)}>{ice}</g>}
+                <path d={`M${ridgeLine}V${horizon + 2}H0z`} fill={dye("#0a2f2b")} />
+                {masked("ridge-lit", name, by, width)}
                 {farShore}
-                {!isFrozen && masked("glints", name, width)}
+                {!isFrozen && masked("glints", name, by, width)}
               </svg>
             );
           }}
@@ -662,7 +671,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
         })}
       </svg>
       <div className="tn-layer tn-ground">
-        <Turning of={lit} fade={DAWN}>
+        <Turning of={ground} fade={DAWN}>
           {(by, turn) => {
             const name = `${id}-bank-mask-${turn}`;
             return (
@@ -675,8 +684,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
                     ry: POOL.ry * thing.k,
                   }))}
                 </defs>
-                {bankDark}
-                {masked("bank-lit", name, width)}
+                {by !== ALL && bankDark}
+                {masked("bank-lit", name, by, width)}
               </svg>
             );
           }}
@@ -699,9 +708,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
             <stop offset="1" stopColor={dye("#a9ceb2")} stopOpacity="0" />
           </radialGradient>
           <linearGradient id={`${id}-water`} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor={dimWet("#1c4d45")} />
-            <stop offset=".35" stopColor={dimWet("#0e3733")} />
-            <stop offset="1" stopColor={dimWet("#062321")} />
+            <stop stopColor={wet("#1c4d45")} />
+            <stop offset=".35" stopColor={wet("#0e3733")} />
+            <stop offset="1" stopColor={wet("#062321")} />
           </linearGradient>
           <linearGradient id={`${id}-bright`} x1="0" x2="0" y1="0" y2="1">
             <stop stopColor={wet("#9cc4a0")} />

@@ -76,15 +76,14 @@ const NIGHT: Record<Exclude<Season, "summer">, Record<Part, readonly string[]>> 
     water: ["#080c0d", "#26322f", "#5f6a5a", "#a39a75", "#e2d2a4", "#fff6dc"],
   },
 };
-/** The same by day, summer too. What is nearly black at night needs ramps of its own: what no star has lit, the hill under the words, and the words, dark on pale. */
-type DayPart = Part | "unlit" | "hill" | "words";
+/** The same by day, summer too. What is nearly black at night needs ramps of its own: the hill under the words, and the words, dark on pale. */
+type DayPart = Part | "hill" | "words";
 const DAY: Record<Season, Record<DayPart, readonly string[]>> = {
   winter: {
     ground: ["#8ba3c4", "#b4c6de", "#d0dced", "#e8eff8", "#ffffff", "#ffffff"],
     things: ["#3f5f78", "#5f829c", "#8fabbf", "#c2d3df", "#eef4f8", "#ffffff"],
     leaves: ["#5d6f90", "#7d8fae", "#a9b8d0", "#c9d5e6", "#e6edf7", "#ffffff"],
     water: ["#4a7ea2", "#6b9dc0", "#9bbfd8", "#c3dbea", "#e6f1f7", "#ffffff"],
-    unlit: ["#8ea3ba", "#dde6f0", "#edf2f8", "#ffffff", "#ffffff", "#ffffff"],
     hill: ["#ffffff", "#bccbe0", "#9db1cc", "#ffffff", "#ffffff", "#ffffff"],
     words: ["#ffffff", "#eef3f9", "#b5c2d2", "#64778f", "#334863", "#182b44"],
   },
@@ -93,7 +92,6 @@ const DAY: Record<Season, Record<DayPart, readonly string[]>> = {
     things: ["#2f6450", "#4b8c66", "#7db47c", "#b4d592", "#f6f2cf", "#ffffff"],
     leaves: ["#3f7a4c", "#5fa25e", "#8fc36a", "#b3d67c", "#dcefa6", "#ffffff"],
     water: ["#3a8799", "#63abbd", "#8fcbd0", "#bfe6de", "#e4f5ea", "#ffffff"],
-    unlit: ["#93aaa8", "#dfe9e3", "#eef4ef", "#ffffff", "#ffffff", "#ffffff"],
     hill: ["#f4f7df", "#b5d28c", "#8fb96b", "#fffde8", "#ffffff", "#ffffff"],
     words: ["#fffffa", "#f3f7ea", "#b5c6b5", "#62806e", "#34544a", "#152f2a"],
   },
@@ -102,7 +100,6 @@ const DAY: Record<Season, Record<DayPart, readonly string[]>> = {
     things: ["#2b5a48", "#3f7d5c", "#6fa573", "#a5c887", "#f0ecc4", "#ffffff"],
     leaves: ["#2f6248", "#45805a", "#74ac61", "#93c06a", "#bfdc86", "#ffffff"],
     water: ["#2c6f88", "#4c9cb4", "#7cc0cb", "#a9dcd6", "#dcf2ea", "#ffffff"],
-    unlit: ["#8fa8a6", "#dbe7e0", "#ecf3ee", "#ffffff", "#ffffff", "#ffffff"],
     hill: ["#f1f4da", "#a9c983", "#82ab64", "#fffbe4", "#ffffff", "#ffffff"],
     words: ["#fffffa", "#f0f5ec", "#afc4b9", "#5a7b6d", "#2f5149", "#132e29"],
   },
@@ -111,12 +108,11 @@ const DAY: Record<Season, Record<DayPart, readonly string[]>> = {
     things: ["#4a5a3c", "#6d7c4c", "#a3a060", "#d3c07e", "#f6e8bf", "#ffffff"],
     leaves: ["#7a3324", "#a34c33", "#d0793e", "#e59a4e", "#f6c67c", "#ffffff"],
     water: ["#41707e", "#6799a6", "#92b8bb", "#bcd6cf", "#ece9d2", "#ffffff"],
-    unlit: ["#aa9f95", "#ebe2d6", "#f5efe6", "#ffffff", "#ffffff", "#ffffff"],
     hill: ["#fbf1dc", "#dcb981", "#c0935a", "#fff6e0", "#ffffff", "#ffffff"],
     words: ["#fffefa", "#f9f2e6", "#cdbfae", "#836f57", "#55432f", "#33261a"],
   },
 };
-const AT_NIGHT: Record<DayPart, Part> = { ground: "ground", things: "things", leaves: "leaves", water: "water", unlit: "ground", hill: "ground", words: "things" };
+const AT_NIGHT: Record<DayPart, Part> = { ground: "ground", things: "things", leaves: "leaves", water: "water", hill: "ground", words: "things" };
 const onRamp = (ramp: readonly string[], color: string) => {
   const [r, g, b] = hex(color);
   const at = (0.3 * r! + 0.59 * g! + 0.11 * b!) / 51; // five steps from black to white

@@ -174,6 +174,25 @@ test("the light of a star spreads on the ground by fading one drawing into anoth
   await expect(pools).toHaveCount(0);
 });
 
+test("by day, what waits for its star is in pencil, and takes its colours when it is lit", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, [goal("p", "Piano"), goal("j", "Japan")]);
+  await begin(page).click();
+  const thing = page.locator(".tn-scene:not([data-off]) .tn-find");
+  await expect(thing.locator(".tn-sketch")).toHaveCount(2);
+  for (const drawing of await thing.locator(".tn-shown").all()) await expect(drawing).toHaveCSS("opacity", "0");
+  await expect(page.locator(".tn-scene:not([data-off]) mask")).toHaveCount(0); // the ground is all there
+
+  await button(page, "light it").click();
+  const lit = thing.and(page.locator("[data-lit]"));
+  await expect(lit.locator(".tn-shown")).toHaveCSS("opacity", "1");
+  await expect(lit.locator(".tn-sketch")).toHaveCSS("opacity", "0");
+  await expect(thing.and(page.locator(":not([data-lit])")).locator(".tn-sketch")).toHaveCSS("opacity", "1");
+  await undo(page).click();
+  await expect(thing.locator(".tn-sketch").first()).toHaveCSS("opacity", "1");
+  await expect(lit).toHaveCount(0);
+});
+
 /** What moves in the view that is shown, by the state of its animation. */
 const life = (page: Page, state: string, names: readonly string[]) =>
   page.evaluate(
