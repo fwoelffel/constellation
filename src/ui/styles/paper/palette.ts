@@ -1,11 +1,5 @@
 // The colours of the valley and of the interface. The valley is painted once, as a small model in full daylight: the season changes its paint, the ambience its light, and a star that is not lit takes both away.
-import { between, SEASONS, type Season, type Time } from "./season";
-
-export const LIGHTS = ["day", "night"] as const;
-/** The ambience: pastel by day, dusk by night. */
-export type Light = (typeof LIGHTS)[number];
-/** What the valley looks like: when it is in the year, and in which light. */
-export type Look = Readonly<{ time: Time; light: Light }>;
+import { between, mix, type Light, type Look, type Season, type Time } from "@/ui/season";
 
 type Rgb = readonly [number, number, number];
 const rgb = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as unknown as Rgb;
@@ -17,10 +11,6 @@ const hex = (color: readonly number[]) =>
         .padStart(2, "0"),
     )
     .join("")}`;
-export const mix = (a: string, b: string, t: number) => {
-  const [p, q] = [rgb(a), rgb(b)];
-  return hex(p.map((v, i) => v + (q[i]! - v) * t));
-};
 /** From 0 for black to 1 for white, as the eye sees it. */
 const lightness = (color: string) => {
   const [r, g, b] = rgb(color);
@@ -83,8 +73,8 @@ export const bareThing = (depth: number) => {
 
 /** What is always there, whatever the stars: the mist, the shadows, the birds, and what you brought up the hill. */
 const AIRS = {
-  day: { mist: "#ffffff", shadow: "#5a4a8a", ink: "#4b4475", flake: "150, 165, 210" },
-  night: { mist: "#a293ca", shadow: "#0b0b2a", ink: "#17173c", flake: "236, 240, 252" },
+  day: { mist: "#ffffff", shadow: "#5a4a8a", ink: "#4b4475" },
+  night: { mist: "#a293ca", shadow: "#0b0b2a", ink: "#17173c" },
 };
 export const airIn = (light: Light) => AIRS[light];
 
@@ -151,5 +141,3 @@ export const interfaceIn = ({ time, light }: Look) => {
   const tint = mix(TINTS[goes], TINTS[comes], far);
   return Object.fromEntries(Object.entries(INTERFACE[light]).map(([name, color]) => [name, mix(color, tint, light === "day" ? 0.14 : 0.09)])) as Record<keyof (typeof INTERFACE)["day"], string>;
 };
-/** The look of this accent, in full, or the one of the valley. */
-export const accentOf = (accent: Season | null, look: Look): Look => (accent ? { ...look, time: SEASONS.indexOf(accent) } : look);

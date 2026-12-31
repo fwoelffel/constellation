@@ -1,35 +1,11 @@
 // Everything that grows and stands in the valley, drawn once bare and once in the light: flat facets, like a small painted model, with the light on the left.
 // One scale for all of it: ten units are a metre. A door is 19 high, somebody 17, a heron 11, a rowing boat 41 long.
-import { chance } from "./chance";
+import { chance } from "@/ui/chance";
 import { crown, crownShades } from "./facets";
 import { Heron } from "./Nature";
 import { bright, leavesIn, shaded, type Tone } from "./palette";
-import type { Season } from "./season";
-
-const MAIN = ["house", "mill", "farm", "observatory", "cottage"] as const;
-const SUB = [
-  "bridge",
-  "jetty",
-  "stones",
-  "firs",
-  "sheep",
-  "oak",
-  "orchard",
-  "hay",
-  "reeds",
-  "birches",
-  "gate",
-  "poplars",
-  "boat",
-  "willow",
-  "flowers",
-  "hives",
-] as const;
-export type Kind = (typeof MAIN)[number] | (typeof SUB)[number];
-/** What a star can show on the ground: a main star, a home with its lamp; the others, the rest. */
-export const POOLS = { main: MAIN, sub: SUB };
-
-export const isByWater = (kind: Kind) => ["jetty", "boat", "reeds", "stones", "willow"].includes(kind);
+import type { Kind } from "@/ui/found";
+import type { Season } from "@/ui/season";
 
 /** The paint of the model, in full daylight: `palette.ts` puts it in the light of the ambience, or takes it away. */
 const INK = {

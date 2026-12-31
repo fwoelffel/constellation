@@ -7,13 +7,13 @@ import { t } from "./language";
 import { Dust, Snow } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
-import { foundOf, Hill } from "./Land";
+import { foundOf } from "./found";
 import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
-import { accentOf, hillIn, interfaceIn, mix, skyIn, type Light } from "./palette";
-import { nameOf, timeIn, wholeOf, type Reveal, type Season, type Secret } from "./season";
+import { nameOf, SEASONS, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
+import type { Dressing } from "./dressing";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
@@ -62,7 +62,7 @@ type VisitProps = WritingProps & {
   /** The season whose colours the interface takes; null: the one of the valley. */
   accent: Season | null;
   onAccent(accent: Season | null): void;
-  /** The ambience chosen; null: the one of the system, which is then `light`. */
+  /** The ambience chosen; null: the one of the system. `light` is the one that is seen. */
   ambience: Light | null;
   onAmbience(ambience: Light | null): void;
   /** What the valley shows without waiting for its stars; null: nothing. */
@@ -72,6 +72,7 @@ type VisitProps = WritingProps & {
   secret: Secret | null;
   onSecret(secret: Secret | null): void;
   light: Light;
+  dressing: Dressing;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
   onList: ((isOpen: boolean, then?: () => void) => void) | false; // `then`: once it is there, or gone; false: no room beside the sky, the page covers it
@@ -96,6 +97,7 @@ export function Visit({
   secret,
   onSecret,
   light,
+  dressing,
   plans: { near, whole },
   sheet,
   onList,
@@ -158,6 +160,8 @@ export function Visit({
   if (sheet > 0 && page === "index") setPage(null); // the window has grown: it has its place beside the sky
 
   const { size } = near;
+  const { dressed } = dressing;
+  const { Hill, skyIn, interfaceIn, hillIn, dust, snow } = dressed.style;
   const { w: W } = size;
   const phone = isPhone(size);
   // On a phone the visit stops everywhere, in the order of the sky: nothing is left to look around for.
@@ -756,7 +760,6 @@ export function Visit({
   const [time, setTime] = useState(exact);
   if (rested === day ? time !== exact : wholeOf(time) !== wholeOf(exact)) setTime(rested === day ? exact : wholeOf(exact));
   const look = useMemo(() => ({ time, light }), [time, light]);
-  const hill = hillIn(look);
   const spoken = useMemo(() => new Set(speech.flatMap((part) => starOf(part)?.id ?? [])), [speech]);
   // The visit is over: what this evening has shown on the ground comes back, one thing after the other.
   const tonight = useMemo(
@@ -786,7 +789,7 @@ export function Visit({
   const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
-  const scene = { sky, today, look, reveal, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
+  const scene = { sky, today, look, reveal, dressed, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
   // Nothing would move in a sky without dates.
   const days = (day > 0 || sky.some((g) => g.due && !g.done && !g.failed)) && (
@@ -827,12 +830,12 @@ export function Visit({
       data-page={page ?? undefined}
       style={
         {
-          ...interfaceIn(accentOf(accent, look)),
+          ...interfaceIn(accent ? { time: SEASONS.indexOf(accent), light } : look),
           "--tn-horizon": `${near.horizon}px`,
           "--tn-sheet": `${sheet}px`,
           "--tn-voice": `${voiceTop(size, isLow)}px`,
           "--tn-rise": `${isLow ? voiceTop(size, true) - voiceTop(size, false) : 0}px`,
-          "--tn-night": mix(hill.low, hill.high, 0.4), // the hill, under the words
+          "--tn-night": hillIn(look), // the hill, under the words
           "--tn-share": sky.filter((g) => g.done).length / Math.max(1, sky.length),
         } as CSSProperties
       }
@@ -840,12 +843,12 @@ export function Visit({
       <svg width="0" height="0" aria-hidden="true">
         <defs>
           <radialGradient id="tn-halo">
-            <stop className="tn-halo-heart" stopOpacity=".95" />
-            <stop className="tn-halo-heart" offset=".08" stopOpacity=".62" />
-            <stop className="tn-halo-heart" offset=".18" stopOpacity=".3" />
-            <stop className="tn-halo-heart" offset=".36" stopOpacity=".13" />
-            <stop className="tn-halo-heart" offset=".65" stopOpacity=".04" />
-            <stop className="tn-halo-heart" offset="1" stopOpacity="0" />
+            <stop stopColor="#fff4d6" stopOpacity=".95" />
+            <stop offset=".08" stopColor="#fff0cc" stopOpacity=".62" />
+            <stop offset=".18" stopColor="#ffeabc" stopOpacity=".3" />
+            <stop offset=".36" stopColor="#f6e6b4" stopOpacity=".13" />
+            <stop offset=".65" stopColor="#ecdfb0" stopOpacity=".04" />
+            <stop offset="1" stopColor="#dfe5b4" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="tn-aura" className="tn-cool">
             <stop stopOpacity=".5" />
@@ -854,10 +857,10 @@ export function Visit({
             <stop offset="1" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="tn-break">
-            <stop className="tn-halo-heart" stopOpacity=".6" />
-            <stop offset=".22" stopColor="#ffd9a8" stopOpacity=".34" />
-            <stop offset=".6" stopColor="#f0a8b4" stopOpacity=".16" />
-            <stop offset="1" stopColor="#d99ac8" stopOpacity="0" />
+            <stop stopColor="#fff3cf" stopOpacity=".6" />
+            <stop offset=".22" stopColor="#d3e3a4" stopOpacity=".34" />
+            <stop offset=".6" stopColor="#7cc793" stopOpacity=".16" />
+            <stop offset="1" stopColor="#6fbf8f" stopOpacity="0" />
           </radialGradient>
         </defs>
       </svg>
@@ -1104,7 +1107,7 @@ export function Visit({
           onClick={onSky}
         >
           <div className="tn-low" aria-hidden="true" />
-          <Dust />
+          <Dust color={dust} />
           <Scene
             plan={whole}
             day={isWhole ? day : 0}
@@ -1126,7 +1129,7 @@ export function Visit({
             grip={grip}
             onReach={turnTo}
           />
-          <Snow today={today} look={look} />
+          <Snow today={today} look={look} colors={snow} />
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillNow}px` } as CSSProperties}>
             <Turning of={look}>
               {(of) =>
@@ -1196,6 +1199,7 @@ export function Visit({
               </>
             )}
             <Menu
+              dressing={dressing}
               chosen={chosen}
               onSeason={onSeason}
               accent={accent}

@@ -24,7 +24,7 @@
 @property --tn-night {
   syntax: "<color>";
   inherits: true;
-  initial-value: #25275a;
+  initial-value: #041715;
 }
 
 * {
@@ -37,8 +37,8 @@ body {
   overflow: hidden;
 }
 :root {
-  background: light-dark(#c3cdef, #262a58);
   color-scheme: light dark; /* the theme of the system, until the app is there */
+  background: light-dark(#a9d2ee, #031a1c);
 }
 :root:has([data-light="day"]) {
   color-scheme: light;
@@ -52,16 +52,6 @@ body {
 }
 
 .tn-app {
-  --tn-ivory: #fff2d4;
-  --tn-text: #f4eefb;
-  --tn-speech: #fbf3e6;
-  --tn-bright: #fff;
-  --tn-wash: #fff2d424; /* behind a word that is held or written */
-  --tn-low: #ffe0b0;
-  --tn-star: #fff6df;
-  --tn-link: #f8e6b8;
-  --tn-halo: #fff0c8;
-  --tn-refusal: #ffc0ac;
   --tn-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   position: relative;
   height: 100%;
@@ -76,18 +66,7 @@ body {
   color-scheme: dark;
   accent-color: var(--tn-ivory);
 }
-/* By day, the words are ink and the light of the stars a dark amber, to be seen on a pale sky. */
 .tn-app[data-light="day"] {
-  --tn-ivory: #2b2653;
-  --tn-text: #342e5e;
-  --tn-speech: #2b2653;
-  --tn-bright: #120d38;
-  --tn-wash: #2b265317;
-  --tn-low: #8a3a1c;
-  --tn-star: #a8500c;
-  --tn-link: #a8500c;
-  --tn-halo: #ffc061;
-  --tn-refusal: #9c2f1a;
   color-scheme: light;
 }
 /* A drawing, which keeps its colours whatever the theme: so do the words on it, or black would be on black. */
@@ -95,16 +74,6 @@ body {
   .tn-app {
     forced-color-adjust: none;
   }
-}
-/* All lit stars are of one amber: a paler one would be lost. What waits is in a white mist. */
-[data-light="day"] :is(.tn-core, .tn-rays) {
-  --tn-tint: var(--tn-star);
-}
-[data-light="day"] #tn-aura stop {
-  stop-color: #fff;
-}
-[data-light="day"] .tn-link[data-state="done"] {
-  stroke-width: 1.4;
 }
 ::selection {
   background: var(--tn-ivory);
@@ -153,10 +122,6 @@ h2:focus-visible,
   mask-image: linear-gradient(#000 55%, transparent);
 }
 
-/* By day, the only stars are goals. The glow stays: without it, Firefox paints the valley again with each flake of snow. */
-[data-light="day"] :is(.tn-dust, .tn-river) {
-  visibility: hidden;
-}
 .tn-sky {
   position: absolute;
   inset: 0;
@@ -305,12 +270,6 @@ h2:focus-visible,
   background-position: 50% 0;
   mask-image: linear-gradient(#000 60%, transparent);
 }
-/* The gradient is a picture: drawn as a gradient under everything else that moves, it halves the frames of Firefox. */
-.tn-low {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='500' preserveAspectRatio='none'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%23ffb9a0' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23ffb9a0' stop-opacity='.227'/%3E%3C/linearGradient%3E%3Cpath d='M0 0h8v500H0z' fill='url(%23a)'/%3E%3C/svg%3E")
-    0 0 / 100% 100%;
-}
-
 /* Stars */
 .tn-way {
   fill: none;
@@ -322,7 +281,7 @@ h2:focus-visible,
   stroke-width: 1.8;
 }
 .tn-link[data-state="done"] {
-  stroke: var(--tn-link);
+  stroke: var(--tn-done);
   stroke-width: 1.1;
 }
 /* Slowly, as to eyes that get used to the dark: night falls over the day, and some browsers only have the pictures a moment after the stars. */
@@ -348,16 +307,6 @@ h2:focus-visible,
   stroke: var(--tn-rim);
   stroke-width: 0.8;
   opacity: 0.75;
-}
-/* Never warm, even in the colours of autumn: warm is for what is lit. */
-[data-light="night"] .tn-cold {
-  fill: #dcd4f2;
-}
-[data-light="night"] .tn-cool stop {
-  stop-color: #dcd4f2;
-}
-.tn-halo-heart {
-  stop-color: var(--tn-halo);
 }
 .tn-core,
 .tn-rays {
@@ -629,11 +578,6 @@ h2:focus-visible,
   stroke-width: 1.1px;
   stroke-linejoin: round;
 }
-/* Facets in one path: the paper covers the lines between them, and only the edge is left. */
-.tn-sketch .tn-mass {
-  paint-order: stroke;
-  stroke-width: 2.2px;
-}
 .tn-find[data-shown] .tn-sketch {
   opacity: 0;
 }
@@ -649,7 +593,6 @@ h2:focus-visible,
   transition: transform 1.1s var(--tn-ease);
 }
 .tn-mirror ellipse {
-  fill: #fbeec6;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
@@ -1017,6 +960,9 @@ h2:focus-visible,
 .tn-choices label:has(:focus-visible) {
   outline: 2px solid var(--tn-bright);
   outline-offset: 2px;
+}
+.tn-choices .tn-wrong {
+  margin: 0 0 12px;
 }
 @supports (position-area: block-end) {
   .tn-menu {
@@ -1555,13 +1501,13 @@ select option {
   bottom: 8px;
 }
 .tn-index-list li[data-lit]::before {
-  border: 0 solid rgb(from var(--tn-link) r g b / 72%);
+  border: 0 solid rgb(from var(--tn-done) r g b / 72%);
   border-width: 0 0 1.4px 1.4px;
 }
 .tn-index-list li[data-on]::after,
 .tn-index-list li[data-trunk]:not([data-lit])::before,
 .tn-node[data-kids="lit"]::after {
-  border-left: 1.4px solid rgb(from var(--tn-link) r g b / 72%);
+  border-left: 1.4px solid rgb(from var(--tn-done) r g b / 72%);
 }
 .tn-index > .tn-do {
   margin-bottom: 14px;

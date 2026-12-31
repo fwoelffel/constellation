@@ -1,7 +1,7 @@
 // Flat facets, as on a small model: each surface is cut in triangles, lit from the left. One path for each shade, for a whole slope to stay light to draw.
-import { chance } from "./chance";
-import { mix } from "./palette";
-import type { Spot } from "./layout";
+import { chance } from "@/ui/chance";
+import { mix } from "@/ui/season";
+import type { Spot } from "@/ui/layout";
 
 export const SHADES = 10;
 /** How many facets are cut along each side of a cell. */

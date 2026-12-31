@@ -59,5 +59,5 @@ feat(adapters)!: keep one file per galaxy
 ## Before you merge
 1. `npm run check` and `npm run test:e2e` exit with 0. A change to documents only can leave out the second.
 2. Every document the change makes wrong is updated in the same commit: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CLAUDE.md`.
-3. If the interface no longer looks like the pictures of the README, retake them from `docs/demo-sky.json`: 1440 × 860 at double density, with the clock set to 15 May 2027, by night except `docs/goal.webp`, by day. The animation, `docs/lighting.webp`, lights “Have three friends read it” when the visit reaches “Publish a short story”: 1280 px wide, 15 frames a second, encoded with `img2webp -kmin 1 -kmax 4 -lossy -q 75`. `docs/goal.webp` shows “Run a half marathon” open during the visit.
+3. If the interface no longer looks like the pictures of the README, retake them from `docs/demo-sky.json`: 1440 × 860 at double density, with the clock set to 15 May 2027. The animation, `docs/lighting.webp`, lights “Have three friends read it” when the visit reaches “Publish a short story”: 1280 px wide, 15 frames a second, encoded with `img2webp -kmin 1 -kmax 4 -lossy -q 75`. `docs/goal.webp` shows “Run a half marathon” open during the visit.
 4. What was not checked is said in the pull request, or to the person who asked for the change.

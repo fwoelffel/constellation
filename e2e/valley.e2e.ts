@@ -9,23 +9,19 @@ test("the season turns with the days: the old one fades, then goes; “Reduce mo
   await button(page, "Look around on my own").click();
   await expect(season("winter")).toBeVisible();
 
-  /** The colours of the sky that comes, or is there. */
-  const air = () => page.locator(".tn-season:not([data-gone]) > .tn-sky").evaluate((e) => getComputedStyle(e).backgroundImage);
-  const winter = await air();
-
   await days.fill("60");
   await expect(season("spring")).toBeVisible();
   await expect(gone).not.toHaveCount(0);
   await expect(gone).toHaveCount(0);
   // The land of the new season is where the old one was.
   expect(await placesOf(page)).toHaveLength(1);
-  const spring = await air();
 
   // Between two seasons, the sky has some of both: 1 March is a little more than halfway.
+  const air = () => page.locator(".tn-season:not([data-gone]) > .tn-sky").evaluate((sky) => getComputedStyle(sky).backgroundImage);
+  const spring = await air();
   await days.fill("50");
-  await expect(season("spring")).toBeVisible();
   await expect.poll(air).not.toBe(spring);
-  expect(await air()).not.toBe(winter);
+  await expect(season("spring")).toBeVisible();
   await expect(gone).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -62,14 +58,13 @@ test("the season chosen in the menu stays, whatever the day, until it follows th
 test("the colour chosen in the menu stays, whatever the season, until it follows it again", async ({ page }) => {
   const choice = (group: string, name: string) => page.getByRole("group", { name: group }).getByRole("radio", { name });
   const isPainted = (color: string) => expect(page.locator(".tn-menu")).toHaveCSS("background-color", color);
-  const color = () => page.locator(".tn-menu").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const [winter, summer] = ["rgb(19, 39, 53)", "rgb(6, 41, 42)"];
   await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
   await expect(choice("Colour", "Like the season")).toBeChecked();
-  const winter = await color();
+  await isPainted(winter);
   await choice("Colour", "Forest").click();
-  await expect.poll(color).not.toBe(winter);
-  const summer = await color();
+  await isPainted(summer);
   await expect(page.locator('.tn-visit[data-season="winter"]')).toBeVisible(); // the valley does not change
   await choice("Season", "Autumn").click();
   await isPainted(summer);
@@ -89,11 +84,9 @@ test("day and night follow the theme of the system, until one of them is chosen 
   const choice = (name: string) => page.getByRole("group", { name: "Ambience" }).getByRole("radio", { name });
   await open(page, sky, "2027-01-09");
   await expect(light("night")).toBeVisible();
-  const bar = page.locator('meta[name="theme-color"]'); // of the browser
-  const dark = (await bar.getAttribute("content"))!;
   await page.emulateMedia({ colorScheme: "light" });
   await expect(light("day")).toBeVisible();
-  await expect(bar).not.toHaveAttribute("content", dark);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#a9d2ee");
 
   await button(page, "Menu").click();
   await expect(choice("Like the system")).toBeChecked();

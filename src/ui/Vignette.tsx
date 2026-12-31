@@ -1,8 +1,8 @@
-// The small round pictures of the menu: stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
+// The small round pictures of the menu: a valley in each style, stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
-import { groundTone, LIGHTS, mix, thingTone, type Light } from "./palette";
-import { SEASONS, type Reveal, type Season } from "./season";
+import { LIGHTS, mix, SEASONS, type Light, type Reveal, type Season } from "./season";
+import type { StyleName } from "./styles";
 
 const P = ({ c, d }: { c: string; d: string }) => <path fill={c} d={d} />;
 const Dots = ({ c, d, w }: { c: string; d: string; w: number }) => <path stroke={c} strokeWidth={w} strokeLinecap="round" d={d} />;
@@ -169,15 +169,10 @@ function Land({ season }: { season: Season }) {
   );
 }
 
-type Pair = readonly [string, string];
-const NOON = { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" } as const;
-/** The same paint, in the light of the valley at night. */
-const dusk = ([a, b]: Pair, tone = groundTone("night")): Pair => [tone(a), tone(b)];
-const house = thingTone({ time: SEASONS.indexOf("summer"), light: "night" }, 1);
-const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", Pair> & { pane: string }> = {
-  day: NOON,
-  // Lighter than the top of the real sky, which is the colour of the menu.
-  night: { sky: ["#5b4d93", "#91689c"], hills: dusk(NOON.hills), lake: dusk(NOON.lake), grass: dusk(NOON.grass), wall: dusk(NOON.wall, house), roof: dusk(NOON.roof, house), pane: "#ffd982" },
+const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", readonly [string, string]> & { pane: string }> = {
+  day: { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" },
+  // A style can have a night of its own.
+  night: { sky: ["var(--tn-night-sky, #0b2540)", "var(--tn-night-sky-2, #1c4a63)"], hills: ["var(--tn-night-hills, #1f5a5c)", "var(--tn-night-hills-2, #16444b)"], lake: ["var(--tn-night-lake, #2b6b78)", "var(--tn-night-lake-2, #17475a)"], grass: ["var(--tn-night-grass, #2f6b52)", "var(--tn-night-grass-2, #1d4d42)"], wall: ["var(--tn-night-wall, #8d9a8a)", "var(--tn-night-wall-2, #566a66)"], roof: ["var(--tn-night-roof, #3f5164)", "var(--tn-night-roof-2, #283547)"], pane: "#ffd982" },
 };
 /** The sun is on the left and the moon on the right, to be seen both in the automatic one. */
 function Lake({ light }: { light: Light }) {
@@ -251,6 +246,43 @@ function Vale({ reveal }: { reveal: Reveal | null }) {
   );
 }
 
+/** The classic style: smooth hills and round leaves, in the greens of a summer night. */
+const Smooth = () => (
+  <>
+    <P c="#0b3b38" d="M0 0H40V40H0z" />
+    <P c="#205a4c" d="M0 15H40V40H0z" />
+    <P c="#fff2d4" d="M12 4.5l1.2 3.3 3.3 1.2-3.3 1.2L12 13.5l-1.2-3.3L7.5 9l3.3-1.2z" />
+    <P c="#174a40" d="M0 21Q9 14 20 19T40 16V40H0z" />
+    <P c="#437a60" d="M0 28Q12 21 25 26T40 25V40H0z" />
+    <P c="#7a8769" d="M27.2 20h1.8v9h-1.8z" />
+    <g fill="#6f9f86">
+      <circle cx="28" cy="16.5" r="5.5" />
+      <circle cx="24.5" cy="19.5" r="3.6" />
+      <circle cx="32" cy="19.5" r="3.6" />
+    </g>
+    <circle cx="26.4" cy="14.6" r="2.8" fill="#b4c79a" />
+    <P c="#0a2a27" d="M0 34Q14 28 27 33T40 33V40H0z" />
+  </>
+);
+
+/** The paper style: a small model in flat facets, at dusk. */
+const Folded = () => (
+  <>
+    <P c="#5b4d93" d="M0 0H40V40H0z" />
+    <P c="#91689c" d="M0 18L40 11V40H0z" />
+    <P c="#fff2d4" d="M12 4.5l1.2 3.3 3.3 1.2-3.3 1.2L12 13.5l-1.2-3.3L7.5 9l3.3-1.2z" />
+    <P c="#6b8f8a" d="M0 25L10 20 20 24 31 19 40 23V40H0z" />
+    <P c="#537a7c" d="M10 20L20 24 16 40H4zM31 19L40 23V40H35z" />
+    <P c="#7a4f3a" d="M27.2 21h1.8v9h-1.8z" />
+    <P c="#9cc58a" d="M28 9L34 15 28 18z" />
+    <P c="#bfdc9a" d="M28 9L22 15 28 18z" />
+    <P c="#74a67a" d="M34 15L32 23 28 24V18z" />
+    <P c="#8fb882" d="M22 15L24 23 28 24V18z" />
+    <P c="#3d3f78" d="M0 33L14 30 27 34 40 31V40H0z" />
+    <P c="#2f3167" d="M14 30L27 34 22 40H8z" />
+  </>
+);
+
 /** Stars over the hills at night, with something written under each, or nothing. */
 function Words({ isHidden }: { isHidden: boolean }) {
   const { sky, hills } = LAKES.night;
@@ -290,6 +322,7 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 };
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
+  style: { classic: framed(<Smooth />), paper: framed(<Folded />) } satisfies Record<StyleName, ReactNode>,
   goals: { automatic: framed(<Words isHidden={false} />), hidden: framed(<Words isHidden />) },
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
   valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },

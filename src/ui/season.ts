@@ -1,4 +1,4 @@
-// The season of the day that is shown: it only paints the valley, and changes nothing to the stars.
+// The season of the day that is shown, the light of day or night, and what else the menu chooses for the valley. The colours of each are in the styles.
 import type { IsoDate } from "@/domain/goal";
 import { chance, seedOf } from "./chance";
 
@@ -6,12 +6,16 @@ export const SEASONS = ["winter", "spring", "summer", "autumn"] as const;
 export type Season = (typeof SEASONS)[number];
 /** Where the year is: 0 in winter, 1 in spring, 2 in summer, 3 in autumn, and in fifths from one to the next. */
 export type Time = number;
+export const LIGHTS = ["day", "night"] as const;
+export type Light = (typeof LIGHTS)[number];
 /** How much of the valley is there before its stars are lit, beyond what they show: its colours, or its life too. */
 export const REVEALS = ["colours", "life"] as const;
 export type Reveal = (typeof REVEALS)[number];
 /** Whether the goals can be read; without a choice, they are. */
 export const SECRETS = ["hidden"] as const;
 export type Secret = (typeof SECRETS)[number];
+/** What the valley looks like: when it is in the year, and in which light. */
+export type Look = Readonly<{ time: Time; light: Light }>;
 
 /** Seasons are whole months, as the weather goes. Around the first day of each, twenty days lead from one to the next, five by five. shortcut: the north of the world only, until someone looks up from the south. */
 export const timeOf = (day: IsoDate): Time => {
@@ -43,3 +47,15 @@ export const ownSeason = (time: Time, seed: number): Season => {
 
 /** What comes on some evenings only: the same all day, and at each reload. */
 export const comesOn = (day: IsoDate, what: string, odds: number) => chance(seedOf(day + what)) < odds;
+
+export const hex = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+export const mix = (a: string, b: string, t: number) => {
+  const [p, q] = [hex(a), hex(b)];
+  return `#${p
+    .map((v, i) =>
+      Math.round(v + (q[i]! - v) * t)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+};

@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
-import { contrast } from "./contrast.fixture";
+import { contrast } from "@/ui/contrast.fixture";
+import { LIGHTS, type Look } from "@/ui/season";
 import { shadesOf } from "./facets";
-import { bareGround, groundTone, hillIn, interfaceIn, LIGHTS, skyIn, type Look } from "./palette";
+import { bareGround, groundTone, hillIn, interfaceIn, PAPER, PENCIL, skyIn } from "./palette";
 
 const looks: Look[] = LIGHTS.flatMap((light) => Array.from({ length: 20 }, (_, i) => ({ time: i / 5, light })));
 
@@ -14,7 +15,7 @@ it.each(looks)("keeps the interface readable by $light when the year is at $time
   // The words of the voice are written on the hill itself, whichever its facet.
   const { low: dark, high } = hillIn(look);
   for (const facet of shadesOf(dark, high)) expect(contrast(colors["--tn-quiet"], facet), facet).toBeGreaterThanOrEqual(4.5);
-  // Down to the horizon, where dates that are near hang; the colour is the one of style.css.
+  // Down to the horizon, where dates that are near hang; the colour is the one of paper.css.
   const low = look.light === "day" ? "#8a3a1c" : "#ffe0b0";
   const airs = [...skyIn(look).matchAll(/#\w{6}/g)].map(([air]) => air);
   for (const air of airs) expect(contrast(low, air), air).toBeGreaterThanOrEqual(4.5);
@@ -30,3 +31,5 @@ it("keeps its colours in both lights, but for what waits in the dark", () => {
   for (const light of LIGHTS) expect(spread(groundTone(light)("#88b96c"))).toBeGreaterThan(10);
   expect(spread(bareGround("#88b96c"))).toBeLessThan(0);
 });
+
+it("draws lines that can be seen on the paper", () => expect(contrast(PENCIL, PAPER)).toBeGreaterThanOrEqual(3));

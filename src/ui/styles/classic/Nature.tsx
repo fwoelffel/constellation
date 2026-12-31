@@ -1,7 +1,7 @@
 // The animals and the weather of the valley, on some evenings. They need no star, except the heron, who lives in the reeds of one.
 import type { CSSProperties } from "react";
-import { chance } from "./chance";
-import type { Tone } from "./palette";
+import { chance } from "@/ui/chance";
+import type { Tone } from "./motifs";
 
 const vary = (values: Record<string, string | number>) => values as CSSProperties;
 const n = (value: number) => value.toFixed(1);
@@ -71,16 +71,15 @@ export const Mist = ({ i, x, y, k, fill }: { i: number; x: number; y: number; k:
   </g>
 );
 
-const PLUMAGE = { wood: "#7a4f3a", pale: "#e4e2ee", shade: "#8a93b8" };
 /** The heron of the reeds, 1.1 m high. */
 export const Heron = ({ tone }: { tone: Tone }) => (
   <g transform="scale(.18)">
-    <path d="M1 6V-18M6 6V-18" stroke={tone(PLUMAGE.wood)} strokeWidth="3" />
+    <path d="M1 6V-18M6 6V-18" stroke={tone.wood} strokeWidth="3" />
     <path
       d="M-16-18Q-6-31 8-30Q14-33 11-43Q8-53 15-57Q20-59 21-55L36-52 21-51Q15-51 17-43Q20-30 11-22Q2-15-16-18z"
-      fill={tone(PLUMAGE.pale)}
+      fill={tone.pale}
     />
-    <path d="M-16-18Q-6-27 8-24" fill="none" stroke={tone(PLUMAGE.shade)} strokeWidth="4" strokeLinecap="round" />
+    <path d="M-16-18Q-6-27 8-24" fill="none" stroke={tone.shade} strokeWidth="4" strokeLinecap="round" />
   </g>
 );
 
@@ -97,14 +96,14 @@ export const FlyingHeron = ({ tone, to }: { tone: Tone; to: Flight }) => {
       </g>
       <g className="tn-flies" style={vary({ "--tn-x": `${n(to.x)}px`, "--tn-y": `${n(to.y)}px` })}>
         <g transform={`scale(${to.x < 0 ? -0.18 : 0.18} .18)`}>
-          <path d="M-12 1L-34 4" stroke={tone(PLUMAGE.wood)} strokeWidth="2" strokeLinecap="round" />
+          <path d="M-12 1L-34 4" stroke={tone.wood} strokeWidth="2" strokeLinecap="round" />
           <g transform="translate(6 0)">
-            <path className="tn-flap" d={wing} fill={tone(PLUMAGE.shade)} style={flap} />
+            <path className="tn-flap" d={wing} fill={tone.shade} style={flap} />
           </g>
-          <ellipse rx="14" ry="4.2" fill={tone(PLUMAGE.pale)} />
-          <path d="M11-1Q20 4 19-3 19-7 25-6" fill="none" stroke={tone(PLUMAGE.pale)} strokeWidth="3.4" strokeLinecap="round" />
-          <path d="M25-7.4L38-4.8 25-4.4z" fill={tone(PLUMAGE.pale)} />
-          <path className="tn-flap" d={wing} fill={tone(PLUMAGE.pale)} stroke={tone(PLUMAGE.shade)} strokeWidth="1.5" style={flap} />
+          <ellipse rx="14" ry="4.2" fill={tone.pale} />
+          <path d="M11-1Q20 4 19-3 19-7 25-6" fill="none" stroke={tone.pale} strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M25-7.4L38-4.8 25-4.4z" fill={tone.pale} />
+          <path className="tn-flap" d={wing} fill={tone.pale} stroke={tone.shade} strokeWidth="1.5" style={flap} />
         </g>
       </g>
     </>
