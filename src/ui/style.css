@@ -244,10 +244,19 @@ h2:focus-visible,
   max-width: none;
   pointer-events: none;
   cursor: default; /* not the one of the view: when it changes under a hand, Safari paints the whole valley again */
+}
+.tn-land {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   transition: transform 1.7s cubic-bezier(0.45, 0.02, 0.15, 1);
 }
-[data-drag] .tn-layer {
+[data-drag] .tn-land {
   transition: none;
+}
+/* Each is painted apart, so that a leaf or somebody who moves does not paint the valley again. */
+.tn-land .tn-layer {
+  will-change: transform;
 }
 [data-mode="around"] .tn-view {
   cursor: grab;

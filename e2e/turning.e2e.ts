@@ -124,7 +124,7 @@ for (const [name, width, height] of [["a phone", 390, 844], ["a tablet", 1024, 7
       page.evaluate(() => {
         const view = document.querySelector(".tn-view")!.getBoundingClientRect();
         const boxes = (part: string) => [...document.querySelectorAll(part)].map((one) => one.getBoundingClientRect());
-        const [land, hills] = [boxes(".tn-scene:not([data-off]) svg[data-land]"), boxes(".tn-hill")];
+        const [land, hills] = [boxes(".tn-scene:not([data-off]) .tn-land svg"), boxes(".tn-hill")];
         const lefts = [...land.map(({ left }) => left), Math.min(...hills.map(({ left }) => left))];
         const rights = [...land.map(({ right }) => right), Math.max(...hills.map(({ right }) => right))];
         return Math.max(0, ...lefts.map((left) => left - view.left), ...rights.map((right) => view.right - right));

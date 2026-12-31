@@ -14,8 +14,7 @@ test("the season turns with the days: the old one fades, then goes; “Reduce mo
   await expect(gone).not.toHaveCount(0);
   await expect(gone).toHaveCount(0);
   // The land of the new season is where the old one was.
-  const unplaced = page.locator(".tn-scene:not([data-off]) [data-land]:not([style*='translate3d'])");
-  await expect(unplaced).toHaveCount(0);
+  expect(await placesOf(page)).toHaveLength(1);
 
   // Between two seasons, the sky has some of both: 1 March is a little more than halfway.
   await days.fill("50");
@@ -141,6 +140,9 @@ const life = (page: Page, state: string, names: readonly string[]) =>
     [state, names] as const,
   );
 const inValley = (page: Page, part: string) => page.locator(`.tn-scene:not([data-off]) ${part}`);
+/** Where the layers of the valley start: in one place, or something is not where it should be. */
+const placesOf = (page: Page) =>
+  inValley(page, ".tn-land .tn-layer").evaluateAll((all) => [...new Set(all.map((one) => Math.round(one.getBoundingClientRect().left)))]);
 /** The valley of a lit home by an unlit star, on this evening. */
 async function seeValley(page: Page, day: string, ...more: StoredGoal[]) {
   await open(page, [goal("m1", "Live in the country", { done: true, doneOn: "2026-12-20" }), goal("m2", "Sail"), ...more]);
@@ -326,9 +328,7 @@ test("what comes to the valley while you are there is in its place at once", asy
   await page.locator("#tn-star-n-m2").click();
   await button(page, "Light it").click();
   await expect(inValley(page, ".tn-wild")).toHaveCount(1);
-  const places = await inValley(page, "[data-land]").evaluateAll((layers) => layers.map((one) => (one as HTMLElement).style.transform));
-  expect(new Set(places).size).toBe(1);
-  expect(places[0]).toContain("translate3d");
+  expect(await placesOf(page)).toHaveLength(1);
 });
 
 test("the lake, its shore and what stands there go by together when the view turns", async ({ page }) => {
@@ -345,6 +345,14 @@ test("the lake, its shore and what stands there go by together when the view tur
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await gaps()).first).toBeLessThan(before.first - 500);
   expect((await gaps()).gap).toBeLessThan(10); // on the way, each is measured a moment after the other
+  // Browsers let things that slide each by itself drift apart: only one may, or bridges leave their river.
+  await expect(page.locator(".tn-trails")).toBeHidden();
+  await page.keyboard.press("ArrowLeft");
+  const sliding = () => document.getAnimations()
+    .filter((one) => (one as CSSTransition).transitionProperty === "transform")
+    .map((one) => (one.effect as KeyframeEffect).target!)
+    .filter((one) => one.closest(".tn-scene")).map((one) => one.getAttribute("class"));
+  await expect.poll(() => page.evaluate(sliding)).toEqual(["tn-land"]);
   await expect.poll(async () => (await gaps()).gap).toBeLessThan(1);
 });
 
