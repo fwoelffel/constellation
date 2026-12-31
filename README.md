@@ -4,7 +4,7 @@
 
 **Your goals are not a to-do list. They are a sky.**
 
-Every goal is a star. Link the ones that serve each other, and watch constellations light up as you achieve them.
+Every goal is a star, above a valley in the dark. Light one when you achieve it: its light climbs to the goals it serves, and the land below comes to life.
 
 <a href="https://constellation.fwoelffel.me/?sky=demo-sky.json"><img src="docs/try-the-demo.svg" alt="Try the demo" width="196" height="52"></a>
 
