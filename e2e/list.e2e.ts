@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import {
   alert, backToTheSky, begin, button, EIGHT_WEEKS_AGO, elsewhere, goal, heading, index, ink, inSky, line, mark, music,
-  open, saved, seedRaw, trip, undo,
+  named, open, saved, seedRaw, sky, trip, undo,
 } from "./helpers";
 
 test("a galaxy removed in another tab while it is being renamed does not hold the page", async ({ page }) => {
@@ -101,6 +101,26 @@ test("beside the sky, every star slides in without throwing the valley about, or
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await slides(button(page, "Every star"))).toEqual([]);
   await expect(index(page)).toBeVisible();
+});
+
+test("beside the sky, a key pressed before every star has begun to slide acts on the page it asked for", async ({ page }) => {
+  await open(page, sky);
+  await button(page, "Look around on my own").click();
+  // From the page itself: a key sent by the test may arrive too late to show it.
+  const focusAfter = (...keys: string[]) =>
+    page.evaluate((keys) => {
+      for (const key of keys)
+        document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      return document.activeElement!.textContent;
+    }, keys);
+  expect(await focusAfter("i", "Shift")).toBe("Back to the sky");
+  expect(await focusAfter("i", "Shift")).toBe("Every star");
+  expect(await focusAfter("i", "Escape", "Shift")).toBe("Every star");
+  await expect(index(page)).toHaveCount(0);
+  // Nor does it act on what had the focus before.
+  await named(page, "Finish the book").focus();
+  expect(await focusAfter("i", "Enter")).toBe("Back to the sky");
+  await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveCount(0);
 });
 
 test("beside the sky, every star leaves the same constellation in front of you, and the open star in view", async ({ page }) => {

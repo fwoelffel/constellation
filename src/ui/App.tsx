@@ -85,7 +85,23 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, lis
     const { style } = document.documentElement;
     style.setProperty("--tn-slide", `${isOpen ? -room : room}px`);
     style.setProperty("--tn-fade", isOpen ? "0.5s" : "0s");
-    document.startViewTransition(draw).ready.catch(() => {}); // another one took its place, or the page is hidden: it is drawn all the same
+    let isDrawn = false;
+    const move = document.startViewTransition(() => {
+      removeEventListener("keydown", hurry, true);
+      if (!isDrawn) draw();
+    });
+    /** The browser first takes a picture, up to half a second on a slow device. A key does not wait for it: the page is there at once, without sliding. */
+    const hurry = (event: KeyboardEvent) => {
+      removeEventListener("keydown", hurry, true);
+      isDrawn = true;
+      move.skipTransition();
+      draw();
+      // It was meant for what had the focus: it is sent again to what has it now.
+      event.stopImmediatePropagation();
+      if (!document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", event))) event.preventDefault();
+    };
+    addEventListener("keydown", hurry, true);
+    move.ready.catch(() => {}); // skipped, another one took its place, or the page is hidden: it is drawn all the same
   };
   // `hasFont` counts: the widths of the titles depend on it.
   const plans = useMemo(() => {
