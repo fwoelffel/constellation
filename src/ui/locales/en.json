@@ -490,6 +490,12 @@
     "stops": "Constellations",
     "alone": "Stars on their own"
   },
+  "goals": {
+    "name": "Goals",
+    "automatic": "Shown",
+    "hidden": "Hidden",
+    "said": "The goals are hidden. The menu shows them again."
+  },
   "ambience": {
     "name": "Ambience",
     "automatic": "Like the system",

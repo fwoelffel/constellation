@@ -545,6 +545,8 @@ type SceneProps = {
   look: Look;
   /** What the valley shows without waiting for its stars. */
   reveal: Reveal | null;
+  /** Without a name on any star, even for a screen reader, nor a way to open it. */
+  isSecret: boolean;
   /** Counted from today, and a fraction while the days go by. */
   day: number;
   isLive: boolean;
@@ -644,6 +646,7 @@ const View = memo(
     today,
     look,
     reveal,
+    isSecret,
     day,
     isLive,
     isShown,
@@ -813,32 +816,34 @@ const View = memo(
             )}
           </Turning>
         </div>
-        <div
-          className="tn-layer tn-names"
-          role="group"
-          aria-label={t("scene.label")}
-          onKeyDown={onKeyDown}
-          onFocus={onFocus}
-          onClick={onClick}
-          style={{ width: size.w }}
-        >
-          {stars.map(({ key, goal, stop: where, name, hit }) => (
-            <Star
-              key={key}
-              at={key}
-              elementId={`tn-star-${whole ? "w" : "n"}-${key}`}
-              name={name}
-              hit={hit}
-              {...words.get(key)!}
-              isNamed={speaks.has(goal.id) && !name.isCrowded && !hidden.has(key)} // without room for it, a name waits until its star is reached
-              isAway={!isFaced(where) && open !== key}
-              isMain={goal.parentIds.length === 0}
-              isDone={goal.done}
-              isOpen={open === goal.id}
-              isEntry={key === entry?.key}
-            />
-          ))}
-        </div>
+        {!isSecret && (
+          <div
+            className="tn-layer tn-names"
+            role="group"
+            aria-label={t("scene.label")}
+            onKeyDown={onKeyDown}
+            onFocus={onFocus}
+            onClick={onClick}
+            style={{ width: size.w }}
+          >
+            {stars.map(({ key, goal, stop: where, name, hit }) => (
+              <Star
+                key={key}
+                at={key}
+                elementId={`tn-star-${whole ? "w" : "n"}-${key}`}
+                name={name}
+                hit={hit}
+                {...words.get(key)!}
+                isNamed={speaks.has(goal.id) && !name.isCrowded && !hidden.has(key)} // without room for it, a name waits until its star is reached
+                isAway={!isFaced(where) && open !== key}
+                isMain={goal.parentIds.length === 0}
+                isDone={goal.done}
+                isOpen={open === goal.id}
+                isEntry={key === entry?.key}
+              />
+            ))}
+          </div>
+        )}
         {/* On the lake, where no star has its name. */}
         {before.length > 0 && <Beyond side="left" count={before.length} top={plan.horizon + 2} onTurn={onTurn} />}
         {after.length > 0 && <Beyond side="right" count={after.length} top={plan.horizon + 2} onTurn={onTurn} />}

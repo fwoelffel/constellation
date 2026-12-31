@@ -1,10 +1,10 @@
-// What is not needed every evening, folded in a menu: day or night, how much of the valley is there, the season of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
+// What is not needed every evening, folded in a menu: whether the goals can be read, day or night, how much of the valley is there, the season of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
 import { useRef, useState, type ReactNode } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
-import { LIGHTS, REVEALS, SEASONS, type Light, type Reveal, type Season } from "./season";
+import { LIGHTS, REVEALS, SEASONS, SECRETS, type Light, type Reveal, type Season, type Secret } from "./season";
 import { VIGNETTES } from "./Vignette";
 import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
@@ -28,10 +28,13 @@ type MenuProps = {
   /** What the valley shows without waiting for its stars; null: nothing. */
   reveal: Reveal | null;
   onReveal(reveal: Reveal | null): void;
+  /** Whether the goals are hidden; null: they are shown. */
+  secret: Secret | null;
+  onSecret(secret: Secret | null): void;
 };
 type ChoiceProps<T> = { of: keyof typeof VIGNETTES; all: readonly T[]; chosen: T | null; onChoose(one: T | null): void };
 /** Pictures on one line: the name of the one that is chosen, or pointed at, is written above. */
-function Choice<T extends Light | Reveal | Season>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
+function Choice<T extends Light | Reveal | Season | Secret>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
   const [pointed, setPointed] = useState<T | null>();
   const nameOf = (one: T | null) => t(`${of}.${one ?? "automatic"}` as "season.automatic");
   const pictures: Partial<Record<string, ReactNode>> = VIGNETTES[of];
@@ -76,7 +79,7 @@ const About = () => {
     </dialog>
   );
 };
-export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience, reveal, onReveal }: MenuProps) {
+export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -120,6 +123,7 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
           {t("language.otherName")}
         </button>
         <div className="tn-choices">
+          <Choice of="goals" all={SECRETS} chosen={secret} onChoose={onSecret} />
           <Choice of="ambience" all={LIGHTS} chosen={ambience} onChoose={onAmbience} />
           <Choice of="valley" all={REVEALS} chosen={reveal} onChoose={onReveal} />
           <Choice of="season" all={SEASONS} chosen={chosen} onChoose={onSeason} />

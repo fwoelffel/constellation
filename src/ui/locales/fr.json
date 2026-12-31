@@ -490,6 +490,12 @@
     "stops": "Constellations",
     "alone": "Les étoiles seules"
   },
+  "goals": {
+    "name": "Objectifs",
+    "automatic": "Affichés",
+    "hidden": "Cachés",
+    "said": "Les objectifs sont cachés. Le menu les affiche à nouveau."
+  },
   "ambience": {
     "name": "Ambiance",
     "automatic": "Comme le système",

@@ -40,6 +40,7 @@ Then the visit goes from one constellation to the next, and asks about what matt
 - **Galaxies.** Gather goals by theme, such as health or travel: put a star in one from its own page.
 - **A look ahead.** Let the days pass, and see which stars touch the horizon, and when.
 - **A living valley.** It follows the seasons, by day or by night like the theme of the system: skaters on the frozen lake, picnics in spring, fireflies and swallows on some evenings. It comes to life as your stars light up or, if you would rather enjoy it at once, all of it from the first day.
+- **A sky to show.** Hide your goals from the menu: the stars and the valley stay, without a word about what they stand for.
 - **Yours.** No account and no tracking. Your sky stays in your browser, or in one file on your own server. Export it whenever you want.
 - **In English and in French.** It follows your browser, and the menu changes it.
 - **Calm.** You can hold the valley still, “Reduce motion” is respected, and everything works with the keyboard.
