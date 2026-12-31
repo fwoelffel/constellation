@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  alert, backToTheSky, button, elsewhere, goal, heading, index, ink, inSky, kept, line, music, named, open, press, saved,
+  alert, backToTheSky, begin, button, elsewhere, goal, heading, index, ink, inSky, kept, line, music, named, open, press, saved,
   seedRaw, sky, tabTo, undo,
 } from "./helpers";
 
@@ -372,4 +372,21 @@ test("a letter that would leave a refused title is not written into it", async (
   await expect(alert(page, "Give your goal a title.")).toBeVisible();
   await expect(ink(page, "Title")).toBeFocused();
   await expect(ink(page, "Title")).toHaveText("");
+});
+
+test("the light of a link is not seen before its turn", async ({ page }) => {
+  await open(page, [goal("a", "Give a concert"), goal("b", "Learn a piece", { parentIds: ["a"] }), goal("c", "Read music", { parentIds: ["b"] })]);
+  await begin(page).click();
+  await page.addStyleTag({ content: ".tn-run, .tn-trail { animation-play-state: paused !important }" });
+  await button(page, "Light it").click();
+  const lights = page.locator(".tn-scene:not([data-off]) :is(.tn-run, .tn-trail)");
+  await expect(lights).toHaveCount(4);
+  const seen = await lights.evaluateAll((all) => all.map((light) => {
+    const [run] = light.getAnimations();
+    return [-10, 10].map((ms) => {
+      run!.currentTime = Number(run!.effect!.getTiming().delay) + ms;
+      return Number(getComputedStyle(light).opacity) > 0.5;
+    });
+  }));
+  expect(seen).toEqual(Array(4).fill([false, true]));
 });

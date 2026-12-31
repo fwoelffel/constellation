@@ -140,7 +140,7 @@ export const paint = ({ time, light }: Look, part: DayPart, color: string) => {
 const GREENS = {
   "--tn-deep": "#031a1c",
   "--tn-panel": "#06292a",
-  "--tn-well": "#0b3532", // fields, and stars to light
+  "--tn-well": "#0b3532", // fields
   "--tn-line": "#7ba491",
   "--tn-dots": "#a5c3b3",
   "--tn-rim": "#c3d8c8",
