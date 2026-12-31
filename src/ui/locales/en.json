@@ -494,6 +494,7 @@
     "name": "Goals",
     "automatic": "Shown",
     "hidden": "Hidden",
+    "stop": "Constellation {{number}} of {{total}}",
     "said": "The goals are hidden. The menu shows them again."
   },
   "ambience": {

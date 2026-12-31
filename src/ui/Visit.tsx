@@ -782,7 +782,7 @@ export function Visit({
   const hillNow = Math.min(Math.max(hillAt() + (grip?.hill ?? 0), 0), lastHill * period);
 
   const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
-  const hasDots = phone && !secret && !isUnread && !!facing && !opened && (!page || page === "index");
+  const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
   const scene = { sky, today, look, reveal, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
@@ -1146,6 +1146,7 @@ export function Visit({
               stops={near.stops}
               aloneAt={aloneAt}
               at={mode === "visit" ? stop : null}
+              isSecret={secret !== null}
               onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
             />
           )}

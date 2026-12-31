@@ -22,7 +22,7 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
     await expectNoGoal(page);
 
     await button(page, "Look around").click();
-    await expect(button(page, "The whole sky")).toBeVisible();
+    await expect(page.locator(".tn-voice").getByRole("button", { name: "The whole sky" })).toBeVisible();
     for (const key of ["i", "n", "ArrowRight", "ArrowRight", "ArrowLeft"]) {
       await page.keyboard.press(key);
       await expectNoGoal(page);
@@ -53,6 +53,38 @@ test("hiding the goals closes the open star and the page of every star, which co
   await choose(page, "Shown");
   await expect(index(page)).toBeVisible();
   await expect(named(page, "Japan").or(inSky(page, "Japan")).first()).toBeVisible();
+});
+
+test("on a phone, the dots and a finger still lead from one constellation to the next, by their number", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("constellation:goals", "hidden"));
+  await open(page, trip);
+  const dots = page.getByRole("navigation", { name: "Constellations" });
+  const dot = (name: string) => dots.getByRole("button", { name, exact: true });
+  await expect(dots.getByRole("button")).toHaveCount(4);
+  await expect(dot("The whole sky")).toHaveAttribute("aria-current");
+  await dot("Constellation 2 of 2").click();
+  await expect(dot("Constellation 2 of 2")).toHaveAttribute("aria-current");
+  await expectNoGoal(page);
+  await dot("The whole sky").click();
+  await expect(dot("The whole sky")).toHaveAttribute("aria-current");
+
+  if (browserName !== "chromium") return; // only there can a test move a finger
+  const finger = await page.context().newCDPSession(page);
+  const swipe = async (from: number, to: number) => {
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      finger.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: 200 }] });
+    await touch("touchStart", from);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", from + ((to - from) * i) / 6);
+    await touch("touchEnd");
+  };
+  await swipe(320, 60);
+  await expect(dot("Constellation 1 of 2")).toHaveAttribute("aria-current");
+  await swipe(320, 60);
+  await expect(dot("Constellation 2 of 2")).toHaveAttribute("aria-current");
+  await swipe(60, 320);
+  await expect(dot("Constellation 1 of 2")).toHaveAttribute("aria-current");
+  await expectNoGoal(page);
 });
 
 test("the menu does not move under the mouse when the goals are hidden", async ({ page }) => {

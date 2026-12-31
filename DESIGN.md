@@ -153,7 +153,7 @@ The menu says how much of it is there without waiting for the stars, by day and 
 - **Full of life**: all of it, whatever is lit.
 
 ### Hidden goals
-The sky and the valley stay as they are, without names on the stars. One sentence says that the goals are hidden and where to show them again, with a word to turn to the constellations or back to the whole sky. The top edge only keeps the name and “Menu”, and the hill is low under the whole sky.
+The sky and the valley stay as they are, without names on the stars. One sentence says that the goals are hidden and where to show them again, with a word to turn to the constellations or back to the whole sky. The top edge only keeps the name and “Menu” or, on a phone, the dots, which number the constellations instead of naming them, and the hill is low under the whole sky.
 
 ### Pictures of the menu
 Whether the goals can be read, the ambiences, how much of the valley is there, the seasons and the colours are chosen among small round landscapes, one line for each: stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).

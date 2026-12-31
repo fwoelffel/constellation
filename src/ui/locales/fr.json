@@ -494,6 +494,7 @@
     "name": "Objectifs",
     "automatic": "Affichés",
     "hidden": "Cachés",
+    "stop": "Constellation {{number}} sur {{total}}",
     "said": "Les objectifs sont cachés. Le menu les affiche à nouveau."
   },
   "ambience": {
