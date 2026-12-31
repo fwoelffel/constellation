@@ -318,8 +318,8 @@
     "shareOne": "its one star",
     "shareBoth": "both its stars",
     "shareAll": "all {{total}} of its stars",
-    "ground": "On the ground, you can now see {{found}}. {{undo}}.",
-    "groundDay": "On the ground, you can now see {{found}}. {{undo}}, or say {{day}}.",
+    "ground": "On the ground, see {{found}}. {{undo}}.",
+    "groundDay": "On the ground, see {{found}}. {{undo}}, or say {{day}}.",
     "everyHere": "Every star here shines now.",
     "dark": "{{star}} is dark again. {{undo}}.",
     "darkWith_one": "{{star}} is dark again, and so is {{others}}. {{undo}}.",
@@ -367,9 +367,9 @@
     "left": "{{number}} stars are no longer in the sky.",
     "valley": "Every star is lit. You can see the whole valley.",
     "mains": "{{stars}} are lit, and their lamps are on in the valley.",
-    "lit_one": "{{stars}} is lit. In the valley, you can now see {{found}}.",
-    "lit_other": "{{stars}} are lit. In the valley, you can now see {{found}}.",
-    "litMore": "{{stars}} are lit. In the valley, you can now see {{found}}, among others.",
+    "lit_one": "{{stars}} is lit. In the valley, it shows {{found}}.",
+    "lit_other": "{{stars}} are lit. In the valley, they show {{found}}.",
+    "litMore": "{{stars}} are lit. In the valley, they show {{found}}, among others.",
     "litToo_one": "{{stars}} is lit too.",
     "litToo_other": "{{stars}} are lit too.",
     "new_one": "{{stars}} is new in the sky.",
@@ -495,6 +495,12 @@
     "automatic": "Like the system",
     "day": "Day",
     "night": "Night"
+  },
+  "valley": {
+    "name": "Valley",
+    "automatic": "As the stars light up",
+    "colours": "In full colour",
+    "life": "Full of life"
   },
   "season": {
     "name": "Season",

@@ -10,7 +10,7 @@ import { darkTone, isByWater, LAMPS, litTone, Motif, paperTone, pencilIn, POOLS,
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { Cat, Firefly, Geese, Mist, Swallows } from "./Nature";
 import { isStill, Turning } from "./Scene";
-import { comesOn, ownSeason, paint, shareOf, type Look, type Season } from "./season";
+import { comesOn, ownSeason, paint, shareOf, type Look, type Reveal, type Season } from "./season";
 
 const LOT = 2933; // the draw that repeats itself least in the demo; changing it changes every valley
 /** What a star shows on the ground: drawn from its own id, so that no other star ever changes it, nor a reload. */
@@ -90,10 +90,12 @@ type LandProps = {
   tonight: ReadonlyMap<GoalId, number> | null;
   today: IsoDate;
   look: Look;
+  /** What is there without waiting for the stars; null: what they show only. */
+  reveal: Reveal | null;
   /** It comes after another season or light: what this evening has already shown again is not played once more. */
   hasTurned: boolean;
 };
-export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, hasTurned }: LandProps) {
+export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, reveal, hasTurned }: LandProps) {
   const { time, light } = look;
   const [played] = useState(hasTurned ? tonight : null);
   const [back, setBack] = useState(played); // the evening whose light is on the ground again
@@ -103,6 +105,9 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
     return () => clearTimeout(first);
   }, [tonight]);
   const isDay = light === "day";
+  const isLively = reveal === "life";
+  /** Whether what this star brings lives: its lamp, its reflection, its people. */
+  const isOn = (goal: Goal) => goal.done || isLively;
   const dye = (color: string) => paint(look, "ground", color);
   const wet = (color: string) => paint(look, "water", color);
   const { size, width, horizon, scale: k, whole } = plan;
@@ -384,7 +389,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
   /** Under each constellation, who is there this evening. The stars lit before today choose first, so that one lit now moves nobody. */
   const company = new Map<number, Scene & { key: string }>();
   for (const isOld of [true, false]) {
-    lights = things.filter(({ goal }) => goal.done && !(isOld && goal.markedOn === today));
+    lights = things.filter(({ goal }) => isLively || (goal.done && !(isOld && goal.markedOn === today)));
     for (const [stop, { root }] of plan.stops.entries()) {
       if (company.has(stop)) continue;
       const lit = lights.filter((thing) => thing.stop === stop);
@@ -406,24 +411,24 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
     .reduce<number[]>((kept, x) => (kept.some((one) => Math.abs(one - x) < W) ? kept : [...kept, x]), []);
   /** Over the lake, to the side of the view that is further. */
   const flightOf = ({ goal, kind, x, y, k: s, stop }: Thing) => {
-    if (kind !== "reeds" || !goal.done || shareOf(time, "winter") > 0.5 || !comesOn(today, `heron${goal.id}`, 0.2)) return null;
+    if (kind !== "reeds" || !isOn(goal) || shareOf(time, "winter") > 0.5 || !comesOn(today, `heron${goal.id}`, 0.2)) return null;
     const seen = seenAt(x, stop);
     const more = 40 + Math.max(0, plan.stops[stop]!.w - W) / 2; // the view turns to the ends of a wide constellation
     return { x: (seen < W / 2 ? W - seen + more : -seen - more) / s, y: (horizon - 45 * k - y) / s };
   };
   const shareLit = (count: number) => count / Math.max(1, sky.length);
-  const share = shareLit(sky.filter((g) => g.done).length);
+  const share = shareLit(sky.filter(isOn).length);
   const isBack = !tonight || tonight === back || isStill();
   /** The stars that light the ground, in one string: it only fades to another drawing when they change. */
   const lit = JSON.stringify(sky.filter((g) => g.done && (isBack || !tonight.has(g.id))).map((g) => g.id));
   /** By day, the ground does not wait for the stars. */
-  const ground = isDay ? ALL : lit;
+  const ground = isDay || reveal ? ALL : lit;
   const shareIn = (by: string) => (by === ALL ? 1 : shareLit(JSON.parse(by).length));
   const delay = (goal: Goal, more = 0) =>
     ({ "--tn-delay": `${(tonight?.get(goal.id) ?? delays.get(goal.id) ?? 0) + 200 + more}ms` }) as CSSProperties;
   const flags = (goal: Goal) => ({
-    "data-lit": goal.done || undefined,
-    "data-tonight": (tonight !== played && tonight?.has(goal.id) && goal.done) || undefined,
+    "data-lit": isOn(goal) || undefined,
+    "data-tonight": (!isLively && tonight !== played && tonight?.has(goal.id) && goal.done) || undefined,
   });
 
   const streams = things
@@ -580,7 +585,8 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
             key={key}
             className="tn-find"
             {...flags(goal)}
-            {...(isBehind(thing) && goal.done && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
+            data-shown={!!reveal || undefined}
+            {...(!isLively && isBehind(thing) && goal.done && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />

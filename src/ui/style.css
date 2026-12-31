@@ -653,6 +653,9 @@ h2:focus-visible,
   opacity: 0;
   transition: opacity 1s;
 }
+.tn-find[data-shown] .tn-shown {
+  opacity: 1;
+}
 .tn-find[data-lit] .tn-shown {
   opacity: 1;
   transition: opacity 2.2s calc(var(--tn-delay) + 240ms);
@@ -662,7 +665,7 @@ h2:focus-visible,
   opacity: 1;
   transition: opacity 0.35s calc(var(--tn-delay) + 2300ms);
 }
-.tn-find[data-tonight] .tn-shown {
+.tn-find[data-tonight]:not([data-shown]) .tn-shown {
   animation: tn-back 2s calc(var(--tn-delay) + 200ms) backwards;
 }
 .tn-find[data-tonight] .tn-lamp {
@@ -685,11 +688,14 @@ h2:focus-visible,
 .tn-sketch .tn-dabs {
   stroke: none;
 }
+.tn-find[data-shown] .tn-sketch {
+  opacity: 0;
+}
 .tn-find[data-lit] .tn-sketch {
   opacity: 0;
   transition: opacity 1.4s calc(var(--tn-delay) + 1000ms);
 }
-.tn-find[data-tonight] .tn-sketch {
+.tn-find[data-tonight]:not([data-shown]) .tn-sketch {
   animation: tn-coloured 1.4s calc(var(--tn-delay) + 800ms) backwards;
 }
 .tn-find,
@@ -1016,7 +1022,7 @@ h2:focus-visible,
 .tn-choices fieldset {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 46px); /* two ambiences or four seasons, one under the other */
+  grid-template-columns: repeat(5, 46px); /* the longest line; the others start under it */
   justify-content: space-between;
   gap: 4px;
   margin: 0;

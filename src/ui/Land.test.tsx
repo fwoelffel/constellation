@@ -4,7 +4,7 @@ import type { Goal, IsoDate, Sky } from "@/domain/goal";
 import { foundOf, Land } from "./Land";
 import { crest, planSky, type Size } from "./layout";
 import { paperTone, pencilIn } from "./motifs";
-import { SEASONS, timeOf, type Light } from "./season";
+import { SEASONS, timeOf, type Light, type Reveal } from "./season";
 import { contrast } from "./contrast.fixture";
 
 const DESKTOP = { w: 1440, h: 860 };
@@ -28,10 +28,10 @@ const spot = (text: string) => {
 };
 const far = (text: string) => [...text.matchAll(/--tn-far:(-?[\d.]+)px/g)].map(([, value]) => Number(value));
 /** What the valley shows on this day: what the stars bring, and the drawing of each scene with people. */
-function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false, light: Light = "night") {
+function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false, light: Light = "night", reveal: Reveal | null = null) {
   const plan = planSky(sky, size, whole);
   const html = renderToStaticMarkup(
-    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light }} hasTurned={false} />,
+    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light }} reveal={reveal} hasTurned={false} />,
   );
   const things = html
     .split('<g class="tn-find"')
@@ -53,6 +53,37 @@ it("waits for the stars in the dark by night, and in pencil on a ground in full 
 
 it.each(SEASONS)("draws lines that can be seen on the paper in %s", (season) =>
   expect(contrast(pencilIn(season), paperTone(season).wall)).toBeGreaterThanOrEqual(3));
+
+describe("the levels of the valley", () => {
+  const DAYS = ["2027-01-18", "2027-04-06", "2027-07-03", "2027-10-10"];
+  const dark = (seed: number) => skyOf(seed, 2, () => ({ done: false }));
+
+  it("show the ground without the stars, and only bring people at the highest", () => {
+    for (const day of DAYS) {
+      const [waits, colours, life] = ([null, "colours", "life"] as const).map((reveal) =>
+        SEEDS.map((seed) => see(dark(seed), day, DESKTOP, false, "night", reveal)));
+      expect(waits!.every(({ html, scenes }) => html.includes("<mask") && !html.includes("data-shown") && scenes.length === 0)).toBe(true);
+      expect(colours!.every(({ html, things, scenes }) => !html.includes("<mask") && html.includes("data-shown") && scenes.length === 0 && !things.some((one) => one.isLit))).toBe(true);
+      expect(life!.every(({ html, things }) => !html.includes("<mask") && things.every((one) => one.isLit))).toBe(true);
+      expect(life!.flatMap(({ scenes }) => scenes).length, day).toBeGreaterThan(4);
+    }
+  });
+
+  it("give in colours the people that the lit stars bring, no more and no less", () => {
+    const some = (seed: number) => skyOf(seed, 2, (i) => ({ done: i % 4 === seed % 4 }));
+    for (const day of DAYS)
+      for (const seed of SEEDS)
+        expect(see(some(seed), day, DESKTOP, false, "night", "colours").scenes, `sky ${seed} on ${day}`).toEqual(see(some(seed), day).scenes);
+  });
+
+  it("have nobody move when a star lights up in a valley full of life", () => {
+    for (const day of DAYS)
+      for (const seed of SEEDS) {
+        const lit = skyOf(seed, 2, (i) => ({ done: i === 1, markedOn: day }));
+        expect(see(lit, day, DESKTOP, false, "night", "life").scenes, `sky ${seed} on ${day}`).toEqual(see(dark(seed), day, DESKTOP, false, "night", "life").scenes);
+      }
+  });
+});
 
 describe("people of the valley", () => {
   it("find room on a phone too", () => {

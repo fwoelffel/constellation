@@ -100,12 +100,13 @@ test("day and night follow the theme of the system, until one of them is chosen 
   expect(await kept(page, "constellation:ambience")).toBeNull();
 });
 
-test("the ambiences, the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
+test("the ambiences, the valley, the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
   for (const [group, count, automatic, before, other] of [
     ["Ambience", 3, "Like the system", "Day", "Night"],
+    ["Valley", 3, "As the stars light up", "In full colour", "Full of life"],
     ["Season", 5, "Automatic", "Summer", "Autumn"],
     ["Colour", 5, "Like the season", "Forest", "Sand"],
   ] as const) {
@@ -191,6 +192,59 @@ test("by day, what waits for its star is in pencil, and takes its colours when i
   await undo(page).click();
   await expect(thing.locator(".tn-sketch").first()).toHaveCSS("opacity", "1");
   await expect(lit).toHaveCount(0);
+});
+
+test("the valley shows as much as is chosen in the menu, without waiting for its stars", async ({ page }) => {
+  const choice = (name: string) => page.getByRole("group", { name: "Valley" }).getByRole("radio", { name });
+  const part = (name: string) => page.locator(`.tn-scene:not([data-off]) ${name}`);
+  const see = async (name: string, opacity: string) => {
+    for (const one of await part(name).all()) await expect(one).toHaveCSS("opacity", opacity, { timeout: 15_000 });
+  };
+  await open(page, [goal("m1", "Live in the country"), goal("m2", "Sail")]);
+  await button(page, "Look around on my own").click();
+  await see(".tn-shown", "0");
+
+  await button(page, "Menu").click();
+  await expect(choice("As the stars light up")).toBeChecked();
+  await choice("In full colour").click();
+  await see(".tn-shown", "1");
+  await see(".tn-lamp", "0");
+  await see(".tn-alive", "0");
+  await expect(part("mask")).toHaveCount(0);
+  await expect(part(".tn-come")).toHaveCount(0);
+
+  await choice("Full of life").click();
+  await see(".tn-lamp", "1");
+  await see(".tn-alive", "1");
+  await expect(part(".tn-mirror:not([data-lit])")).toHaveCount(0);
+
+  await page.reload();
+  await button(page, "Look around on my own").click();
+  await see(".tn-lamp", "1");
+  await button(page, "Menu").click();
+  await expect(choice("Full of life")).toBeChecked();
+  await choice("As the stars light up").click();
+  await see(".tn-shown", "0");
+  await see(".tn-lamp", "0");
+  expect(await kept(page, "constellation:valley")).toBeNull();
+});
+
+test("a star lit in a valley in full colour brings its life there, and hides nothing on the way", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("constellation:valley", "colours"));
+  await open(page, [goal("m1", "Live in the country"), goal("m2", "Sail")]);
+  await begin(page).click();
+  const thing = page.locator(".tn-scene:not([data-off]) .tn-find");
+  await expect(thing.locator(".tn-shown").first()).toHaveCSS("opacity", "1");
+  await button(page, "light it").click();
+  await expect(thing.and(page.locator("[data-lit]"))).toHaveCount(1);
+  const lowest = await thing.locator(".tn-shown").evaluateAll(async (all) => {
+    let least = 1;
+    for (const since = performance.now(); performance.now() - since < 1500; await new Promise(requestAnimationFrame))
+      least = Math.min(least, ...all.map((one) => Number(getComputedStyle(one).opacity)));
+    return least;
+  });
+  expect(lowest).toBe(1);
+  await expect(thing.and(page.locator("[data-lit]")).locator(".tn-lamp")).toHaveCSS("opacity", "1", { timeout: 15_000 });
 });
 
 /** What moves in the view that is shown, by the state of its animation. */
