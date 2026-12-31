@@ -1,8 +1,7 @@
 import type { LanguageStore } from "@/application/ports";
 import { isLanguage } from "./parse-sky";
-import { keyOf } from "./key";
 
-const KEY = keyOf("language");
+const KEY = "constellation:language";
 
 // `storage` is a function: merely reading window.localStorage can throw. Without it, a choice lasts one visit.
 export const createLocalStorageLanguageStore = (storage: () => Storage, preferred: readonly string[]): LanguageStore => ({
