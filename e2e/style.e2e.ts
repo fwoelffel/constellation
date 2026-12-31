@@ -24,25 +24,26 @@ const style = (page: Page, name: string) => page.getByRole("group", { name: "Sty
 const words = (page: Page) => page.locator(".tn-voice .tn-say").first();
 const TWIN = "rgb(1, 2, 3)";
 
-test("the paper style is chosen in the menu, by day and by night, and stays", async ({ page }) => {
-  const color = () => page.locator(".tn-menu").evaluate((menu) => getComputedStyle(menu).backgroundColor);
-  await open(page, sky, "2027-01-09");
-  await button(page, "Menu").click();
-  await expect(style(page, "Classic")).toBeChecked();
-  const before = await color();
-  await style(page, "Paper").click();
-  await expect.poll(color).not.toBe(before);
-  const night = await color();
-  await expect(page.locator(".tn-scene:not([inert]) .tn-find")).not.toHaveCount(0);
+for (const name of ["Paper", "Diorama"])
+  test(`the ${name} style is chosen in the menu, by day and by night, and stays`, async ({ page }) => {
+    const color = () => page.locator(".tn-menu").evaluate((menu) => getComputedStyle(menu).backgroundColor);
+    await open(page, sky, "2027-01-09");
+    await button(page, "Menu").click();
+    await expect(style(page, "Classic")).toBeChecked();
+    const before = await color();
+    await style(page, name).click();
+    await expect.poll(color).not.toBe(before);
+    const night = await color();
+    await expect(page.locator(".tn-scene:not([inert]) .tn-find")).not.toHaveCount(0);
 
-  await page.reload();
-  await button(page, "Menu").click();
-  await expect(style(page, "Paper")).toBeChecked();
-  expect(await color()).toBe(night);
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(color).not.toBe(night);
-  await expect(page.locator(".tn-scene:not([inert]) .tn-sketch")).not.toHaveCount(0); // what waits for its star, in pencil
-});
+    await page.reload();
+    await button(page, "Menu").click();
+    await expect(style(page, name)).toBeChecked();
+    expect(await color()).toBe(night);
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect.poll(color).not.toBe(night);
+    await expect(page.locator(".tn-scene:not([inert]) .tn-sketch")).not.toHaveCount(0); // what waits for its star, in pencil
+  });
 
 test("a style is downloaded once chosen, takes the place of the other without a reload, and stays", async ({ page }) => {
   const asked: string[] = [];

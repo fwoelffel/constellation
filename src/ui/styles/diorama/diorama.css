@@ -1,0 +1,240 @@
+/* The colours of this style. It is on the page only while the style is chosen, after style.css, which holds the layout. Those that follow the season are in palette.ts. */
+.tn-app {
+  --tn-ivory: #fff2d4;
+  --tn-text: #e9ecd9;
+  --tn-speech: #f6f1de;
+  --tn-bright: #fff;
+  --tn-wash: #fff2d424; /* behind a word that is held or written */
+  --tn-low: #ffe6bd;
+  --tn-star: #fff6df;
+  --tn-done: #f3e4b8;
+  --tn-refusal: #ffb199;
+}
+/* By day, the words are ink and the light of the stars a dark amber, to be seen on a pale sky. */
+.tn-app[data-light="day"] {
+  --tn-ivory: #17332d;
+  --tn-text: #264039;
+  --tn-speech: #17332d;
+  --tn-bright: #04201b;
+  --tn-wash: #17332d17;
+  --tn-low: #7a2f14;
+  --tn-star: #a8500c;
+  --tn-done: #a8500c;
+  --tn-refusal: #9c2f1a;
+}
+/* The only stars of the day are goals. The glow stays, white: without it, Firefox paints the valley again with each flake of snow. */
+[data-light="day"] :is(.tn-dust, .tn-river) {
+  visibility: hidden;
+}
+[data-light="day"] .tn-glow {
+  filter: brightness(0) invert(1);
+}
+[data-light="day"] :is(#tn-halo, #tn-break) stop {
+  stop-color: #ffc061;
+}
+/* All lit stars are of one amber: a paler one would be lost. What waits is in a white mist. */
+[data-light="day"] :is(.tn-core, .tn-rays) {
+  --tn-tint: var(--tn-star);
+}
+[data-light="day"] #tn-aura stop {
+  stop-color: #fff;
+}
+[data-light="day"] .tn-link[data-state="done"] {
+  stroke-width: 1.4;
+}
+/* The mountains are high: a low star comes in front of them rather than behind. */
+.tn-scene > .tn-land {
+  z-index: 0;
+}
+.tn-scene > svg.tn-layer {
+  z-index: 1;
+}
+.tn-scene > .tn-names {
+  z-index: 2;
+}
+.tn-mirror ellipse {
+  fill: #fbeec6;
+}
+[data-light="day"] .tn-mirror ellipse {
+  fill: #fffdf0b3;
+}
+/* The hill fades under the words by itself. */
+.tn-shade {
+  opacity: 0.4;
+}
+.tn-hill canvas,
+.tn-hill > div {
+  display: block;
+}
+/* What waits for its star goes as the colours come, or it would show around them. */
+.tn-waits {
+  transition: opacity 1s;
+}
+.tn-find[data-shown] .tn-waits {
+  opacity: 0;
+}
+.tn-find[data-lit] .tn-waits {
+  opacity: 0;
+  transition: opacity 1.4s calc(var(--tn-delay) + 1000ms);
+}
+.tn-find[data-tonight]:not([data-shown]) .tn-waits {
+  animation: tn-coloured 1.4s calc(var(--tn-delay) + 800ms) backwards;
+}
+/* The sails turn apart from the mill, which would be painted again with them. */
+.tn-sails {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 1s;
+}
+.tn-sails[data-shown] {
+  opacity: 1;
+}
+.tn-sails[data-lit] {
+  opacity: 1;
+  transition: opacity 2.2s calc(var(--tn-delay) + 240ms);
+}
+.tn-sails i {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: tn-spin 26s linear infinite;
+}
+.tn-sails:not([data-lit][data-moves]) i,
+[data-held] .tn-sails i {
+  animation-play-state: paused;
+}
+@keyframes tn-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* What falls with the wind goes across as much as down, near the ground: the sky is for the stars. */
+.tn-snow[data-falls] {
+  opacity: 1;
+}
+.tn-snow[data-falls] div {
+  inset: -600px 0 0 -600px;
+  animation: tn-blown 24s linear infinite;
+}
+.tn-snow[data-falls] div:nth-child(2) {
+  animation-duration: 18s;
+}
+.tn-snow[data-falls] div:nth-child(3) {
+  animation-duration: 13s;
+}
+.tn-snow:is([data-falls="petals"], [data-falls="leaves"]) {
+  mask-image: linear-gradient(transparent calc(var(--tn-horizon) - 90px), #000 var(--tn-horizon));
+}
+/* By night, a pale petal over the hills would pass for a star. */
+[data-light="night"] .tn-snow:is([data-falls="petals"], [data-falls="leaves"]) {
+  mask-image: linear-gradient(transparent calc(var(--tn-horizon) + 10px), #0008 calc(var(--tn-horizon) + 90px));
+}
+.tn-snow[data-falls="rain"] {
+  mask-image: linear-gradient(#0006, #000 var(--tn-horizon));
+}
+/* A veil on the land, under the rain. */
+.tn-snow[data-falls="rain"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent calc(var(--tn-horizon) - 60px), #a3b5bd6b calc(var(--tn-horizon) + 44px), #8ea4ad33 calc(var(--tn-horizon) + 120px));
+}
+.tn-snow[data-falls="rain"] div {
+  inset: -900px -260px -200px;
+  animation: tn-shower 1.5s linear infinite;
+}
+.tn-snow[data-falls="rain"] div:nth-child(2) {
+  animation-duration: 1.1s;
+}
+.tn-snow[data-falls="rain"] div:nth-child(3) {
+  animation-duration: 0.8s;
+}
+@keyframes tn-blown {
+  to {
+    translate: 600px 600px;
+  }
+}
+/* It leans with the wind, and still falls by a whole tile. */
+@keyframes tn-shower {
+  from {
+    transform: rotate(11deg);
+  }
+  to {
+    transform: rotate(11deg) translateY(600px);
+  }
+}
+/* The valley comes once its pictures are there. */
+.tn-stage {
+  transition: opacity 0.6s;
+}
+.tn-stage:not([data-there]) {
+  opacity: 0;
+}
+/* By day, the clothes of the people, drawn for the night, take brighter colours. */
+[data-light="day"] .tn-people [stroke="#13212c"] {
+  stroke: #44587a;
+}
+[data-light="day"] .tn-people [fill="#1c3247"] {
+  fill: #3d74ad;
+}
+[data-light="day"] .tn-people [stroke="#1c3247"] {
+  stroke: #3d74ad;
+}
+[data-light="day"] .tn-people [fill="#22394a"] {
+  fill: #4b8fb0;
+}
+[data-light="day"] .tn-people [stroke="#22394a"] {
+  stroke: #4b8fb0;
+}
+[data-light="day"] .tn-people [fill="#6d3340"] {
+  fill: #bf4b5b;
+}
+[data-light="day"] .tn-people [stroke="#6d3340"] {
+  stroke: #bf4b5b;
+}
+[data-light="day"] .tn-people [fill="#2d5a58"] {
+  fill: #3f9d88;
+}
+[data-light="day"] .tn-people [stroke="#2d5a58"] {
+  stroke: #3f9d88;
+}
+[data-light="day"] .tn-people [fill="#5a3a2c"] {
+  fill: #ad653b;
+}
+[data-light="day"] .tn-people [stroke="#5a3a2c"] {
+  stroke: #ad653b;
+}
+[data-light="day"] .tn-people [fill="#26383a"] {
+  fill: #5f8a72;
+}
+[data-light="day"] .tn-people [stroke="#26383a"] {
+  stroke: #5f8a72;
+}
+[data-light="day"] .tn-people [fill="#29505a"] {
+  fill: #3f8ea3;
+}
+[data-light="day"] .tn-people [stroke="#29505a"] {
+  stroke: #3f8ea3;
+}
+[data-light="day"] .tn-people [fill="#2c4f49"] {
+  fill: #4aa080;
+}
+[data-light="day"] .tn-people [stroke="#2c4f49"] {
+  stroke: #4aa080;
+}
+[data-light="day"] .tn-people [fill="#8c4a3a"] {
+  fill: #c2553f;
+}
+[data-light="day"] .tn-people [stroke="#8c4a3a"] {
+  stroke: #c2553f;
+}
+/* On a device that does not keep up, less smoke and no leaf from the trees, then none of them. */
+.tn-life[data-spare]:not([data-spare="0"]) .tn-leaf,
+.tn-life[data-spare="1"] .tn-puff:nth-child(3n),
+.tn-life[data-spare="2"] .tn-puff {
+  display: none;
+}
+/* Round puffs that keep their shape, rather than a thin haze. */
+.tn-stage .tn-puff {
+  r: 8px;
+}

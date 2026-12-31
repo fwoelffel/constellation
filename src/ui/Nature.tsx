@@ -1,7 +1,6 @@
 // The animals and the weather of the valley, on some evenings. They need no star, except the heron, who lives in the reeds of one.
 import type { CSSProperties } from "react";
-import { chance } from "@/ui/chance";
-import type { Tone } from "./motifs";
+import { chance } from "./chance";
 
 const vary = (values: Record<string, string | number>) => values as CSSProperties;
 const n = (value: number) => value.toFixed(1);
@@ -71,8 +70,10 @@ export const Mist = ({ i, x, y, k, fill }: { i: number; x: number; y: number; k:
   </g>
 );
 
+/** The colours of a heron: its legs, its body, its wings. */
+export type Plumage = Readonly<Record<"wood" | "pale" | "shade", string>>;
 /** The heron of the reeds, 1.1 m high. */
-export const Heron = ({ tone }: { tone: Tone }) => (
+export const Heron = ({ tone }: { tone: Plumage }) => (
   <g transform="scale(.18)">
     <path d="M1 6V-18M6 6V-18" stroke={tone.wood} strokeWidth="3" />
     <path
@@ -86,7 +87,7 @@ export const Heron = ({ tone }: { tone: Tone }) => (
 /** Where it flies to, from where it stands. */
 export type Flight = Readonly<{ x: number; y: number }>;
 /** It stays a while, flies away over the lake, and is back later. */
-export const FlyingHeron = ({ tone, to }: { tone: Tone; to: Flight }) => {
+export const FlyingHeron = ({ tone, to }: { tone: Plumage; to: Flight }) => {
   const wing = "M9-2Q6-20-6-32-14-14-11 0z";
   const flap = vary({ "--tn-step": ".75s", "--tn-turn": 0 });
   return (

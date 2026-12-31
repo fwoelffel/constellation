@@ -1,14 +1,17 @@
 // What moves in the valley: smoke, leaves and petals, somebody at a window. Each comes with the light of the star that shows its place.
 import type { CSSProperties } from "react";
-import { chance } from "@/ui/chance";
-import type { Kind } from "@/ui/found";
-import { LAMPS, type Tone } from "./motifs";
-import { FlyingHeron, type Flight } from "./Nature";
-import type { Season } from "@/ui/season";
+import { chance } from "./chance";
+import type { Kind } from "./found";
+import { FlyingHeron, type Flight, type Plumage } from "./Nature";
+import type { Season } from "./season";
 
-const CHIMNEYS: Partial<Record<Kind, readonly [x: number, y: number]>> = { house: [33, -69], cottage: [24.5, -67] };
+/** The windows and the doors that a lamp lights, by home, from its foot. */
+export type Lamps = Partial<Record<Kind, readonly (readonly [x: number, y: number, w: number, h: number])[]>>;
+type Chimneys = Partial<Record<Kind, readonly [x: number, y: number]>>;
+const CHIMNEYS: Chimneys = { house: [33, -69], cottage: [24.5, -67] };
 /** Where leaves come off: how far on each side of the trunk, and between which heights. */
-const CROWNS: Partial<Record<Kind, readonly [half: number, top: number, low: number]>> = {
+type Crowns = Partial<Record<Kind, readonly [half: number, top: number, low: number]>>;
+const CROWNS: Crowns = {
   oak: [40, -84, -46],
   orchard: [56, -38, -16],
   birches: [40, -88, -40],
@@ -17,8 +20,8 @@ const CROWNS: Partial<Record<Kind, readonly [half: number, top: number, low: num
 };
 /** The petals and the leaves, in the air as in the grass. */
 export const FALLING = { spring: ["#fdf6e3", "#f0b9c8"], autumn: ["#c8642f", "#e0a04c", "#8f4526"] };
-const fallingFrom = (kind: Kind, season: Season) =>
-  !CROWNS[kind] ? null : season === "autumn" ? FALLING.autumn : season === "spring" && kind === "orchard" ? FALLING.spring : null;
+const fallingFrom = (kind: Kind, season: Season, crowns: Crowns) =>
+  !crowns[kind] ? null : season === "autumn" ? FALLING.autumn : season === "spring" && kind === "orchard" ? FALLING.spring : null;
 
 const vary = (values: Record<string, string | number>) => values as CSSProperties;
 
@@ -31,8 +34,7 @@ const Smoke = ({ at: [x, y], fill }: { at: readonly [number, number]; fill: stri
   </g>
 );
 
-function Shed({ kind, seed, colors, count }: { kind: Kind; seed: number; colors: readonly string[]; count: number }) {
-  const [half, top, low] = CROWNS[kind]!;
+function Shed({ crown: [half, top, low], seed, colors, count }: { crown: NonNullable<Crowns[Kind]>; seed: number; colors: readonly string[]; count: number }) {
   return Array.from({ length: count }, (_, i) => {
     const pick = (salt: number) => chance(seed + i * 7.3 + salt);
     const [x, y] = [(pick(1) * 2 - 1) * half, top + pick(2) * (low - top)];
@@ -55,12 +57,10 @@ function Shed({ kind, seed, colors, count }: { kind: Kind; seed: number; colors:
   });
 }
 
-const windowsOf = (kind: Kind) => (LAMPS[kind] ?? []).filter(([, y, , h]) => y + h < 0); // the others are doors
-export const hasWindow = (kind: Kind) => windowsOf(kind).length > 0;
+export const windowsOf = (kind: Kind, lamps: Lamps) => (lamps[kind] ?? []).filter(([, y, , h]) => y + h < 0); // the others are doors
 
 /** Somebody who crosses the room, stops at the window with a cup, and goes back later. Seen from the side, and no larger than the door allows. */
-function Passer({ kind, id }: { kind: Kind; id: string }) {
-  const windows = windowsOf(kind);
+function Passer({ windows, id }: { windows: ReturnType<typeof windowsOf>; id: string }) {
   const first = windows[0]!;
   const left = Math.min(...windows.map(([x]) => x)) - 4;
   const right = Math.max(...windows.map(([x, , w]) => x + w)) + 4;
@@ -100,16 +100,20 @@ type LifeProps = {
   /** Somebody is home, and up. */
   isHome: boolean;
   smoke: string;
+  lamps: Lamps;
+  /** Where a style draws them elsewhere than the others. */
+  chimneys?: Chimneys;
+  crowns?: Crowns;
   /** This evening, the heron of the reeds flies away. */
-  heron?: { tone: Tone; to: Flight };
+  heron?: { tone: Plumage; to: Flight };
 };
-export const Life = ({ id, kind, seed, season, isFar, isHome, smoke, heron }: LifeProps) => {
-  const falling = fallingFrom(kind, season);
+export const Life = ({ id, kind, seed, season, isFar, isHome, smoke, lamps, chimneys = CHIMNEYS, crowns = CROWNS, heron }: LifeProps) => {
+  const falling = fallingFrom(kind, season, crowns);
   return (
     <>
-      {CHIMNEYS[kind] && season !== "summer" && <Smoke at={CHIMNEYS[kind]} fill={smoke} />}
-      {falling && <Shed kind={kind} seed={seed} colors={falling} count={isFar ? 4 : 18} />}
-      {isHome && <Passer kind={kind} id={id} />}
+      {chimneys[kind] && season !== "summer" && <Smoke at={chimneys[kind]} fill={smoke} />}
+      {falling && <Shed crown={crowns[kind]!} seed={seed} colors={falling} count={isFar ? 4 : 18} />}
+      {isHome && <Passer windows={windowsOf(kind, lamps)} id={id} />}
       {heron && (
         <g transform="translate(5 1)">
           <FlyingHeron {...heron} />
