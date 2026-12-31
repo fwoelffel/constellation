@@ -64,7 +64,7 @@ Light carries the meaning. A pale ember is waiting; a bright star with long rays
 
 ## Colors
 
-The variables are named after these tokens, `--tn-ivory` and so on, except `starlight` and `link-done`, which are `--tn-star` and `--tn-done`. The values here are those of a summer night; those of the day are in `style.css` for the light and the words, in `season.ts` for the rest.
+The variables are named after these tokens, `--tn-ivory` and so on, except `starlight` and `link-done`, which are `--tn-star` and `--tn-done`. The values here are those of a summer night; those of the day are in `classic.css` for the light and the words, in `palette.ts` for the rest, both in `src/ui/styles/classic/`.
 
 ### Warm: the light
 - **Ivory** (`ivory`): the words that can be pressed, the actions.
@@ -80,9 +80,9 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 - **Refusal** (`refusal`): the message that says what is wrong.
 
 ### Named Rules
-**The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`season.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
+**The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`palette.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
 
-**The Ambience Rule.** The day is another set of colours for the same drawing (`season.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no Milky Way, no fireflies, and the lantern is out.
+**The Ambience Rule.** The day is another set of colours for the same drawing (`palette.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no Milky Way, no fireflies, and the lantern is out.
 
 **The One Light Rule.** Warm light says “achieved”, or “you can act here”. The lamps of a valley full of life are the only exception, and somebody chose them. A star to light is never warm inside: short rays grow around its heart with its sub-goals, and stay dim until it is lit.
 
@@ -154,7 +154,7 @@ The menu says how much of it is there without waiting for the stars, by day and 
 The sky and the valley stay as they are, without names on the stars. One sentence says that the goals are hidden and where to show them again, with a word to turn to the constellations or back to the whole sky. The top edge only keeps the name and “Menu” or, on a phone, the dots, which number the constellations instead of naming them, and the hill is low under the whole sky.
 
 ### Pictures of the menu
-Whether the goals can be read, the ambiences, how much of the valley is there, the seasons and the colours are chosen among small round landscapes, one line for each: stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).
+The style, once there are two of them, whether the goals can be read, the ambiences, how much of the valley is there, the seasons and the colours are chosen among small round landscapes, one line for each: a valley in each style, stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).
 
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
@@ -178,7 +178,7 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 - **Do** write a sentence before drawing a control. It gives a fact or offers an action.
 - **Do** back up every colour that carries meaning with a shape or a word.
 - **Do** check a change of the landscape by day and by night, at the three levels of the valley, in the four seasons, on a phone, and in Safari and Firefox.
-- **Do** reuse the words of `sentence.tsx` and the drawings of `motifs.tsx` before making new ones.
+- **Do** reuse the words of `sentence.tsx` and the drawings of the `motifs.tsx` of the style before making new ones.
 
 ### Don't:
 - **Don't** turn the app into a game of rewards: no badges, no points, no confetti, no streaks to keep.

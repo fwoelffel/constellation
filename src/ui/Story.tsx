@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { foundOf } from "./Land";
+import { foundOf } from "./found";
 import { lightOn, useOnceShown, withUndo, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import {

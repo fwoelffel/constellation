@@ -1,11 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Goal, IsoDate, Sky } from "@/domain/goal";
-import { foundOf, Land } from "./Land";
-import { crest, planSky, type Size } from "./layout";
+import { foundOf } from "@/ui/found";
+import { Land } from "./Land";
+import { crest, planSky, type Size } from "@/ui/layout";
 import { paperTone, pencilIn } from "./motifs";
-import { SEASONS, timeOf, type Light, type Reveal } from "./season";
-import { contrast } from "./contrast.fixture";
+import { SEASONS, timeOf, type Light, type Reveal } from "@/ui/season";
+import { contrast } from "@/ui/contrast.fixture";
 
 const DESKTOP = { w: 1440, h: 860 };
 const PHONE = { w: 390, h: 844 };

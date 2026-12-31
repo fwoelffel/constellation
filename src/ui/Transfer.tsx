@@ -2,14 +2,17 @@
 import { useRef, useState, type ReactNode } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
+import type { Dressing } from "./dressing";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { LIGHTS, REVEALS, SEASONS, SECRETS, type Light, type Reveal, type Season, type Secret } from "./season";
+import { STYLE_NAMES, type StyleName } from "./styles";
 import { VIGNETTES } from "./Vignette";
 import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
 
 type MenuProps = {
+  dressing: Dressing;
   file: SkyFormat;
   /** Before anything: false if what is written is refused, and stays. */
   leave(): boolean;
@@ -32,11 +35,12 @@ type MenuProps = {
   secret: Secret | null;
   onSecret(secret: Secret | null): void;
 };
-type ChoiceProps<T> = { of: keyof typeof VIGNETTES; all: readonly T[]; chosen: T | null; onChoose(one: T | null): void };
+/** `T` has null in it when one of the pictures is for nothing chosen. */
+type ChoiceProps<T> = { of: keyof typeof VIGNETTES; all: readonly T[]; chosen: T; onChoose(one: T): void };
 /** Pictures on one line: the name of the one that is chosen, or pointed at, is written above. */
-function Choice<T extends Light | Reveal | Season | Secret>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
-  const [pointed, setPointed] = useState<T | null>();
-  const nameOf = (one: T | null) => t(`${of}.${one ?? "automatic"}` as "season.automatic");
+function Choice<T extends Light | Reveal | Season | Secret | StyleName | null>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
+  const [pointed, setPointed] = useState<T>();
+  const nameOf = (one: T) => t(`${of}.${one ?? "automatic"}` as "season.automatic");
   const pictures: Partial<Record<string, ReactNode>> = VIGNETTES[of];
   return (
     <fieldset>
@@ -44,7 +48,7 @@ function Choice<T extends Light | Reveal | Season | Secret>({ of, all, chosen, o
         {t(`${of}.name`)}
         <span aria-hidden="true">{t("common.chosen", { one: nameOf(pointed === undefined ? chosen : pointed) })}</span>
       </legend>
-      {[null, ...all].map((one) => (
+      {all.map((one) => (
         <label key={one} onPointerEnter={() => setPointed(one)} onPointerLeave={() => setPointed(undefined)}>
           <input
             type="radio"
@@ -79,7 +83,7 @@ const About = () => {
     </dialog>
   );
 };
-export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
+export function Menu({ dressing, file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -124,11 +128,18 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
           {t("language.otherName")}
         </button>
         <div className="tn-choices">
-          <Choice of="goals" all={SECRETS} chosen={secret} onChoose={onSecret} />
-          <Choice of="ambience" all={LIGHTS} chosen={ambience} onChoose={onAmbience} />
-          <Choice of="valley" all={REVEALS} chosen={reveal} onChoose={onReveal} />
-          <Choice of="season" all={SEASONS} chosen={chosen} onChoose={onSeason} />
-          <Choice of="accent" all={SEASONS} chosen={accent} onChoose={onAccent} />
+          {/* With one style only, there is nothing to choose. */}
+          {STYLE_NAMES.length > 1 && (
+            <>
+              <Choice of="style" all={STYLE_NAMES} chosen={dressing.chosen} onChoose={dressing.choose} />
+              {dressing.hasFailed && <p className="tn-wrong" role="alert">{t("style.failed")}</p>}
+            </>
+          )}
+          <Choice of="goals" all={[null, ...SECRETS]} chosen={secret} onChoose={onSecret} />
+          <Choice of="ambience" all={[null, ...LIGHTS]} chosen={ambience} onChoose={onAmbience} />
+          <Choice of="valley" all={[null, ...REVEALS]} chosen={reveal} onChoose={onReveal} />
+          <Choice of="season" all={[null, ...SEASONS]} chosen={chosen} onChoose={onSeason} />
+          <Choice of="accent" all={[null, ...SEASONS]} chosen={accent} onChoose={onAccent} />
         </div>
         <button type="button" className="tn-do" popoverTarget="tn-about">
           {t("about.name")}
