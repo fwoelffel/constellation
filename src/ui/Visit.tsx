@@ -695,10 +695,11 @@ export function Visit({
     mode === "visit"
       ? (phone ? near.stops.slice(0, stop).map(({ root: main }) => main.id) : tour.slice(0, tourAt)).filter((id) => first.some((g) => g.id === id && kindOfStop(first, g, today) === kind)).length
       : 0;
+  const laterDay = isLater ? showDay : null; // the days going by change no other sentence
   const speech: Told = useMemo(() => {
     const undone = answer && !answer.canUndo && !hasRows ? [...answer.said, " "] : [];
     const isNear = mode === "visit" || mode === "around";
-    if (isLater) return sayLater(sky, showDay, today);
+    if (laterDay) return sayLater(sky, laterDay, today);
     if (answer?.canUndo && !hasRows && (isNear || sheet > 0)) return withUndo(answer);
     return [
       ...undone,
@@ -712,7 +713,7 @@ export function Visit({
               ? sayStop(sky, facing.root, today, fresh, met, mode === "visit" ? askedBefore(asked, facing.root.id) : undefined, phone)
               : []),
     ];
-  }, [isLater, sky, showDay, today, mode, answer, facing, visits, fresh, since, first, others, met, asked, sheet, phone, hasRows, isAlone]);
+  }, [laterDay, sky, today, mode, answer, facing, visits, fresh, since, first, others, met, asked, sheet, phone, hasRows, isAlone]);
   useEffect(() => {
     saying.current = speech;
   });

@@ -88,14 +88,11 @@ export function App({ session, visits, visitStore, seasonStore, accentStore, lis
     document.startViewTransition(draw).ready.catch(() => {}); // another one took its place, or the page is hidden: it is drawn all the same
   };
   // `hasFont` counts: the widths of the titles depend on it.
-  const plans = useMemo(
-    () => {
-      if (!size || !hasFont) return null;
-      const view = { w: size.w - sheet, h: size.h };
-      return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
-    },
-    [sky, size, sheet, hasFont],
-  );
+  const plans = useMemo(() => {
+    if (!size || !hasFont) return null;
+    const view = { w: size.w - sheet, h: size.h };
+    return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
+  }, [sky, size, sheet, hasFont]);
   return (
     <div className="tn-app" data-season={nameOf(timeIn(chosen, today))} ref={root}>
       <Air />

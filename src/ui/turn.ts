@@ -116,7 +116,7 @@ type Ray = readonly [right: number, up: number, ahead: number];
 function meet(plan: Plan, [right, up, ahead]: Ray, turn: number): Spot | null {
   const [cos, sin] = [Math.cos(turn * STEP), Math.sin(turn * STEP)];
   const far = ahead * cos - right * sin;
-  if (far < 0.05 * Math.hypot(right, up, ahead)) return null;
+  if (far < 0.05 * Math.sqrt(right * right + up * up + ahead * ahead)) return null;
   const k = depthOf(plan) / far;
   return { x: plan.size.w / 2 + (right * cos + ahead * sin) * k, y: plan.horizon - up * k };
 }

@@ -833,6 +833,10 @@ h2:focus-visible,
 .tn-snow div:nth-child(3) {
   animation-duration: 20s, 18s;
 }
+/* Out of view, they are not painted: each reflection would be sorted again with every frame. */
+.tn-scene[data-rests] [data-x]:not([data-moves]) {
+  visibility: hidden;
+}
 .tn-alive:not([data-lit]) *,
 :is(.tn-alive, .tn-wild > g):not([data-moves]) * {
   animation: none;

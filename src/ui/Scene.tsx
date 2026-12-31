@@ -196,7 +196,9 @@ function useTurn(
     // Hidden on the way, it goes on while it fades; shown again, it is already there.
     if (!el || (isShown && !wasShown) || was.size.w !== plan.size.w || isStill()) return turn(el, plan, facing(wheel, plan, cam));
     const way = towards(wheel, plan, cam);
-    const easing = easingAt(paceOf(thrown, "at", way(1).at, TURN.duration, performance.now()));
+    const goal = way(1);
+    if (wheel.at === goal.at && [...goal.sides].every(([hill, { cam: to }]) => wheel.sides.get(hill)?.cam === to)) return turn(el, plan, goal);
+    const easing = easingAt(paceOf(thrown, "at", goal.at, TURN.duration, performance.now()));
     const clock = new Animation(new KeyframeEffect(null, null, { ...TURN, easing }));
     clock.play();
     let frame = 0;
@@ -225,12 +227,14 @@ function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, t
       isShown && Math.abs(Number(dataset["x"]) - land) < plan.size.w / 2 + Number(dataset["reach"]);
     // Those that leave keep their shape until they are gone, and those that come already have theirs.
     for (const one of all) if (one.dataset["moves"] !== undefined || isSeen(one)) one.dataset["moves"] = "turning";
+    scene.current?.removeAttribute("data-rests");
     if (isHeld) return;
     const rest = setTimeout(() => {
       for (const one of all) {
         if (isSeen(one)) one.dataset["moves"] = "resting";
         else delete one.dataset["moves"];
       }
+      if (isShown) scene.current?.setAttribute("data-rests", "");
     }, TURN.duration);
     return () => clearTimeout(rest);
   }, [scene, plan, land, isShown, isHeld, sky, today, time]); // each of them can draw some again
@@ -724,10 +728,7 @@ const View = memo(
         ...item,
         name: names.get(item.key)!,
         // Where stars are close, each keeps the place around it, so that a press on one never opens another.
-        hit: Math.min(
-          44,
-          ...items.filter((other) => other !== item).map((other) => Math.hypot(other.x - item.x, other.y - item.y)),
-        ),
+        hit: Math.sqrt(items.reduce((least, other) => (other === item ? least : Math.min(least, (other.x - item.x) ** 2 + (other.y - item.y) ** 2)), 44 ** 2)),
       }));
     }, [plan, sky, today, restDay, restView, restNamed, links, open]);
 

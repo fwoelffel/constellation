@@ -483,15 +483,17 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, time
   const masks = (name: string, by: string, w: number, at: (thing: Thing) => { cx: number; cy: number; rx: number; ry: number }) => {
     const shown = new Set(JSON.parse(by) as GoalId[]);
     const part = shareLit(shown.size);
-    const pools = things
-      .filter(({ goal }) => shown.has(goal.id))
-      .map((thing) => <ellipse key={thing.key} {...at(thing)} fill={`url(#${id}-pool)`} />);
+    const pools = things.filter(({ goal }) => shown.has(goal.id)).map((thing) => ({ key: thing.key, ...at(thing) }));
     return strips(w).map((i) => {
       const strip = { x: i * STRIP, y: horizon - 120, width: STRIP, height: depth + 120 };
       return (
         <mask key={i} id={`${name}-${i}`} maskUnits="userSpaceOnUse" {...strip}>
           <rect {...strip} fill="#fff" opacity={part === 1 ? 1 : part * 0.42} />
-          {pools}
+          {pools
+            .filter(({ cx, rx }) => cx + rx > strip.x && cx - rx < strip.x + STRIP)
+            .map(({ key, ...pool }) => (
+              <ellipse key={key} {...pool} fill={`url(#${id}-pool)`} />
+            ))}
         </mask>
       );
     });
