@@ -53,7 +53,7 @@ rounded:
 
 You sit on a hill, with a lantern, above a valley and its lake. The sky holds your goals, the valley shows what they have brought, and a voice tells you where they stand. It is a place to come back to, not a tool to operate.
 
-Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp. Someone who would rather have the whole landscape at once can ask for it in the menu; the sky then says alone what is achieved.
+Light carries the meaning. A hollow ring is waiting; a bright star with four branches is a goal achieved. When a star lights up, so does its place on the ground: a tree gets its colours back, a house its lamp. Someone who would rather have the whole landscape at once can ask for it in the menu; when it is full of life, only the sky still says what is achieved.
 
 **Key Characteristics:**
 - A drawn landscape, by day or by night. It follows the theme of the system, until one is chosen in the menu.

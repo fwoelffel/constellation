@@ -492,3 +492,29 @@ test("people hold still when asked, and are there when the valley was already he
   await expect(inValley(page, ".tn-come")).toHaveCSS("opacity", "1", { timeout: 15_000 });
   expect(await life(page, "running", moves)).toEqual([]);
 });
+
+for (const scheme of ["light", "dark"] as const)
+  test(`what was lit tonight stays lit when another level of the valley is chosen (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript(() => localStorage.setItem("constellation:valley", "colours"));
+    await open(page, [goal("m1", "Live in the country"), goal("m2", "Sail")]);
+    await begin(page).click();
+    await button(page, "light it").click();
+    await button(page, "Next: Sail").click();
+    await button(page, "See the whole sky").click();
+    const part = (name: string) => page.locator(`.tn-scene:not([data-off]) .tn-find[data-lit] ${name}`).first();
+    await expect(part(".tn-lamp")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+    await expect(part(".tn-shown")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+    const thing = await part(".tn-shown").evaluateHandle((one) => one.closest(".tn-find")!);
+    await button(page, "Menu").click();
+    for (const name of ["As the stars light up", "In full colour", "Full of life", "In full colour", "Full of life", "As the stars light up"]) {
+      await page.getByRole("group", { name: "Valley" }).getByRole("radio", { name }).click();
+      const least = await thing.evaluate(async (one) => {
+        let least = 1;
+        for (const since = performance.now(); performance.now() - since < 500; await new Promise(requestAnimationFrame))
+          for (const lit of one.querySelectorAll(".tn-shown, .tn-lamp")) least = Math.min(least, Number(getComputedStyle(lit).opacity));
+        return least;
+      });
+      expect(least, name).toBe(1);
+    }
+  });

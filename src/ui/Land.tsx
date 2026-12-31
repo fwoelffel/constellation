@@ -97,8 +97,10 @@ type LandProps = {
 };
 export const Land = memo(function Land({ plan, sky, delays, tonight, today, look, reveal, hasTurned }: LandProps) {
   const { time, light } = look;
-  const [played] = useState(hasTurned ? tonight : null);
-  const [back, setBack] = useState(played); // the evening whose light is on the ground again
+  /** What has already come back on the ground: another level of the valley does not play it once more either. */
+  const [played, setPlayed] = useState({ reveal, tonight: hasTurned ? tonight : null, delays: null as typeof delays | null });
+  if (played.reveal !== reveal) setPlayed({ reveal, tonight, delays });
+  const [back, setBack] = useState(played.tonight); // the evening whose light is on the ground again
   useEffect(() => {
     if (!tonight) return;
     const first = setTimeout(() => setBack(tonight), Math.min(...tonight.values()));
@@ -428,7 +430,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
     ({ "--tn-delay": `${(tonight?.get(goal.id) ?? delays.get(goal.id) ?? 0) + 200 + more}ms` }) as CSSProperties;
   const flags = (goal: Goal) => ({
     "data-lit": isOn(goal) || undefined,
-    "data-tonight": (!isLively && tonight !== played && tonight?.has(goal.id) && goal.done) || undefined,
+    "data-tonight": (!isLively && tonight !== played.tonight && tonight?.has(goal.id) && goal.done) || undefined,
   });
 
   const streams = things
@@ -586,7 +588,7 @@ export const Land = memo(function Land({ plan, sky, delays, tonight, today, look
             className="tn-find"
             {...flags(goal)}
             data-shown={!!reveal || undefined}
-            {...(!isLively && isBehind(thing) && goal.done && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
+            {...(!isLively && isBehind(thing) && goal.done && delays !== played.delays && delays.has(goal.id) && { "data-tonight": true })} // it may just have come here, which would light it at once
             style={{ ...delay(goal), transform: `translate(${n(x)}px, ${n(y)}px) scale(${s.toFixed(3)})` }}
           >
             <ellipse cx="4" cy="1" rx={isByWater(kind) ? 40 : 66} ry="9" fill={`url(#${id}-under)`} />

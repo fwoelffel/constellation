@@ -686,7 +686,7 @@ h2:focus-visible,
   stroke-width: 2.2px;
 }
 .tn-sketch .tn-dabs {
-  stroke: none;
+  display: none;
 }
 .tn-find[data-shown] .tn-sketch {
   opacity: 0;
