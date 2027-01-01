@@ -30,7 +30,6 @@
     "lookAt": "Regarde-la seule",
     "title_one": "{{name}}, {{count}} sur {{total}} allumée",
     "title_other": "{{name}}, {{count}} sur {{total}} allumées",
-    "seeAll": "Voir toute la galaxie",
     "whole": "Toute la galaxie"
   },
   "goal": {
@@ -476,7 +475,6 @@
     "next": "Ensuite : {{title}}",
     "rest_one": "Et la dernière",
     "rest_other": "Et les autres",
-    "seeAll": "Voir tout le ciel",
     "leave": "Quitter la visite",
     "swipeToo": "Tu peux aussi balayer le ciel.",
     "keysToo": "Tu peux aussi utiliser les flèches du clavier.",

@@ -56,13 +56,14 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - **Star**: a goal. **Main star**: without a parent. **Parent star**: with at least one sub-goal.
 - **Constellation**: all the goals linked together. **Galaxy**: a named group of goals, linked or not.
 - **Visit**: the way through the sky, one constellation after the other. **Every star**: the whole sky in writing.
+- **The whole sky**: all the constellations in one view, where the visit begins and ends. For one galaxy, **the whole galaxy**.
 - **Valley**: the land under the sky, which shows what each lit star brings.
 - **To light** a star: to say its goal is achieved.
 - **To help**: what a sub-goal does for its parent.
 - **Failed**: a goal given up, kept in the sky. A deleted goal leaves it.
 - **Free** or **synced**: a parent goal can be lit on its own, or only with its sub-goals.
 
-In French: goal, *objectif*; sub-goal, *sous-objectif*; star, *étoile*; galaxy, *galaxie*; visit, *visite*; valley, *vallée*; due date, *échéance*; failed, *échoué*; free, *libre*; synced, *synchronisé*.
+In French: goal, *objectif*; sub-goal, *sous-objectif*; star, *étoile*; galaxy, *galaxie*; visit, *visite*; the whole sky, *tout le ciel*; the whole galaxy, *toute la galaxie*; valley, *vallée*; due date, *échéance*; failed, *échoué*; free, *libre*; synced, *synchronisé*.
 
 ## Brand Commitments
 

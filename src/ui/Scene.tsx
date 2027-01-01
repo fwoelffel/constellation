@@ -1,6 +1,7 @@
 // The stars: drawn behind the land, so that a late one sinks into it, and named in front of it.
 import {
   memo,
+  startTransition,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -603,12 +604,20 @@ type SceneProps = {
   onReach?(id: GoalId): void;
 };
 
-/** Drawn the first time it is shown, then left as it is while the other view is in front. */
+/** When the other view is drawn, out of sight, in ms: once the sky is there and the Milky Way is painted. */
+const AHEAD = 3000;
+/** Drawn before it is first shown, for the first step not to wait for it, then left as it is while the other view is in front. */
 export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: SceneProps) {
   const { plan, isShown, wave } = shown;
   const canDraw = isShown && hasRoom(plan.size);
   const [isDrawn, setDrawn] = useState(canDraw);
   if (canDraw && !isDrawn) setDrawn(true);
+  const canWait = !isDrawn && hasRoom(plan.size);
+  useEffect(() => {
+    if (!canWait) return;
+    const wait = setTimeout(() => startTransition(() => setDrawn(true)), AHEAD);
+    return () => clearTimeout(wait);
+  }, [canWait]);
   // A light seen in the other view is not played again in this one.
   const [old, setOld] = useState(wave);
   if (!isShown && wave !== old) setOld(wave);
