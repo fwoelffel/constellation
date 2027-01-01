@@ -1,6 +1,6 @@
 // The land itself: the glen of the home, the meadow that goes round, and the far shore. In metres: x to the right, d away from the camera. `u` is a column of the page.
 import * as T from "three";
-import { AUTUMN, C, cl, EYE, F, G, HOR, mix, NIGHT, P, rnd, rr, ss, V, WINTER } from "./look.js";
+import { AUTUMN, C, cl, EYE, F, G, HOR, mix, NIGHT, P, reseed, rnd, rr, ss, V, WINTER } from "./look.js";
 import { bake, beam, box, group, jit, hillM, leafy, mesh, soft, soil, stoneM, tint, tuftM } from "./kit.js";
 import { blade, bush, cushion, fern, fir, flower, hosta, rock, sprig, tree, tuft } from "./plants.js";
 import { boat } from "./homes.js";
@@ -158,10 +158,18 @@ const matrixAt = (land, u, d, y, turn, scale) => {
 const rounds = (land, u) => (land !== meadow ? [u] : [u, ...(u < 160 ? [u + MEADOW] : []), ...(u > MEADOW - 60 ? [u - MEADOW] : [])]);
 /** From where to where the lake is behind a tree, on the page: no star shows on the water there. */
 export const trees = { meadow: [], glen: [] };
+/** What stands on the ground of the pictures, trees and fences: the middle of its foot on the page, half its width and its height. */
+export const stands = { meadow: [], glen: [] };
+/** The boats on the lake of the meadow, in the same way. */
+export const afloat = [];
+const standAt = (u, d, y, half, high) => [u, HOR + ((EYE - y) * F) / d, (half * F) / d, (high * F) / d].map(Math.round);
+/** Where no tree hides the shore either, between two woods: a boat or a jetty always finds room in sight of its star. */
+const LANDINGS = { meadow: [[145, 250], [1578, 1664]], glen: [[1010, 1060], [1095, 1340]] };
 const put = (land, world, o, u, d, s = 1, ry = rr(0, 6.28)) => {
-  if (o.userData.plant && !isFree(land, u, d)) return false;
+  if (o.userData.plant && (!isFree(land, u, d) || (d > 150 && LANDINGS[land === meadow ? "meadow" : "glen"].some(([a, b]) => u > a && u < b)))) return false;
   const { min, max } = new T.Box3().setFromObject(o),
     half = ((max.x - min.x) * s * F) / d / 2;
+  if (o.userData.plant && (max.y - min.y) * s > 4) stands[land === meadow ? "meadow" : "glen"].push(standAt(u, d, land.height(u, d), ((max.x - min.x) * s) / 2, (max.y - min.y) * s));
   if (o.userData.plant && (max.y - min.y) * s > 4 && d > 120)
     trees[land === meadow ? "meadow" : "glen"].push([Math.round(u - half), Math.round(u + half)]);
   for (const at of rounds(land, u)) {
@@ -233,6 +241,7 @@ const fence = (land, world, u1, d1, u2, d2) => {
       o = box(0.2, rr(1.1, 1.4), 0.2, jit("#7d5540"));
     o.position.add(p);
     g.add(o);
+    stands[land === meadow ? "meadow" : "glen"].push(standAt(720 + (p.x / -p.z) * F, -p.z, p.y, 0.95, 1.4));
     if (i < n) {
       const q = at((i + 1) / n);
       for (const h of [0.55, 0.95]) g.add(beam([p.x, p.y + h, p.z], [q.x, q.y + h, q.z], 0.13, "#a9794f"));
@@ -520,6 +529,7 @@ export const meadowScene = () => {
     b.rotation.y = r;
     b.scale.setScalar(s);
     world.add(b);
+    afloat.push(standAt(u, d, 0, 2.5 * s, s));
   }
   if (!WINTER) {
     const b = boat("#c4623e"),
@@ -608,6 +618,7 @@ export const glenScene = () => {
       d = shore(x) - rr(-0.6, 1.4);
     at(rnd() < 0.55 ? tuft(1.9, 14) : rock(rr(0.5, 1.2)), 720 + (x / d) * F, d);
   }
+  reseed(60); // the same trees in every season, whatever grows before them
   for (let i = 0; i < 60; i++) {
     const u = rr(1010, 1540),
       d = rr(140, 256);
@@ -754,27 +765,39 @@ export const hillScene = () => {
 
 /* ---------- a stream from the lake ---------- */
 const bend = (d) => 5 * Math.sin((d - 150) / 24) * ss(262, 200, d),
-  BANK = 2.6;
+  BANK = 2.6,
+  HALF = 2.1; // of its water: a bridge drawn at two thirds of its size still goes from one bank to the other
 const brook = {
-  height: (u, d) => BANK - 1.1 * ss(3.6, 2.4, Math.abs(xAt(u, d) - bend(d))),
+  height: (u, d) => BANK - 1.1 * ss(HALF + 0.5, HALF - 0.7, Math.abs(xAt(u, d) - bend(d))),
   edge: () => 99,
-  river: (u, d) => Math.abs(xAt(u, d) - bend(d)) + 0.6,
+  river: (u, d) => Math.abs(xAt(u, d) - bend(d)) + 3.7 - HALF,
   path: () => 99,
 };
-/** Its middle and its half width at this height of the page. */
+/** Its middle and its half width, banks included, at this height of the page. */
 export const BROOK = (y) => {
   const d = ((EYE - BANK) * F) / (y - HOR);
-  return { at: 720 + (bend(d) / d) * F, half: (3.4 * F) / d };
+  return { at: 720 + (bend(d) / d) * F, half: ((HALF + 0.3) * F) / d };
 };
 export const brookScene = () => {
-  const world = group(ground(brook, 560, 880, 80, 300)),
-    line = Array.from({ length: 150 }, (_, i) => 280 - (i / 149) * 196).map((d) => [bend(d), BANK - 0.6, d]);
+  const world = group(ground(brook, 560, 880, 80, 360)),
+    line = Array.from({ length: 200 }, (_, i) => 350 - (i / 199) * 266).map((d) => [bend(d), BANK - 0.6, d]);
   for (let i = 0; i < 150; i++) {
     const d = rr(90, 262),
       side = rnd() < 0.5 ? -1 : 1,
       o = rnd() < (WINTER ? 0.8 : 0.5) ? rock(rr(0.25, 0.5)) : tuft(rr(0.5, 1), 9);
-    o.position.set(bend(d) + side * rr(3, 4.1), BANK - 0.35, -d);
+    o.position.set(bend(d) + side * rr(HALF - 0.1, HALF + 1), BANK - 0.35, -d);
     world.add(o);
   }
-  return [world, stream(line, 3.1)];
+  return [world, stream(line, HALF)];
+};
+/** The water of the pictures, every ten units down the page: its height, its middle and its half width, banks included. */
+const rounded = (...all) => all.map((v) => Math.round(v * 10) / 10);
+const every = (from, to, at) => Array.from({ length: (to - from) / 10 + 1 }, (_, i) => at(from + i * 10));
+export const streams = {
+  brook: every(546, 736, (y) => rounded(y, BROOK(y).at, BROOK(y).half)),
+  glen: every(560, 840, (y) => {
+    let d = 262;
+    while (d > 62 && HOR + ((EYE - rivY(d)) * F) / d < y) d -= 0.1;
+    return rounded(y, 720 + (rivX(d) / d) * F, (4.2 * F) / d);
+  }),
 };

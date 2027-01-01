@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Goal, IsoDate, Sky } from "@/domain/goal";
-import { foundOf } from "@/ui/found";
+import { foundOf, isByWater, type Kind } from "@/ui/found";
 import { Land } from "./Land";
-import { GROUNDS, isWooded, picturesOf, STAGE } from "./pictures";
+import { GROUNDS, isWooded, picturesOf, placeOf, shoreAt, SIZES, STAGE, STANDS, streamAt } from "./pictures";
 import { crest, planSky, type Size } from "@/ui/layout";
 import { LIGHTS, timeOf, type Light, type Reveal } from "@/ui/season";
 import { spotOf } from "@/ui/valley";
@@ -208,6 +208,113 @@ it.each([["2027-01-18", DESKTOP], ["2027-07-03", DESKTOP], ["2027-01-18", PHONE]
     expect(count, "how many were seen").toBeGreaterThan(2);
   },
 );
+
+/** What is wrong with the places of what the stars bring, as it is drawn: read from the page, for the test to know nothing of how they were chosen. */
+function faultsOf(sky: Sky, size: Size, whole: boolean, day: IsoDate) {
+  const plan = planSky(sky, size, whole);
+  const html = renderToStaticMarkup(
+    <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light: "day" }} reveal="life" hasTurned={false} />,
+  );
+  const pictures = (name: string) =>
+    [...html.matchAll(new RegExp(`/${name}-[^"]*" x="(-?[\\d.]+)" y="(-?[\\d.]+)" width="[\\d.]+" height="([\\d.]+)"`, "g"))].map(([, x, y, h]) => ({ x: Number(x), y: Number(y), h: Number(h) }));
+  const [meadows, glens, brooks] = [pictures("meadow"), pictures("glen"), pictures("brook")];
+  const s = meadows[0]!.h / GROUNDS.meadow.h;
+  const stage = (y: number) => GROUNDS.meadow.y + (y - meadows[0]!.y) / s;
+  const page = (v: number) => meadows[0]!.y + (v - GROUNDS.meadow.y) * s;
+  // The meadow is cut in parts, which change under the middle of a glen.
+  const parts = [...html.matchAll(/<svg x="(-?[\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*viewBox[^>]*>.*?\/meadow-[^"]*" x="(-?[\d.]+)"/g)].map(([, x, w, left]) => ({ from: Number(x), to: Number(x) + Number(w), left: Number(left) }));
+  const shore = (x: number) => page(shoreAt((x - (parts.findLast(({ from }) => x >= from) ?? parts[0]!).left) / s));
+  const streams = [...glens.map(({ x }) => ({ ground: "glen" as const, left: x - GROUNDS.glen.x * s })), ...brooks.map(({ x }) => ({ ground: "brook" as const, left: x - GROUNDS.brook.x * s }))];
+  const waterAt = (y: number) =>
+    streams.flatMap(({ ground, left }) => {
+      const water = streamAt(ground, stage(y));
+      return water ? [{ from: left + (water.at - water.half) * s, to: left + (water.at + water.half) * s }] : [];
+    });
+  const trees = [
+    ...glens.flatMap(({ x }) => STANDS.glen.map((one) => ({ one, left: x - GROUNDS.glen.x * s }))),
+    ...parts.flatMap(({ from, to, left }) =>
+      Array.from({ length: Math.ceil((to - left) / (GROUNDS.meadow.w * s)) }, (_, i) => left + i * GROUNDS.meadow.w * s).flatMap((start) =>
+        STANDS.meadow.map((one) => ({ one, left: start })).filter(({ one: [u] }) => {
+          const x = start + u * s;
+          return x >= from && x < to && !glens.some((glen) => x > glen.x + 105 * s && x < glen.x + 660 * s);
+        }),
+      ),
+    ),
+  ].map(({ one: [u, v, half, high], left }) => ({ from: left + (u - 0.8 * half) * s, to: left + (u + 0.8 * half) * s, y: page(v), high: high * s }));
+  const kinds = new Map(Object.keys(SIZES).map((kind) => [placeOf("waiting-day", kind)!.box.slice(0, 4).join(" "), kind as Kind]));
+  const things = html
+    .split('<g class="tn-find"')
+    .slice(1)
+    .map((text) => {
+      const kind = kinds.get(/viewBox="([^"]+)"/.exec(text)![1]!)!;
+      const { x, y } = spot(text);
+      const k = Number(/scale\(([\d.]+)\)/.exec(text)![1]);
+      const [left, right, up, down] = SIZES[kind];
+      return { kind, x, y, k, left: x - left * k, right: x + right * k, top: y - up * k, bottom: y + down * k };
+    });
+  const { spot: bench, small } = spotOf(size);
+  const faults: string[] = [];
+  const near = 1; // px: what is written on the page is rounded
+  for (const [i, one] of things.entries()) {
+    const say = (what: string) => faults.push(`${one.kind} at ${Math.round(one.x)},${Math.round(one.y)} ${what}`);
+    const ends = [one.left, one.x, one.right];
+    for (const other of things.slice(i + 1))
+      if (one.right > other.left + near && one.left < other.right - near && one.bottom > other.top + near && one.top < other.bottom - near) say(`goes through ${other.kind}`);
+    const water = [one.top, one.y, one.bottom].flatMap(waterAt).filter(({ from, to }) => one.right > from + near && one.left < to - near);
+    if (one.kind === "bridge") {
+      const [river] = waterAt(one.y).filter(({ from, to }) => Math.abs((from + to) / 2 - one.x) < 2);
+      if (!river) say("has no water under it");
+      else if (one.left > river.from || one.right < river.to) say("stops over the water");
+    } else if (water.length > 0) say("is in a stream");
+    if (isByWater(one.kind) && one.kind !== "willow") {
+      if (Math.abs(one.y - shore(one.x)) > 14 * one.k + 4) say("is not on the shore");
+    } else if (ends.some((x) => one.top < shore(x) - near)) say("is in the lake");
+    if (trees.some(({ from, to, y, high }) => one.right > from + near && one.left < to - near && one.top < y - 0.05 * high - near && one.bottom > y - 0.85 * high + near)) say("is in a tree or a fence");
+    // Facing its constellation: where it is on the hill of any other does not count.
+    const isUp = plan.stops.some(({ centre, w, hill }) => {
+      const x = whole ? one.x : one.x - centre + size.w / 2;
+      const isBehindBench = (whole || hill % 4 === 0) && x > bench - 125 * small && x < bench + 80 * small;
+      return (x > 0 && x < size.w && one.y < crest(size, x) - (isBehindBench ? 70 * small : 0)) || (!whole && w > size.w);
+    });
+    if (!isUp) say("is out of sight");
+  }
+  // Those who are on the ground: what moves along a way is looked at from one end of it to the other.
+  for (const scene of html.split("tn-people")[1]!.split("</svg>")[0]!.split(/<g class="tn-come"[^>]*>/).slice(1)) {
+    if (/tn-fallen|tn-row|tn-stroke|tn-leap/.test(scene)) continue; // on the lake
+    const [{ x, y }, [long = 0]] = [spot(scene), isWalk(scene) ? far(scene) : []];
+    const slope = Math.tan((Number(/skewY\((-?[\d.]+)/.exec(scene)?.[1] ?? 0) * Math.PI) / 180);
+    for (let at = -1; at <= 1; at += 0.1) {
+      const [u, v] = [x + at * long, y + at * long * slope];
+      const isWet = waterAt(v).some(({ from, to }) => u > from && u < to);
+      if (isWet || trees.some(({ from, to, y: foot, high }) => u > from && u < to && v < foot - 0.05 * high - near && v > foot - 0.85 * high + near)) {
+        faults.push(`people at ${Math.round(u)},${Math.round(v)} are in ${isWet ? "a stream" : "a tree or a fence"}`);
+        break;
+      }
+    }
+  }
+  for (const mirror of html.split('class="tn-mirror"').slice(1)) {
+    const x = Number(/translateX\((-?[\d.]+)px/.exec(mirror)![1]);
+    if ([...mirror.split("</g>")[0]!.matchAll(/cy="([\d.]+)"/g)].some(([, y]) => Number(y) > shore(x))) faults.push(`a reflection at ${Math.round(x)} is on the ground`);
+  }
+  return { faults, things };
+}
+describe("what the stars bring goes through nothing", () => {
+  const sizes = { "a phone": { w: 393, h: 659 }, "a tall phone": { w: 393, h: 793 }, "a tablet": { w: 768, h: 1024 }, "a computer": DESKTOP };
+  it.each(Object.keys(sizes).flatMap((name) => [true, false].map((whole) => [name, whole] as const)))("on %s (whole sky: %s)", (name, whole) => {
+    const all: string[] = [];
+    let count = 0;
+    for (const many of name === "a tablet" ? [1, 4, 8, 13, 20] : [1, 4, 8, 13, 20, 30]) // held upright, a tablet has little ground above its hill
+      for (const seed of SEEDS.slice(0, 12)) {
+        const sky = Array.from({ length: many }, (_, i) => star(`${many}-${seed}-${i}`, i % 5 ? [`${many}-${seed}-${i - (i % 5)}`] : []));
+        const day = (["2027-01-18", "2027-04-20", "2027-07-03", "2027-10-10"] as const)[seed % 4]!;
+        const { faults, things } = faultsOf(sky, sizes[name as keyof typeof sizes], whole, day);
+        count += things.length;
+        all.push(...faults.map((fault) => `${many} stars, ${seed}: ${fault}`));
+      }
+    expect(count).toBeGreaterThan(500);
+    expect(all).toEqual([]);
+  });
+});
 
 it("waits for every picture that is drawn before it changes the season or the light", () => {
   for (const light of LIGHTS)

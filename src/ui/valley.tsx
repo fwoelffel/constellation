@@ -35,6 +35,8 @@ export const spotOf = (size: Size) => {
 };
 /** What the light of a star shows of the ground around what it brings there: an ellipse, a little above its foot. */
 export const POOL = { rx: 230, ry: 120, up: 4 };
+/** In full winter, the lake is frozen. */
+export const isFrozenIn = (time: number) => shareOf(time, "winter") === 1;
 /** A smooth way through the points. */
 function curve(points: readonly Spot[]) {
   const way: Spot[] = [];
@@ -78,13 +80,17 @@ export type Ground = Readonly<{
   clearings: (host: Thing) => readonly Patch[];
   /** Where the ground is too full for people to stay. */
   isRough: (at: Spot) => boolean;
+  /** Whether somebody there would be in a stream, or in a tree or a fence of the pictures; asked once `arrange` is done. */
+  isTaken: (at: Spot) => boolean;
+  /** The boats of the pictures on the lake; asked once `arrange` is done. */
+  afloat: () => readonly Readonly<{ x: number; y: number; half: number; high: number }>[];
   /** Who can be out today. */
   isOut: (who: Company) => boolean;
 }>;
 
 export function valleyOf(
   { plan, today, look: { time }, reveal }: LandProps,
-  { shore, lake, isHidden, fold, sizeAt, lamps, glow, arrange, clearings, isRough, isOut }: Ground,
+  { shore, lake, isHidden, fold, sizeAt, lamps, glow, arrange, clearings, isRough, isTaken, afloat, isOut }: Ground,
 ) {
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
@@ -189,8 +195,7 @@ export function valleyOf(
     const [a, b] = [track[i - 1], track[i]];
     return !!a && !!b && Math.abs(a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) - y) < 11 * sizeAt(y);
   };
-  // In full winter, the lake is frozen.
-  const isFrozen = shareOf(time, "winter") === 1;
+  const isFrozen = isFrozenIn(time);
   const isIn = (season: Season) => shareOf(time, season) > 0.5;
   /** Where this part of the valley is on the screen, once you face its constellation. */
   const seenAt = (x: number, stop: number) => x - homeOf(stop) + W / 2;
@@ -207,7 +212,7 @@ export function valleyOf(
     things.filter((one) => hosts.some((host) => Math.abs(host.x - one.x) < 520 * k));
   /** The stars whose light is looked at, and the places already taken. */
   let lights: readonly Thing[] = [];
-  const taken: Box[] = [];
+  const taken: Box[] = afloat().map(({ x, y, half, high }) => ({ left: x - half, right: x + half, top: y - high, bottom: y }));
   const isLit = ({ x, y }: Spot) =>
     lights.length === things.length ||
     lights.some((one) => Math.hypot((x - one.x) / (POOL.rx * one.k), (y - one.y + POOL.up * one.k) / (POOL.ry * one.k)) < 0.9);
@@ -218,7 +223,7 @@ export function valleyOf(
   const rinkOf = (hosts: readonly Thing[], reach = 150, half = 6): Place<Rink> | null => {
     for (const part of [1, 0.7, 0.5])
       for (const thing of hosts)
-        for (const off of [0.75, -0.75, 0, 1.25, -1.25, 1.5, -1.5]) {
+        for (const off of [0.75, -0.75, 0, 1.25, -1.25, 1.5, -1.5, 2.25, -2.25, 3, -3]) {
           const rx = Math.min(reach * k, W * 0.2) * part;
           const x = thing.x + off * rx;
           const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - lake;
@@ -238,7 +243,7 @@ export function valleyOf(
   };
   /** Whether this is on the ground, in the light, in the view and above the hill. */
   const isOpen = (at: Spot, stop: number) =>
-    isSeen(at.x, stop) && at.y > shore(at.x) + 6 * k && isAboveHill(at, stop, isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4) && isLit(at);
+    isSeen(at.x, stop) && at.y > shore(at.x) + 6 * k && !isTaken(at) && isAboveHill(at, stop, isBehindBench(seenAt(at.x, stop)) ? 85 * small : 4) && isLit(at);
   /** Whether somebody can stay there, with nothing in the way nor in front. */
   const isClear = (at: Spot, stop: number, around: readonly Thing[]) =>
     isOpen(at, stop) &&
@@ -251,10 +256,10 @@ export function valleyOf(
   /** A straight way along the lake near one of these, the longest that crosses no stream and goes through nothing. */
   const walkOf = (hosts: readonly Thing[]): Place<Walk> | null => {
     const around = nextTo(hosts);
-    for (const reach of [180, 140, 100, 70])
+    for (const reach of [180, 140, 100, 70, 50])
       for (const host of hosts)
-        for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5])
-          for (const down of [16, 24, 34]) {
+        for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3])
+          for (const down of [10, 16, 24, 34, 46]) {
             const far = Math.min(reach * k, W * 0.24);
             const x = host.x + off * far;
             const [a, b] = [shore(x - far) + down * k, shore(x + far) + down * k];

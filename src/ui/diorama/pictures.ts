@@ -92,7 +92,7 @@ export function useLoaded(urls: Iterable<string>) {
 /** The stage the pictures were drawn on: a page of 1440 × 860 whose horizon is at 482, and whose lake starts at 521, under the firs of the far shore. */
 export const STAGE = { width: 1440, horizon: 482, lake: 521, deep: 378 };
 /** Each ground: from where to where it goes on the stage. The first two go round. */
-export const GROUNDS = { far: { x: 0, y: 376, w: 1700, h: 224 }, meadow: { x: 0, y: 516, w: 1800, h: 224 }, glen: { x: 900, y: 516, w: 740, h: 354 }, brook: { x: 640, y: 556, w: 160, h: 176 } } as const;
+export const GROUNDS = { far: { x: 0, y: 376, w: 1700, h: 224 }, meadow: { x: 0, y: 516, w: 1800, h: 224 }, glen: { x: 900, y: 516, w: 740, h: 354 }, brook: { x: 640, y: 546, w: 160, h: 186 } } as const;
 export type GroundName = keyof typeof GROUNDS;
 
 const { shoreline } = places.ground;
@@ -110,3 +110,19 @@ export const isWooded = (ground: "meadow" | "glen", u: number) => isWithin(place
 export type Slot = readonly [u: number, y: number, metre: number];
 export const CLEARING = places.ground.clearing as unknown as Slot;
 export const SLOTS = places.ground.slots as unknown as Readonly<Record<"far" | "mid" | "home" | "near" | "ford", Slot>>;
+/** A tree, a fence or a boat of the pictures, on the stage: the middle of its foot, half its width and its height. */
+type Stand = readonly [u: number, y: number, half: number, high: number];
+export const STANDS = places.ground.stands as unknown as Readonly<Record<"meadow" | "glen", readonly Stand[]>>;
+/** The boats on the lake of the meadow, but in winter. */
+export const AFLOAT = places.ground.afloat as unknown as readonly Stand[];
+/** How far each thing goes from its foot, at ten units a metre: to the left, to the right, up and down on the ground, and how high it is. */
+export const SIZES = places.ground.sizes as unknown as Readonly<Record<Kind, readonly [left: number, right: number, up: number, down: number, high: number]>>;
+/** The water that crosses a ground, at this height of the stage: its middle and half its width, banks included. Null above and under it. */
+export const streamAt = (ground: "brook" | "glen", y: number) => {
+  const line = places.ground.streams[ground] as unknown as readonly (readonly [y: number, at: number, half: number])[];
+  const i = Math.floor((y - line[0]![0]) / 10);
+  const [a, b] = [line[i], line[i + 1]];
+  if (!a || !b) return null;
+  const t = (y - a[0]) / 10;
+  return { at: a[1] + (b[1] - a[1]) * t, half: a[2] + (b[2] - a[2]) * t };
+};
