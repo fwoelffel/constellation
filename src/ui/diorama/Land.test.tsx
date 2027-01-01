@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Goal, IsoDate, Sky } from "@/domain/goal";
 import { foundOf } from "@/ui/found";
 import { Land } from "./Land";
-import { GROUNDS, isWooded, STAGE } from "./pictures";
+import { GROUNDS, isWooded, picturesOf, STAGE } from "./pictures";
 import { crest, planSky, type Size } from "@/ui/layout";
-import { timeOf, type Light, type Reveal } from "@/ui/season";
+import { LIGHTS, timeOf, type Light, type Reveal } from "@/ui/season";
 import { spotOf } from "@/ui/valley";
 
 const DESKTOP = { w: 1440, h: 860 };
@@ -208,3 +208,20 @@ it.each([["2027-01-18", DESKTOP], ["2027-07-03", DESKTOP], ["2027-01-18", PHONE]
     expect(count, "how many were seen").toBeGreaterThan(2);
   },
 );
+
+it("waits for every picture that is drawn before it changes the season or the light", () => {
+  for (const light of LIGHTS)
+    for (const time of [0, 1, 2, 3, 3.4])
+      for (const size of [DESKTOP, PHONE])
+        for (const whole of [false, true]) {
+          const look = { time, light };
+          const sky = skyOf(1, 3, (i) => ({ done: i % 2 === 0 }));
+          const html = renderToStaticMarkup(
+            <Land plan={planSky(sky, size, whole)} sky={sky} delays={new Map()} tonight={null} today="2027-07-01" look={look} reveal={null} hasTurned={false} />,
+          );
+          const { ground, rest } = picturesOf(look, size === PHONE);
+          const drawn = new Set([...html.matchAll(/<image href="([^"]+)"/g)].map(([, url]) => url!));
+          expect(drawn.size).toBeGreaterThan(3);
+          expect([...drawn].filter((url) => ![...ground, ...rest].includes(url))).toEqual([]);
+        }
+});
