@@ -483,7 +483,7 @@ for (const scheme of ["light", "dark"] as const)
     await begin(page).click();
     await button(page, "light it").click();
     await button(page, "Next: Sail").click();
-    await button(page, "See the whole sky").click();
+    await button(page, "The whole sky").click();
     const part = (name: string) => page.locator(`.tn-scene:not([data-off]) .tn-find[data-lit] ${name}`).first();
     if (scheme === "dark") await expect(part(".tn-lamp")).toHaveCSS("opacity", "1", { timeout: 15_000 }); // no lamp is lit by day
     await expect(part(".tn-shown")).toHaveCSS("opacity", "1", { timeout: 15_000 });
