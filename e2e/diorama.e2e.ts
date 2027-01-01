@@ -59,3 +59,17 @@ test("it rains on some evenings, but not when motion is reduced", async ({ page 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(rain).toBeHidden();
 });
+
+test("the hill is not painted again when a star is lit: its grass and its bench would vanish for a moment", async ({ page }) => {
+  await open(page, [goal("a", "Alpha"), goal("b", "Beta", { parentIds: ["a"] })]);
+  await button(page, "Look around on my own").click();
+  await page.evaluate(() => {
+    const painted = new MutationObserver((all) => (document.body.dataset["painted"] = String(all.length)));
+    for (const canvas of document.querySelectorAll(".tn-hill canvas")) painted.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] });
+  });
+  await inSky(page, "Beta").click();
+  await page.getByRole("button", { name: "Light it" }).first().click();
+  await expect(page.locator("main").getByText("“Beta” is lit.")).toBeVisible();
+  await expect(page.locator(".tn-hill canvas")).not.toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute("data-painted");
+});
