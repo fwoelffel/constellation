@@ -8,7 +8,7 @@ For people and coding agents alike. `CLAUDE.md` imports this file; it also holds
 
 ## Branches
 - Trunk-based: short branches from `main`, named `<type>/<topic>` with the types below, such as `feat/due-dates`.
-- The history is linear: rebase on `main`, then fast-forward. Outside contributions go through a pull request.
+- Every change goes through a pull request, squashed into `main` once it is up to date and the CI has passed.
 
 ## Commits
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<scope>): <subject>`
