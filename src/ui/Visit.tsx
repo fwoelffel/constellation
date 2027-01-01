@@ -9,7 +9,7 @@ import { Dust, Snow } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf } from "./found";
-import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
+import { isLone, isPhone, liftOf, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
@@ -18,7 +18,7 @@ import type { Dressing } from "./dressing";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
-import { Dots, Screen } from "./Tour";
+import { Dots, Handle, Screen } from "./Tour";
 import { Menu, Replace } from "./Transfer";
 import { saveCopy, Trouble, Unread } from "./Trouble";
 import { Wish } from "./Wish";
@@ -228,6 +228,18 @@ export function Visit({
     [sky],
   );
   const isPassing = mode === "arrival" && day < 0;
+  const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
+  const [tall, setTall] = useState<Mode | null>(null); // where a sentence did not fit: the hill stays high until the next step, rather than follow each word
+  const isRaised = phone && ((page !== null && page !== "index") || open !== null || (tall === mode && !isTour));
+  const hillTop = voiceTop(size, isLow) - (isRaised ? liftOf(size) : 0);
+  const roomLow = size.h - voiceTop(size, isLow) - 4; // as in `.tn-voice`
+  useLayoutEffect(() => {
+    if (!phone || isTour) return;
+    const words = voice.current!;
+    const watcher = new ResizeObserver(() => words.scrollHeight > roomLow && setTall(mode));
+    watcher.observe(words);
+    return () => watcher.disconnect();
+  }, [phone, isTour, mode, roomLow]);
 
   // A change made elsewhere, by a planned day or another tab, or not kept by the server, makes the answer stale.
   const live = last && last.after.sky === state.sky && last.after.galaxies === galaxies ? last : null;
@@ -849,7 +861,6 @@ export function Visit({
   // Taken on its way, it goes on from there, and stops at its ends as the land does.
   const hillNow = Math.min(Math.max(hillAt() + (grip?.hill ?? 0), 0), lastHill * period);
 
-  const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
   const scene = { sky, today, look, reveal, dressed, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
@@ -874,7 +885,7 @@ export function Visit({
   const nextStop = nextAt < 0 ? undefined : near.stops[stopAt(tour[nextAt])];
   /** Which galaxy is on screen, and the way back. */
   const lookingAt = galaxy && !secret && !page && !opened && !isUnread && (
-    <p className="tn-more">
+    <p className="tn-more tn-seen">
       {t("galaxy.seen", { name: galaxy.name })}{" "}
       <button type="button" className="tn-do" onClick={() => lookAt(null)}>
         {t("galaxy.leave")}
@@ -905,8 +916,8 @@ export function Visit({
           ...interfaceIn(accent ? { time: SEASONS.indexOf(accent), light } : look),
           "--tn-horizon": `${near.horizon}px`,
           "--tn-sheet": `${sheet}px`,
-          "--tn-voice": `${voiceTop(size, isLow)}px`,
-          "--tn-rise": `${isLow ? voiceTop(size, true) - voiceTop(size, false) : 0}px`,
+          "--tn-voice": `${hillTop}px`,
+          "--tn-rise": `${hillTop - voiceTop(size, false)}px`,
           "--tn-night": hillIn(look), // the hill, under the words
           "--tn-share": sky.filter((g) => g.done).length / Math.max(1, sky.length),
         } as CSSProperties
@@ -1075,6 +1086,7 @@ export function Visit({
             </>
           ) : phone ? (
             <div className="tn-tour">
+              <Handle />
               {lookingAt}
               <Screen
                 key={isAlone ? "alone" : facing.root.id}

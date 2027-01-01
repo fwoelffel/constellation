@@ -1551,12 +1551,31 @@ select option {
 }
 .tn-tour {
   --tn-side: 14px;
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100%;
   padding: 26px var(--tn-side) 0;
   pointer-events: auto;
   background: linear-gradient(transparent, var(--tn-night) 26px);
+}
+.tn-handle button {
+  position: absolute;
+  top: -19px; /* clear of the line under it, which is pressed too */
+  left: calc(50% - 44px);
+  width: 88px;
+  height: 44px;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 13px;
+}
+.tn-handle button::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tn-speech);
+  opacity: 0.55;
 }
 .tn-tour h2 {
   margin: 0;
@@ -1577,6 +1596,10 @@ select option {
 .tn-tour > :is(.tn-say, .tn-more, .tn-do) {
   margin-left: 46px;
   align-self: flex-start;
+}
+/* On one line: the drawer is low. */
+.tn-tour > .tn-seen {
+  margin: 0 2px;
 }
 .tn-tour > .tn-say {
   font-size: 18px;
