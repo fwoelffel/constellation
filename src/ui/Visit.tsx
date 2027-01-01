@@ -1,17 +1,18 @@
 // A visit under the sky: what the nights did, one constellation after the other, then the whole sky.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
+import type { DraftStore, FlagStore, SkyFormat, StoredSky, Written } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { skyOf, type Galaxy, type GalaxyId } from "@/domain/galaxy";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { t } from "./language";
 import { Dust, Snow } from "./Air";
+import { useBack } from "./back";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf } from "./found";
 import { isLone, isPhone, liftOf, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
-import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
+import { lightOn, useOnceShown, withDraft, withUndo, type Answer, type Change, type Draft, type WritingProps } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
 import { nameOf, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
 import { Hill } from "./diorama/Hill";
@@ -81,6 +82,7 @@ type VisitProps = WritingProps & {
   sheet: number; // px taken by every star, on its page beside the sky
   onList: ((isOpen: boolean, then?: () => void) => void) | false; // `then`: once it is there, or gone; false: no room beside the sky, the page covers it
   pauseStore: FlagStore;
+  draftStore: DraftStore;
   file: SkyFormat;
   isShared: boolean;
   onNewDay(today: IsoDate): void;
@@ -106,6 +108,7 @@ export function Visit({
   sheet,
   onList,
   pauseStore,
+  draftStore,
   file,
   isShared,
   onNewDay,
@@ -345,6 +348,7 @@ export function Visit({
     const last = tour.findLastIndex((id) => stopAt(id) >= 0);
     if (mode === "visit") {
       if (previousAt >= 0) visitAt(previousAt);
+      else go("arrival"); // what it told can be read again
     } else if (last < 0) begin();
     else if (mode === "end" && others.length > 0) go("rest");
     else visitAt(last);
@@ -448,6 +452,11 @@ export function Visit({
       else goToWords();
     });
   };
+
+  const close = () => (page ? closePage() : closeStar());
+  // The first evening begins with writing: nothing is under it to go back to.
+  const pages = [page, open && isFromWish && "wish"].filter((one) => one && !(one === "wish" && isFirstEvening));
+  useBack(pages.length + (open ? 1 : 0), close);
 
   /** Nothing that tells a goal stays open. The visit starts again, whichever way it goes. */
   const chooseSecret = (next: Secret | null) => {
@@ -632,7 +641,9 @@ export function Visit({
   // An installed app stays open for weeks: seen again on another day, it tells the return.
   useEffect(() => {
     const onSeen = () => {
-      if (document.visibilityState !== "visible") return;
+      // It may be loaded again, or closed for good by the phone, without another word.
+      if (document.visibilityState !== "visible")
+        return draftStore.save(drafts.reduce((stars, { current }) => withDraft(stars, current), lost));
       session.refreshDay();
       const now = session.getState().today;
       if (now !== evening.day && leave()) onNewDay(now);
@@ -678,19 +689,9 @@ export function Visit({
       const turn = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
       if (event.key === "Escape") {
         if (drafts.some((one) => one.current?.drop())) return;
-        if (page) closePage();
-        else if (open) closeStar();
+        if (page || open) close();
         else if (sheet > 0 && document.activeElement?.closest(".tn-index")) closeList();
-      } else if (isUnread || (secret && (event.key === "i" || event.key === "n"))) return;
-      else if (event.key === "i") {
-        event.preventDefault(); // or a title that is refused, and gets the focus back, would take the letter
-        if (page === "index") closePage();
-        else if (sheet > 0) closeList();
-        else openPage("index");
-      } else if (event.key === "n") {
-        event.preventDefault();
-        openPage("wish");
-      } else if (turn && !page && facing) {
+      } else if (turn && !isUnread && !page && facing) {
         event.preventDefault();
         // A wide constellation is crossed before it is left.
         const edge = facing.w > W ? (turn > 0 ? facing.x0 + facing.w - W / 2 : facing.x0 + W / 2) : centre;
@@ -1113,7 +1114,7 @@ export function Visit({
               <nav className="tn-acts tn-turns" aria-label={t("visit.name")}>
                 <Path isMain onPress={goOn}>
                   {isAlone || stop === end
-                    ? t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
+                    ? wholeName
                     : stop + 1 === aloneAt
                       ? t("visit.alone")
                       : near.stops[stop + 1]!.root.title}
@@ -1149,14 +1150,12 @@ export function Visit({
                     ) : others.length > 0 ? (
                       t("visit.rest", { count: others.length })
                     ) : (
-                      t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
+                      wholeName
                     )}
                   </Path>
-                  {previousAt >= 0 && (
-                    <Path to="back" onPress={goBack}>
-                      {t("visit.turnBack")}
-                    </Path>
-                  )}
+                  <Path to="back" onPress={goBack}>
+                    {t("visit.turnBack")}
+                  </Path>
                   <Path onPress={() => go("around", stop)}>{t("visit.leave")}</Path>
                   {!hasTurned && !answer && end > 0 && (
                     <span className="tn-hint">
@@ -1237,11 +1236,11 @@ export function Visit({
               at={mode === "visit" ? stop : null}
               isSecret={secret !== null}
               whole={wholeName}
-              onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
+              onGo={(at) => (at !== null ? go("visit", at) : mode === "end" ? go("end") : go("arrival", 0))}
               onBack={mode !== "arrival" && goBack}
             />
           )}
-          <span className="tn-edge-words">
+          <nav className="tn-edge-words" aria-label={t("visit.main")}>
             {!isUnread && !secret && (
               <>
                 {/* Its answer is no longer on screen: the last change can still be taken back. */}
@@ -1263,7 +1262,6 @@ export function Visit({
                     type="button"
                     className="tn-do"
                     id="tn-open-index"
-                    aria-keyshortcuts="i"
                     title={t("visit.indexHint")}
                     onClick={() => openPage("index")}
                   >
@@ -1276,8 +1274,7 @@ export function Visit({
                     type="button"
                     className="tn-do"
                     id="tn-open-wish"
-                    aria-keyshortcuts="n"
-                    title={t("visit.wishHint")}
+                    title={t("visit.wish")}
                     onClick={() => openPage("wish")}
                   >
                     {t(phone ? "visit.wishShort" : "visit.wish")}
@@ -1301,7 +1298,7 @@ export function Visit({
               onExport={!isUnread && (() => saveCopy(session.getState(), file))}
               onLanguage={onLanguage}
             />
-          </span>
+          </nav>
         </header>
       </main>
       {(page === "index" || sheet > 0) && (

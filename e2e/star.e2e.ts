@@ -363,17 +363,6 @@ test("the focus has moved before the next key, without waiting for a frame", asy
   expect(await focusAfter("Enter")).toBe("a star to choose");
 });
 
-test("a letter that would leave a refused title is not written into it", async ({ page }) => {
-  await open(page, sky);
-  await inSky(page, "Piano").click();
-  await button(page, "Piano").click();
-  await ink(page, "Title").fill("");
-  await button(page, "Keep this title").press("i");
-  await expect(alert(page, "Give your goal a title.")).toBeVisible();
-  await expect(ink(page, "Title")).toBeFocused();
-  await expect(ink(page, "Title")).toHaveText("");
-});
-
 test("the light of a link is not seen before its turn", async ({ page }) => {
   await open(page, [goal("a", "Give a concert"), goal("b", "Learn a piece", { parentIds: ["a"] }), goal("c", "Read music", { parentIds: ["b"] })]);
   await begin(page).click();

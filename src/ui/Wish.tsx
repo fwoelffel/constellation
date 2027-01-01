@@ -1,9 +1,10 @@
 // New stars, written one after the other.
 import { useEffect, useRef, useState } from "react";
+import type { Written } from "@/application/ports";
 import { isDay, type Goal } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { useOnceShown, withUndo, type PageProps, type WritingProps, type Written } from "./pages";
+import { useOnceShown, withDraft, withUndo, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import { sayAdded, sayDay, sayRefusal, tell, UNDO } from "./words";
 
@@ -51,9 +52,10 @@ export function Wish({
   const empty = () => write("", "", "");
   /** The first of the lost stars, back in the sentence once it is free. */
   const [restored, setRestored] = useState<Written | null>(null);
+  const isAsLost = restored && title === restored.title && due === restored.due && wanted === restored.serves;
   if (restored && !lost.includes(restored)) {
     setRestored(null); // it was in the sky after all
-    if (title === restored.title && due === restored.due && wanted === restored.serves) empty();
+    if (isAsLost) empty();
   } else if (!restored && lost[0] && title === "") {
     setRestored(lost[0]);
     write(lost[0].title, lost[0].due, lost[0].serves);
@@ -137,13 +139,14 @@ export function Wish({
     draftRef.current = {
       keep: () => (title.trim() === "" ? !dating || keepDay(chosen) : putAll()),
       drop,
-      star: !restored && title.trim() !== "" && { id: null, title, due, serves: wanted },
+      star: !isAsLost && title.trim() !== "" && { id: null, title, due, serves: wanted },
+      was: restored,
     };
   });
   useEffect(
     () => () => {
-      const star = draftRef.current?.star;
-      if (star) setLost((stars) => [...stars, star]);
+      const draft = draftRef.current;
+      setLost((stars) => withDraft(stars, draft));
       draftRef.current = null;
     },
     [draftRef, setLost],

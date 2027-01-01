@@ -111,7 +111,7 @@ export function WriteLine({ session, state: { today }, change, draftRef, isWrong
     return true;
   };
   useEffect(() => {
-    draftRef.current = { keep: put, drop };
+    draftRef.current = { keep: put, drop, star: title !== "" && { id: null, title, due: due ?? "", serves: "" } };
   });
   useEffect(
     () => () => {

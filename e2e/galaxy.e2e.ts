@@ -38,7 +38,7 @@ test("a galaxy is looked at alone from every star, with what helps it, until the
 
   await begin(page).click();
   await expect(seen(page, "Health")).toBeVisible();
-  await button(page, "See the whole galaxy").click();
+  await button(page, "The whole galaxy").click();
   await expect(page.getByText("One star shines")).toBeVisible();
 
   await back(page).click();

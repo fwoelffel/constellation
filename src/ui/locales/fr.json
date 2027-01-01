@@ -30,7 +30,6 @@
     "lookAt": "Regarde-la seule",
     "title_one": "{{name}}, {{count}} sur {{total}} allumée",
     "title_other": "{{name}}, {{count}} sur {{total}} allumées",
-    "seeAll": "Voir toute la galaxie",
     "whole": "Toute la galaxie"
   },
   "goal": {
@@ -476,7 +475,6 @@
     "next": "Ensuite : {{title}}",
     "rest_one": "Et la dernière",
     "rest_other": "Et les autres",
-    "seeAll": "Voir tout le ciel",
     "leave": "Quitter la visite",
     "swipeToo": "Tu peux aussi balayer le ciel.",
     "keysToo": "Tu peux aussi utiliser les flèches du clavier.",
@@ -490,12 +488,12 @@
     "lastChange": "Le dernier changement",
     "index": "Toutes les étoiles",
     "indexShort": "Étoiles",
-    "indexHint": "Toutes les étoiles, par écrit (I)",
+    "indexHint": "Toutes les étoiles, par écrit",
     "wish": "Nouvelle étoile",
     "wishShort": "Nouvelle",
-    "wishHint": "Nouvelle étoile (N)",
     "addHere": "Ajouter une étoile ici",
     "drawer": "Toute la liste",
+    "main": "Principal",
     "stops": "Constellations",
     "alone": "Les étoiles seules"
   },

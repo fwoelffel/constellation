@@ -115,8 +115,9 @@ Weight and colour make the hierarchy more than size. The text of a field is at l
 
 The sky takes the top of the page, the lake and the valley its middle, and the hill rises under the words. The name and three words (“Every star”, “New star”, “Menu”) stand on the top edge. The voice speaks at the bottom left, over the plain side of the hill, 880px wide at most.
 
-- **Arrival, rest and end** show the whole sky. The **visit** turns towards one constellation at a time.
+- **Arrival, rest and end** show the whole sky. It is one view, under one name wherever a word or a dot leads to it: “The whole sky”, or “The whole galaxy”. “End the visit” is only said at rest, where it is already in view. On a phone, its dot leads to the arrival, and stays at the end once the visit is over. The **visit** turns towards one constellation at a time.
 - **Every star** is a page of its own. From 1000px, it stays beside the sky and takes up to 42% of the width.
+- **The Back button** of the browser closes the open star or page, and keeps what is written there. With nothing open, it leaves the app. The steps of the visit turn back with their own words.
 - **One galaxy** keeps the same views. A sentence above the others names it, with the way back to all of them.
 - **Below 640px**, a phone: one constellation per screen, whose stars are also written under it. The hill stays low, for the valley to be seen at every step: its words take 210px, and the list is a **drawer** that slides up over the sky. A short line on its edge says that there is more, and opens it. The hill only comes higher for what does not fit: the page of a star, one being written, a long sentence. At the top, a dot for each constellation leads to it; when they are too many for the width, an arrow that turns back and a count, “4 / 9”, take their place. “Undo” is only its mark there, as wide as a finger.
 

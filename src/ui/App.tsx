@@ -1,7 +1,7 @@
 // The size of the page, its typeface, and the evening.
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
+import type { FlagStore, ChoiceStore, DraftStore, SkyFormat, Visits, VisitStore, Written } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { skyOf, type GalaxyId } from "@/domain/galaxy";
 import { Air } from "./Air";
@@ -9,7 +9,6 @@ import { skyIn, zenithIn } from "./diorama/palette";
 import { useShown } from "./diorama/pictures";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
-import type { Written } from "./pages";
 import { isStill } from "./Scene";
 import { LIGHTS, nameOf, REVEALS, SEASONS, SECRETS, timeIn, type Light } from "./season";
 import { Visit } from "./Visit";
@@ -26,6 +25,7 @@ type Props = {
   valleyStore: ChoiceStore;
   goalsStore: ChoiceStore;
   listStore: FlagStore; // every star, beside the sky
+  draftStore: DraftStore;
   file: SkyFormat;
   isShared: boolean; // the sky comes from the address of the page: nothing here is kept
   onLanguage(): void; // the other one
@@ -65,7 +65,7 @@ export function App({ session, visits, visitStore, seasonStore, ambienceStore, v
 
   // Both outlive the evening, which may end before the server answers.
   const [written, setWritten] = useState<readonly Written[]>([]);
-  const [lost, setLost] = useState<readonly Written[]>([]);
+  const [lost, setLost] = useState(() => given.draftStore.load());
   const isIn = ({ id }: Written) => sky.some((g) => g.id === id);
   if (written.length > 0 && (notice || !written.every(isIn))) {
     // Without a notice, a star that is missing was taken out on purpose.

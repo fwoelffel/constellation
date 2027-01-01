@@ -30,7 +30,6 @@
     "lookAt": "Look at it alone",
     "title_one": "{{name}}, {{count}} of {{total}} lit",
     "title_other": "{{name}}, {{count}} of {{total}} lit",
-    "seeAll": "See the whole galaxy",
     "whole": "The whole galaxy"
   },
   "goal": {
@@ -476,7 +475,6 @@
     "next": "Next: {{title}}",
     "rest_one": "And the last one",
     "rest_other": "And the others",
-    "seeAll": "See the whole sky",
     "leave": "Leave the visit",
     "swipeToo": "You can also swipe the sky.",
     "keysToo": "You can also use the arrow keys.",
@@ -490,12 +488,12 @@
     "lastChange": "The last change",
     "index": "Every star",
     "indexShort": "Every star",
-    "indexHint": "Every star, in writing (I)",
+    "indexHint": "Every star, in writing",
     "wish": "New star",
     "wishShort": "New star",
-    "wishHint": "New star (N)",
     "addHere": "Add a star here",
     "drawer": "The whole list",
+    "main": "Main",
     "stops": "Constellations",
     "alone": "Stars on their own"
   },
