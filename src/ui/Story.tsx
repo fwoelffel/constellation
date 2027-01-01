@@ -4,7 +4,7 @@ import type { Galaxy, GalaxyId } from "@/domain/galaxy";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { lightOn, useOnceShown, withDraft, withUndo, type PageProps, type WritingProps } from "./pages";
+import { lightOn, useOnceShown, withDraft, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import {
   isAlone,
@@ -20,8 +20,8 @@ import {
   sayStar,
   sayTurned,
   sayUnlinked,
+  starOf,
   tell,
-  UNDO,
   type Edit,
   type Told,
 } from "./words";
@@ -228,7 +228,6 @@ export function Story({
     onWrong(null);
   };
   const isWrong = wrong !== null;
-  const told = answer && withUndo(answer);
   const onlyWithAll = t("page.onlyWithAll");
   const onceTheyDo = t("page.onceTheyDo");
   const mistake = <Wrong said={wrong} hands={repair} onDrop={editing !== null && stop} />;
@@ -392,7 +391,7 @@ export function Story({
           </p>
         )}
         <p className="tn-more tn-after" role="status">
-          {told && <Say said={told} hands={hands} />}
+          {answer && <Say said={answer.said} hands={hands} />}
         </p>
         <div className="tn-acts">
           <Path to="back" onPress={() => finish()}>
@@ -428,11 +427,12 @@ export function Story({
       });
     }
     if (editing) return sayStar(sky, goal, today, foundOf, true);
-    if (answer?.about !== id || !answer.canUndo) return sayStar(sky, goal, today, foundOf);
-    return answer.said.includes(UNDO) ? answer.said : [...sayStar(sky, goal, today, foundOf), " ", ...withUndo(answer)];
+    if (answer?.about !== id) return sayStar(sky, goal, today, foundOf);
+    // An answer that leaves the star out only tells what turned with it.
+    return answer.said.some((part) => starOf(part)?.id === id) ? answer.said : [...sayStar(sky, goal, today, foundOf), " ", ...answer.said];
   })();
   // About another star, the answer takes the place of what was said of it.
-  const aside = answer && answer.about !== id ? withUndo(answer) : null;
+  const aside = answer && answer.about !== id ? answer.said : null;
 
   return (
     <div className="tn-story" ref={box}>

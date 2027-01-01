@@ -34,6 +34,6 @@ it("leaves a title as it was written, whatever is in it", () => {
 });
 
 it("puts what can be pressed in its place in the sentence", () => {
-  const undo = { undo: true, words: "Undo" } as const;
-  expect(tell("index.renamed", { from: "a", to: "b", undo })).toEqual(["“a” is now “b”. ", undo, "."]);
+  const [day, helpers] = [{ more: "a day", at: "a" }, { more: "a star", at: "b" }];
+  expect(tell("answer.give", { day, helpers })).toEqual(["Give it ", day, ", or ", helpers, "."]);
 });

@@ -108,7 +108,6 @@ export type Hands = Readonly<{
   onOpen(id: GoalId): void;
   onDeed(deed: Deed): void;
   onSet(blank: Blank): void;
-  onUndo(): void;
   onMore(at: GoalId): void;
 }>;
 
@@ -159,13 +158,6 @@ export const Say = ({ said, hands, self, held, title }: SayProps) =>
         </Word>
       );
     if ("fold" in part) return <Unfold key={part.goals.map(({ id }) => id).join()} fold={part} onOpen={hands.onOpen} />;
-    if ("undo" in part)
-      return (
-        <Word key={i} kind="deed" onPress={hands.onUndo}>
-          <Mark of="back" />
-          {part.words}
-        </Word>
-      );
     if ("set" in part)
       return (
         <Word

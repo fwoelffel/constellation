@@ -1144,10 +1144,6 @@ p.tn-say:has(.tn-unfolded) + p.tn-more {
 .tn-late[data-after] {
   animation: tn-late 1.2s 4.2s both;
 } /* first, what was lit tonight comes back on the ground */
-/* While a title or a day is being written, undoing the change before it would take it along. */
-.tn-under:has(.tn-voice :is(.tn-ink:not(:empty), input[type="date"])) .tn-undo {
-  display: none;
-}
 .tn-hint {
   font-size: 16px;
   color: var(--tn-quiet);
@@ -1747,14 +1743,6 @@ select option {
   }
   .tn-edge .tn-do {
     font-size: 15px;
-  }
-  /* There is no room for both. */
-  .tn-edge:has(.tn-undo) h1 {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-  .tn-edge:has(.tn-dots, .tn-count) .tn-undo span {
-    display: none;
   }
   .tn-edge :is(h1, strong) {
     font-size: 15px;

@@ -6,10 +6,10 @@ import type { Goal, GoalId, Sky } from "@/domain/goal";
 import { t } from "./language";
 import type { Plan } from "./layout";
 import { Line, WriteLine } from "./Lines";
-import { useOnceShown, withUndo, type Draft, type PageProps, type WritingProps } from "./pages";
+import { useOnceShown, type Draft, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Say, Word, Wrong } from "./sentence";
 import { Trouble } from "./Trouble";
-import { sayRefusal, stars, tell, UNDO, type Told } from "./words";
+import { sayRefusal, stars, tell, type Told } from "./words";
 
 type EveryStarProps = Omit<PageProps, "draftRef"> &
   Pick<WritingProps, "onWritten"> & {
@@ -133,7 +133,7 @@ export function EveryStar({
       {!isBeside && (
         <div className="tn-index-said">
           <p role="status" data-answer={answer !== null || undefined} tabIndex={-1}>
-            {answer && <Say said={withUndo(answer)} hands={hands} />}
+            {answer && <Say said={answer.said} hands={hands} />}
           </p>
           <Wrong said={wrong} hands={hands} />
         </div>
@@ -142,7 +142,7 @@ export function EveryStar({
   );
 }
 
-/** Each galaxy in a sentence: it can be looked at alone. Once its name is pressed, it can be renamed, or let go without its stars. */
+/** Each galaxy in a sentence: it can be looked at alone. Once its name is pressed, it can be renamed or, once asked twice, let go without its stars. */
 function Galaxies({
   session,
   state,
@@ -158,6 +158,7 @@ function Galaxies({
   const [named, setNamed] = useState<Galaxy | null>(null); // as it was when its name was opened
   if (named && !galaxies.some((g) => g.id === named.id)) setNamed(null); // gone in another tab, with its field
   const [name, setName] = useState("");
+  const [isLeaving, setLeaving] = useState(false); // asked whether to delete it, in place of its name
   const [refusal, setRefusal] = useState<Told | null>(null); // of this name: said here, not over the sky
   const box = useRef<HTMLDivElement>(null);
   const onceShown = useOnceShown();
@@ -172,7 +173,7 @@ function Galaxies({
     const outcome = change(
       null,
       () => session.renameGalaxy(named.id, name),
-      () => tell("index.renamed", { from: named.name, to: name.trim(), undo: UNDO }),
+      () => tell("index.renamed", { from: named.name, to: name.trim() }),
     );
     if (outcome.ok) return true;
     onWrong(null);
@@ -203,6 +204,34 @@ function Galaxies({
       {galaxies.map((g) => {
         const count = sky.filter((goal) => goal.galaxyIds?.includes(g.id)).length;
         const words = { count, stars: stars(count) };
+        if (isLeaving && named?.id === g.id)
+          return (
+            <div key={g.id} role="group" aria-labelledby="tn-let-go">
+              <p className="tn-more" id="tn-let-go">
+                {t("index.ask", { ...words, name: g.name })}
+              </p>
+              <div className="tn-acts">
+                <Path to="back" onPress={stop}>
+                  {t("takeOut.keep")}
+                </Path>
+                <Word
+                  kind="deed"
+                  about={g.name}
+                  onPress={() => {
+                    const outcome = change(
+                      null,
+                      () => session.removeGalaxy(g.id),
+                      () => tell("index.gone", { ...words, name: g.name }),
+                    );
+                    if (outcome.ok) onSpeak();
+                  }}
+                >
+                  <Mark of="cross" />
+                  {t("index.letGo")}
+                </Word>
+              </div>
+            </div>
+          );
         return (
           <p className="tn-more" key={g.id}>
             {named?.id === g.id ? (
@@ -230,6 +259,7 @@ function Galaxies({
                   if (!keep()) return;
                   setNamed(g);
                   setName(g.name);
+                  setLeaving(false);
                   setRefusal(null);
                 }}
               >
@@ -244,16 +274,12 @@ function Galaxies({
                 about={g.name}
                 onPress={() => {
                   if (!keep()) return;
-                  setNamed(null);
-                  const { name: gone } = session.getState().galaxies.find(({ id }) => id === g.id)!; // it may just have changed
-                  if (
-                    change(
-                      null,
-                      () => session.removeGalaxy(g.id),
-                      () => tell("index.gone", { ...words, name: gone, undo: UNDO }),
-                    ).ok
-                  )
-                    onSpeak();
+                  const kept = session.getState().galaxies.find(({ id }) => id === g.id)!; // its name may just have changed
+                  setNamed(kept);
+                  setName(kept.name);
+                  setLeaving(true);
+                  setRefusal(null);
+                  focusOn(".tn-path"); // the safe answer
                 }}
               >
                 <Mark of="cross" />

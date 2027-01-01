@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import {
   alert, backToTheSky, begin, button, EIGHT_WEEKS_AGO, elsewhere, goal, heading, index, ink, inSky, line, mark, music,
-  named, open, saved, seedRaw, sky, trip, undo,
+  named, open, saved, seedRaw, sky, trip,
 } from "./helpers";
 
 test("a galaxy removed in another tab while it is being renamed does not hold the page", async ({ page }) => {
@@ -182,7 +182,7 @@ test("a line that is refused stays written, and Escape gives it up", async ({ pa
   await expect(index(page)).toBeVisible();
 });
 
-test("a galaxy is renamed, let go without its star, and brought back", async ({ page }) => {
+test("a galaxy is renamed, then let go without its star once it is asked twice", async ({ page }) => {
   const galaxies = [{ id: "m", name: "Music" }, { id: "w", name: "Work" }];
   await seedRaw(page, JSON.stringify({ version: 1, goals: [goal("p", "Piano", { galaxyIds: ["m"] }), goal("r", "Report")], galaxies }));
   await open(page);
@@ -201,12 +201,20 @@ test("a galaxy is renamed, let go without its star, and brought back", async ({ 
   await expect(button(page, "Delete it")).toHaveCount(1); // of the galaxy without stars: for the other, its name comes first
   await index(page).getByRole("button", { name: "Songs", exact: true }).click();
   await button(page, "Delete it").first().click();
+  const question = page.getByRole("group", { name: "Delete “Songs”? Its star will stay." });
+  await expect(question.getByRole("button", { name: "Keep it" })).toBeFocused(); // the safe answer
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await expect(index(page).getByRole("button", { name: "Songs", exact: true })).toBeFocused();
+  expect(await saved(page, "p")).toMatchObject({ galaxyIds: ["m"] });
+
+  await page.keyboard.press("Enter");
+  await button(page, "Delete it").first().click();
+  await question.getByRole("button", { name: "Delete it" }).click();
   await expect(page.getByText("“Songs” is deleted. Its star stays.")).toBeVisible();
   await expect(inSky(page, "Piano")).toBeVisible();
   await expect(index(page).getByRole("button", { name: "Songs", exact: true })).toHaveCount(0);
-  await undo(page).click();
-  await expect(index(page).getByRole("button", { name: "Songs", exact: true })).toBeVisible();
-  expect(await saved(page, "p")).toMatchObject({ galaxyIds: ["m"] });
+  expect((await saved(page, "p"))!.galaxyIds ?? []).toEqual([]);
 
   await inSky(page, "Report").click();
   await button(page, "put it in a galaxy").click();

@@ -41,23 +41,7 @@ test("a change made on an old sky is refused, told, and overwrites nothing", asy
   await light(page);
   await expect(page.getByText(outdated)).toBeVisible();
   await expect(isLit(page)).toHaveCount(0);
-  await expect(button(page, "Undo")).toHaveCount(0);
   await expect(inSky(page, "Piano, to do")).toBeVisible();
-  expect(onDisk()).toBe(before);
-});
-
-test("undo does not overwrite what another device wrote meanwhile", async ({ page }) => {
-  write([goal("p", "Piano")]);
-  await open(page);
-  await light(page);
-  await expect(isLit(page)).toBeVisible();
-  await expect.poll(onDisk).toContain('"done":true');
-  const before = await addElsewhere(page, "Cycling");
-
-  await button(page, "Undo").click();
-  await expect(page.getByText(outdated)).toBeVisible();
-  await expect(page.getByText("is as it was.")).toHaveCount(0);
-  await expect(inSky(page, "Piano, done")).toBeVisible();
   expect(onDisk()).toBe(before);
 });
 

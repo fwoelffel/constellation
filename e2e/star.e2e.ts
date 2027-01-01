@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   alert, backToTheSky, begin, button, elsewhere, goal, heading, index, ink, inSky, kept, line, music, named, open, press, saved,
-  seedRaw, sky, tabTo, undo,
+  seedRaw, sky, tabTo,
 } from "./helpers";
 
 test("a star page changes its title and its day; a refusal keeps the text, and Escape gives it up", async ({ page }) => {
@@ -274,12 +274,9 @@ test("a star is linked to others, then unlinked, with the keyboard only", async 
   await press(page, button(page, "Unlink").first());
   await expect(page.getByText("“Piano” no longer helps “Finish the book”.")).toBeVisible();
   expect(await saved(page, "p")).toMatchObject({ parentIds: ["t"] });
-  await press(page, undo(page), "Space");
-  await expect(button(page, "Unlink")).toHaveCount(2);
-  expect(await saved(page, "p")).toMatchObject({ parentIds: ["t", "b"] });
 });
 
-test("a star leaves the sky once it is asked twice, without those it is linked to, and can come back", async ({ page }) => {
+test("a star leaves the sky once it is asked twice, without those it is linked to", async ({ page }) => {
   await open(page, [goal("m", "Marathon"), goal("h", "Half marathon", { parentIds: ["m"] }), goal("i", "Intervals", { parentIds: ["h"] })]);
   await inSky(page, "Half marathon").press("Enter");
   await press(page, button(page, "Details"));
@@ -302,10 +299,6 @@ test("a star leaves the sky once it is asked twice, without those it is linked t
   await expect(inSky(page, "Half marathon")).toHaveCount(0);
   await expect(inSky(page, "Marathon")).toBeVisible();
   expect(await saved(page, "i")).toMatchObject({ parentIds: [] });
-  await press(page, undo(page));
-  await expect(page.getByText("“Half marathon” is back in the sky.")).toBeVisible();
-  expect(await saved(page, "h")).toMatchObject({ parentIds: ["m"] });
-  expect(await saved(page, "i")).toMatchObject({ parentIds: ["h"] });
 });
 
 test("a star that has failed keeps its place, its links and its day, until it is tried again", async ({ page }) => {
@@ -331,7 +324,7 @@ test("a star that has failed keeps its place, its links and its day, until it is
   await expect(inSky(page, "Club, to do")).toBeVisible();
 });
 
-test("a star that lights up only with all its stars lights them too, and undo takes them all back", async ({ page }) => {
+test("a star that lights up only with all its stars lights them too", async ({ page }) => {
   await open(page, [goal("m", "Move house"), goal("b", "Boxes", { parentIds: ["m"], done: true }), goal("v", "Van", { parentIds: ["m"] })]);
   await inSky(page, "Move house").click();
   await button(page, "Details").click();
@@ -340,9 +333,6 @@ test("a star that lights up only with all its stars lights them too, and undo ta
   await heading(page).getByRole("button", { name: "Light it", exact: true }).click();
   await expect(page.getByText("“Move house” is lit, and so is “Van”.")).toBeVisible();
   await expect(inSky(page, "Van, done")).toBeVisible();
-  await undo(page).click();
-  await expect(inSky(page, "Van, to do")).toBeVisible();
-  await expect(inSky(page, "Boxes, done")).toBeVisible();
 });
 
 test("the focus has moved before the next key, without waiting for a frame", async ({ page }) => {
