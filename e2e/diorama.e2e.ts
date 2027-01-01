@@ -60,6 +60,34 @@ test("it rains on some evenings, but not when motion is reduced", async ({ page 
   await expect(rain).toBeHidden();
 });
 
+test("a shooting star crosses the clear nights, each time elsewhere, unless the valley is held", async ({ page }) => {
+  await visit(page);
+  const shooting = page.locator(".tn-shooting");
+  const place = () => shooting.getAttribute("style");
+  const first = await place();
+  // It waits for more than a minute: the test goes straight to its end.
+  await shooting.evaluate((star) => star.getAnimations()[0]!.finish());
+  await expect.poll(place).not.toBe(first);
+  await expect(shooting).not.toHaveCSS("animation-name", "none");
+  await button(page, "Every star").click();
+  await button(page, "Hold the valley still").click();
+  await expect(shooting).toHaveCSS("animation-name", "none");
+  await expect(shooting).toHaveCSS("opacity", "0");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(shooting).toHaveCount(0);
+});
+
+test("no shooting star crosses the rain, nor a sky whose motion is reduced", async ({ page }) => {
+  await visit(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".tn-shooting")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".tn-shooting")).toHaveCSS("opacity", "0");
+  await page.clock.setFixedTime(new Date("2027-05-21T21:00:00+02:00"));
+  await page.reload();
+  await expect(stage(page)).toHaveAttribute("data-there", "true");
+  await expect(page.locator(".tn-shooting")).toHaveCount(0);
+});
+
 test("the season before stays until the pictures of the next one are there, which the menu downloads beforehand", async ({ page }) => {
   let send = () => {};
   const isSent = new Promise<void>((resolve) => (send = resolve));
