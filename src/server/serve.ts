@@ -10,6 +10,7 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".avif": "image/avif",
   ".webmanifest": "application/manifest+json",
   ".woff2": "font/woff2",
 };
@@ -28,7 +29,7 @@ async function readApp(dist: string) {
           "X-Content-Type-Options": "nosniff",
         };
         const body = await readFile(join(parentPath, name));
-        const isPacked = [".woff2", ".png"].includes(extname(name));
+        const isPacked = [".woff2", ".png", ".avif"].includes(extname(name));
         return [path, { headers, body, zipped: isPacked ? null : gzipSync(body) }] as const;
       }),
     ),
