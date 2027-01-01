@@ -94,6 +94,7 @@ The valley is a cosy model seen from 27 m up: simple shapes in many shades, a li
 - **What waits for its star** is a dark shape by night, whose windows are not lit, and a white model with pencil edges by day. The ground it stands on is dark too by night, until the light of its star reaches it.
 - **The hill** is a tile of grass bent along its edge on a canvas. It fades to one colour under the words, which keep their contrast. By night, the lantern lights what stands next to it.
 - **The weather** has petals in spring, leaves in autumn, large flakes by day in winter and a shower one day in six the rest of the year, whose sky stays pale enough for the words. By night, petals, leaves and flakes stay under the hills or small: they must not pass for stars.
+- **A shooting star** crosses the sky on a clear night, every two minutes or so: a cold trail that thins out behind a faint glow, for a second, then a little dust. It has no rays and stays behind the stars and the mountains.
 - **While its pictures are downloaded**, the season and the light before stay on the page. When the app opens, the ground comes first, then what stands on it. Opening the menu downloads the other seasons and the other light.
 - **When the device is slow**, after a rotation under 30 frames a second, there is less rain and fewer fireflies, then none, and the hill is less fine (`pace.ts`). What stands in the valley stays.
 
