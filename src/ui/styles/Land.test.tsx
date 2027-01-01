@@ -4,6 +4,7 @@ import type { Goal, IsoDate, Sky } from "@/domain/goal";
 import { foundOf } from "@/ui/found";
 import { Land as Classic } from "./classic/Land";
 import { Land as Diorama } from "./diorama/Land";
+import { GROUNDS, isWooded, STAGE } from "./diorama/pictures";
 import { Land as Paper } from "./paper/Land";
 import { crest, planSky, type Size } from "@/ui/layout";
 import { timeOf, type Light, type Reveal } from "@/ui/season";
@@ -166,3 +167,36 @@ describe.each([["classic", Classic], ["paper", Paper], ["diorama", Diorama]] as 
     }, 60_000); // the whole valley, drawn many times: slow on the CI
   });
 });
+
+it.each([["2027-01-18", DESKTOP], ["2027-07-03", DESKTOP], ["2027-01-18", PHONE], ["2027-07-03", PHONE]] as const)(
+  "the people on the lake of the diorama are on the water of its pictures, before no tree (%s, %o)",
+  (day, size) => {
+    let count = 0;
+    for (const seed of SEEDS) {
+      const sky = skyOf(seed);
+      const plan = planSky(sky, size, false);
+      const html = renderToStaticMarkup(
+        <Diorama plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light: "day" }} reveal={null} hasTurned={false} />,
+      );
+      const s = size === PHONE ? 1 : (size.h - plan.horizon) / STAGE.deep;
+      const lefts = (name: string) => [...html.matchAll(new RegExp(`/${name}-[^"]*" x="(-?\\d+)"`, "g"))].map(([, x]) => Number(x));
+      const [meadows, glens] = [lefts("meadow"), lefts("glen")];
+      expect(meadows.length).toBeGreaterThan(0);
+      const isTree = (x: number) => {
+        const glen = glens.find((left) => x > left + 80 * s && x < left + 680 * s);
+        return glen === undefined ? isWooded("meadow", (x - meadows[0]!) / s) : isWooded("glen", (x - glen) / s + GROUNDS.glen.x);
+      };
+      const people = html.split("tn-people")[1]!.split("</svg>")[0]!;
+      for (const scene of people.split(/<g class="tn-come"[^>]*>/).slice(1)) {
+        if (!/tn-fallen|tn-row|tn-stroke/.test(scene)) continue;
+        const { x, y } = spot(scene);
+        const [rx = 0, second = 0] = far(scene);
+        const ry = isSkating(scene) ? second : 0;
+        expect(y - ry, `sky ${seed}`).toBeGreaterThan(plan.horizon + (STAGE.lake - STAGE.horizon) * s);
+        for (let at = -1; at <= 1; at += 0.05) expect(isTree(x + at * rx), `sky ${seed}`).toBe(false);
+        count++;
+      }
+    }
+    expect(count, "how many were seen").toBeGreaterThan(2);
+  },
+);
