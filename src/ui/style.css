@@ -1552,7 +1552,7 @@ select option {
   height: 4px;
   border-radius: 2px;
   background: var(--tn-speech);
-  opacity: 0.55;
+  opacity: 0.85; /* 3:1 on wet grass by day, and on lit snow by night */
 }
 .tn-tour h2 {
   margin: 0;
