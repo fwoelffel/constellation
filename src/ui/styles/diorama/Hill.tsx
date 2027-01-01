@@ -1,6 +1,6 @@
 // The hill you stand on, under the words, in front of every view: its grass, bent along the edge, and what stands there. Drawn once, on a canvas of its own.
 import { memo, useEffect, useRef } from "react";
-import { crest, hasRoom, isPhone, voiceTop, type Size } from "@/ui/layout";
+import { crest, hasRoom, isPhone, liftOf, voiceTop, type Size } from "@/ui/layout";
 import { Cat } from "@/ui/Nature";
 import { between, comesOn, type Look } from "@/ui/season";
 import type { HillProps } from "@/ui/styles";
@@ -37,7 +37,8 @@ const smooth = (t: number) => {
 
 type Drawing = Readonly<{ size: Size; index: number; look: Look; isRain: boolean; pad: number; top: number; scale: number }>;
 function draw(pen: CanvasRenderingContext2D, { size, index, look, isRain, pad, top, scale }: Drawing, grass: readonly HTMLImageElement[], sheet: HTMLImageElement | null) {
-  const { w: W, h: H } = size;
+  const { w: W } = size;
+  const H = size.h + liftOf(size);
   const [full, phone] = [W + 2 * pad, isPhone(size)];
   const edge = (x: number) => crest(size, x - pad);
   pen.setTransform(scale, 0, 0, scale, 0, -top * scale);
@@ -123,7 +124,8 @@ export const Hill = memo(function Hill({ size, index, period, look, today }: Hil
   const paper = useRef<HTMLCanvasElement>(null);
   const spare = useSpare();
   const isRain = isRainy(today, look);
-  const { w: W, h: H } = size;
+  const { w: W } = size;
+  const H = size.h + liftOf(size); // there is grass under it too when it comes higher
   const pad = Math.round(0.3 * W); // on each side, for the slope to go on while the view turns
   const top = voiceTop(size, false) - 20 - TALL;
   useEffect(() => {

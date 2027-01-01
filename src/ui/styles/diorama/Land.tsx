@@ -4,7 +4,7 @@ import type { GoalId } from "@/domain/goal";
 import { chance, seedOf } from "@/ui/chance";
 import type { Company } from "@/ui/company";
 import { isByWater } from "@/ui/found";
-import { crest, isPhone } from "@/ui/layout";
+import { crest, isPhone, voiceTop } from "@/ui/layout";
 import { Life, type Lamps } from "@/ui/Life";
 import { Firefly, Geese, Mist, Swallows } from "@/ui/Nature";
 import { Turning } from "@/ui/Scene";
@@ -45,6 +45,9 @@ function Cut({ sheet, name }: { sheet: string; name: string }) {
     </svg>
   );
 }
+/** How far the meadow goes under the horizon, on the stage: on a phone, nothing is drawn further down. */
+const MEADOW = GROUNDS.meadow.y + GROUNDS.meadow.h - STAGE.horizon;
+
 export const Land = memo(function Land(props: LandProps) {
   const { plan, sky, today, look, reveal } = props;
   const spare = useSpare();
@@ -57,7 +60,7 @@ export const Land = memo(function Land(props: LandProps) {
   const id = `${whole ? "tn-whole" : "tn-near"}-${light}-${time}`; // two of them are there at once while one fades
   const depth = H - horizon;
   /** How large the stage is on this page. */
-  const s = phone ? (whole ? 0.7 : 1) : depth / STAGE.deep;
+  const s = phone ? (whole ? Math.max(0.7, (voiceTop(size, false) - horizon) / MEADOW) : 1) : depth / STAGE.deep;
   const down = (y: number) => horizon + (y - STAGE.horizon) * s;
   /** On a phone, the near bank goes higher over the lake: the words leave it little room. */
   const rise = phone && !whole ? 18 : 0;
