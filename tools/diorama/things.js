@@ -235,13 +235,13 @@ const stones = () => {
 };
 const jetty = () => {
   const k = new T.Group(),
-    j = deck(15, 2.4, 0, 2.6);
+    j = deck(15, 2.4, 0, 0.5);
   j.rotation.y = 1.5708;
   k.add(j, rail([-1.1, 0, 7], [-1.1, 0, -7.2]), box(0.18, 2.7, 0.18, "#5c3f2e", 1.15, 0, -7.1), box(0.9, 0.12, 0.12, "#5c3f2e", 0.8, 2.5, -7.1));
   const l = new T.Mesh(new T.BoxGeometry(0.34, 0.46, 0.34), lampM);
   l.position.set(0.5, 2.15, -7.1);
   const o = group(bake(k), l, ...glow(0.5, 2.6, -6.4, 40, 14));
-  o.position.set(0, 0.95, -7);
+  o.position.set(0, 0.5, -7); // low over the water, its legs no longer than that
   o.rotation.y = -0.25;
   return group(o);
 };

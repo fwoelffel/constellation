@@ -45,9 +45,10 @@ feat(adapters)!: keep one file per galaxy
 - **Rules of goals and links live in `src/domain/`**, as pure functions that return a `Result`. The interface shows the refusal; it does not decide it.
 - **Skies already saved must keep opening.** A new field is optional, `parseSky` checks it, and a test opens a sky without it.
 - **Sentences built from data** go in `src/ui/wording.ts`.
-- **What lives in the valley goes through nothing.** Before adding or moving people, animals or boats:
-  - find their place with `rinkOf` (on the lake), `walkOf` (along it), `patchOf` (on the ground) or `runOf` (a slope) of `src/ui/valley.tsx`, never with coordinates of your own, and check all of their way, with their width and height, not only its middle;
-  - the trees, fences and shores painted in a picture are unknown to the code: `src/ui/diorama/Land.tsx` declares them in its `Ground` (`lake`, `isHidden`, `isRough`, `clearings`). Something new on a picture is declared there too;
+- **What stands or lives in the valley goes through nothing**: not the water, not what is painted, not one another. Before adding or moving a thing, people, animals or boats:
+  - what a star brings gets its place from `roomOn` of `src/ui/diorama/room.ts`, with the width it has in the scene (`sizes` of `places.json`);
+  - find the place of who lives there with `rinkOf` (on the lake), `walkOf` (along it), `patchOf` (on the ground) or `runOf` (a slope) of `src/ui/valley.tsx`, never with coordinates of your own, and check all of their way, with their width and height, not only its middle;
+  - the code only knows of what is painted in a picture what it is told: `tools/diorama/valley.js` lists the trees, the fences, the boats and the streams, which `make.mjs` writes in `places.json`, and `src/ui/diorama/Land.tsx` gives them to the valley in its `Ground` (`lake`, `isTaken`, `afloat`, `isHidden`, `isRough`, `clearings`). Something new on a picture is declared there too;
   - when there is no room, they do not come: another scene does;
   - test it on many skies in `src/ui/diorama/Land.test.tsx`, then look at the whole way, not one moment of it, near and from afar, on a computer and on a phone.
 - **Accessibility is part of the change**: keyboard, visible focus, a name for screen readers, "Reduce motion", and no state given by colour alone.

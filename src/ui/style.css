@@ -2351,26 +2351,26 @@ select option {
   from,
   14% {
     opacity: 0;
-    transform: translate(-9px, -1px);
+    transform: translate(-18px, -4px);
   }
   14.1% {
     opacity: 1;
   }
   26% {
     opacity: 1;
-    transform: translate(9px, -42px) scale(0.88);
+    transform: translate(14px, -28px) scale(0.88);
   }
   26.1%,
   to {
     opacity: 0;
-    transform: translate(9px, -42px) scale(0.88);
+    transform: translate(14px, -28px) scale(0.88);
   }
 }
 @keyframes tn-leap {
   from,
   26% {
     opacity: 0;
-    transform: translate(9px, -42px) scale(0.88);
+    transform: translate(14px, -28px) scale(0.88);
   }
   26.1% {
     opacity: 1;

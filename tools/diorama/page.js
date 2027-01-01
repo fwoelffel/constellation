@@ -1,5 +1,5 @@
 // One look, piece after piece: `make.mjs` opens this page and asks for each.
-import { BROOK, brookScene, FAR, farShore, glenScene, hillScene, MEADOW, meadowScene, shoreline, slots, clearing, trees } from "./valley.js";
+import { afloat, BROOK, brookScene, FAR, farShore, glenScene, hillScene, MEADOW, meadowScene, shoreline, slots, clearing, stands, streams, trees } from "./valley.js";
 import * as T from "three";
 import { group, mesh, soil } from "./kit.js";
 import { lampM } from "./homes.js";
@@ -66,9 +66,9 @@ const PIECES = {
     ),
   // A stream from the lake, where a bridge has no river to cross.
   brook: async () =>
-    finish(await wide(brookScene(), { x: 640, y: 556, w: 160, h: 176, tile: 160, far: 150, reach: 60 }), (x, y) => {
-      const { at, half } = BROOK(556 + y / S);
-      return ss(1.95, 1.45, Math.abs(640 + x / S - at) / half) * ss(556, 562, 556 + y / S) * ss(732, 690, 556 + y / S);
+    finish(await wide(brookScene(), { x: 640, y: 546, w: 160, h: 186, tile: 160, far: 150, reach: 60 }), (x, y) => {
+      const { at, half } = BROOK(546 + y / S);
+      return ss(2.1, 1.5, Math.abs(640 + x / S - at) / half) * ss(732, 690, 546 + y / S);
     }),
   clouds: () => clouds(),
 };
@@ -228,12 +228,25 @@ const joined = (parts) =>
       else all.push([from, to]);
       return all;
     }, []);
+/** How far each thing goes from its foot, at ten units a metre: to the left, to the right, up and down on the ground, and how high it is. */
+const sizes = () =>
+  Object.fromEntries(
+    Object.entries(THINGS)
+      .filter(([name, { isOnly }]) => !isOnly && !HILL.includes(name) && name !== "heron" && name !== "sails")
+      .map(([name, { d, make }]) => {
+        reseed(name.length * 31 + name.charCodeAt(0));
+        const { min, max } = new T.Box3().setFromObject(group(make())),
+          flat = EYE / d; // how the ground is seen there
+        return [name, [-min.x, max.x, -min.z * flat, max.z * flat, max.y].map((v) => Math.round(v * 10))];
+      }),
+  );
 window.ground = () => {
+  for (const list of [trees.meadow, trees.glen, stands.meadow, stands.glen, afloat]) list.length = 0; // a picture drawn on this page has already told them
   reseed("meadow".length);
   meadowScene();
   reseed("glen".length);
   glenScene();
-  return { shoreline: shoreline(20), slots, clearing, trees: { meadow: joined(trees.meadow), glen: joined(trees.glen) } };
+  return { shoreline: shoreline(20), slots, clearing, trees: { meadow: joined(trees.meadow), glen: joined(trees.glen) }, stands, afloat, streams, sizes: sizes() };
 };
 /** A ground, and by night what no star has lit of it: the same in the dark, half as fine. */
 window.make = async (name) => {

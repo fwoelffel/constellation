@@ -9,10 +9,11 @@ import { Life, type Lamps } from "@/ui/Life";
 import { Firefly, Geese, Mist, Swallows } from "@/ui/Nature";
 import { Turning } from "@/ui/Scene";
 import { comesOn, ownSeason, shareOf } from "@/ui/season";
-import { ALL, POOL, spotOf, useLights, valleyOf, type Ground, type LandProps, type Thing } from "@/ui/valley";
+import { ALL, isFrozenIn, POOL, spotOf, useLights, valleyOf, type Ground, type LandProps, type Thing } from "@/ui/valley";
 import { useSpare } from "./pace";
 import { isRainy } from "./Weather";
-import { CLEARING, GROUNDS, groundsOf, isWooded, nameOf, placeOf, sheetOf, shoreAt, SLOTS, STAGE, urlOf, useLoaded, type GroundName, type Slot } from "./pictures";
+import { AFLOAT, CLEARING, GROUNDS, groundsOf, isWooded, nameOf, placeOf, sheetOf, shoreAt, SLOTS, STAGE, STANDS, urlOf, useLoaded, type GroundName, type Slot } from "./pictures";
+import { roomOn, type Painted } from "./room";
 
 /** For the paths: a tenth of a pixel is enough. */
 const n = (value: number) => value.toFixed(1);
@@ -77,12 +78,17 @@ export const Land = memo(function Land(props: LandProps) {
   /** The glens, by the place of their left edge: where a home stands in the open, and at the right of the whole valley. */
   const glens: number[] = [];
   const settle = (thing: Thing, [u, y, metre]: Slot, left: number): Thing => ({ ...thing, x: left + (u - GROUNDS.glen.x) * s, y: down(y), k: (metre * s) / 10, depth: (y - STAGE.horizon) / STAGE.deep });
+  /** What can still be seen there above the hill and the bench, which is there on one side of the hill in four, for a thing of this constellation. */
+  const lowAt = (x: number, stop: number) => {
+    const seen = whole ? x : x - plan.stops[stop]!.centre + W / 2;
+    const { spot, small } = spotOf(size);
+    const isBehindBench = (whole || plan.stops[stop]!.hill % 4 === 0) && seen > spot - 125 * small && seen < spot + 80 * small;
+    return Math.min(H - 14, crest(size, seen) - (isBehindBench ? 70 * small : 6));
+  };
   /** Up on the strip of land above the hill, and the bench, of the first evening view: the whole valley is planned for a lower hill. */
   const lift = (thing: Thing): Thing => {
     const x = whole ? thing.x : thing.x - plan.stops[thing.stop]!.centre + W / 2;
-    const { spot, small } = spotOf(size);
-    const isBehindBench = (whole || thing.stop === 0) && x > spot - 125 * small && x < spot + 80 * small;
-    const [top, low, planned] = [shore(thing.x), crest(size, x) - (isBehindBench ? 70 * small : 6), Math.max(thing.y, Math.min(H - 14, crest(size, x, whole) - 8))];
+    const [top, low, planned] = [shore(thing.x), lowAt(thing.x, thing.stop), Math.max(thing.y, Math.min(H - 14, crest(size, x, whole) - 8))];
     if (thing.y <= top || low >= planned) return thing;
     const y = top + (thing.y - top) * Math.max(0.12, (low - top) / (planned - top));
     return { ...thing, y, k: (thing.k * sizeAt(y)) / sizeAt(thing.y), depth: (y - horizon) / depth };
@@ -92,21 +98,43 @@ export const Land = memo(function Land(props: LandProps) {
     const left = glens.find((one) => x > one + 80 * s && x < one + 680 * s);
     return left === undefined ? isWooded("meadow", alongMeadow(x)) : isWooded("glen", (x - left) / s + GROUNDS.glen.x);
   };
-  /** What stands by the water goes where the lake comes in, rather than behind a tree of the bank. In the whole valley, the rest keeps out of the bays, where the hill leaves it no ground. */
-  const moor = (thing: Thing, _: number, all: readonly Thing[]): Thing => {
-    if (!isByWater(thing.kind) && !whole) return thing;
-    const worth = (x: number) =>
-      isByWater(thing.kind) ? shore(x) - (isHidden(x) || isHidden(x + 22 * thing.k) ? 40 : 0) : 2 * Math.min(0, ...[-30, 0, 30].map((off) => crest(size, x + off * thing.k) - 34 * s - shore(x + off * thing.k)));
-    const cost = (x: number) => 0.12 * Math.abs(x - thing.x) + (all.some((one) => one !== thing && Math.abs(one.x - x) < 46 * thing.k) ? 60 : 0) - worth(x);
-    const reach = (phone ? 90 : 150) * s;
-    const x = Array.from({ length: 31 }, (_, i) => thing.x + (i / 15 - 1) * reach).reduce((best, one) => (cost(one) < cost(best) ? one : best), thing.x);
-    return { ...thing, x, y: thing.y + shore(x) - shore(thing.x) };
+  /** What the pictures of the ground show, once it is known where they are. */
+  const paint = (meadow: readonly (readonly number[])[], glen: readonly (readonly number[])[]): Painted[] => {
+    const at = (left: number) => ([u, y, half, high]: readonly number[]): Painted => ({ x: left + u! * s, y: down(y!) - rise, half: half! * s, high: high! * s });
+    const w = GROUNDS.meadow.w * s;
+    return [
+      ...starts.flatMap(({ from, start }, i) => {
+        const to = starts[i + 1]?.from ?? width;
+        const first = Math.floor((from - start) / w);
+        return Array.from({ length: Math.floor((to - start) / w) - first + 1 }, (_, j) => start + (first + j) * w)
+          .flatMap((left) => meadow.map(at(left)))
+          .filter(({ x }) => x >= from && x < to && !glens.some((left) => x > left + 105 * s && x < left + 660 * s));
+      }),
+      ...glens.flatMap((left) => glen.map(at(left - GROUNDS.glen.x * s))),
+    ];
   };
-  /** Not in the river of the glen, but on this side of its spring. */
-  const leave = (thing: Thing): Thing => {
-    const y = down(592);
-    const isInRiver = thing.y > y && glens.some((left) => thing.x > left + 80 * s && thing.x < left + 260 * s);
-    return isInRiver ? { ...thing, y, k: (thing.k * sizeAt(y)) / sizeAt(thing.y), depth: (y - horizon) / depth } : thing;
+  /** The valley with its streams, once `arrange` is done. */
+  let room!: ReturnType<typeof roomOn>;
+  /** Puts these where the ground keeps a place for them, if they fit, then finds room for the others: first what has to be by the water, then the widest. */
+  const settleAll = (all: readonly Thing[], wanted: (thing: Thing) => Thing, fixed: ReadonlyMap<Thing, Thing> = new Map()): readonly Thing[] => {
+    room = roomOn(
+      {
+        s,
+        up: (y) => STAGE.horizon + (y + rise - horizon) / s,
+        down: (y) => down(y) - rise,
+        shore,
+        sizeAt,
+        low: lowAt,
+        sides: (stop) => (whole ? [2, W - 2] : [plan.stops[stop]!.x0 + 2, plan.stops[stop]!.x0 + plan.stops[stop]!.w - 2]),
+        painted: paint(STANDS.meadow, STANDS.glen),
+        afloat: paint(AFLOAT, []),
+      },
+      glens.map((left) => ({ ground: "glen", left: left - GROUNDS.glen.x * s })),
+    );
+    const found = new Map([...fixed].filter(([, thing]) => room.keep(thing)));
+    const rankOf = ({ kind }: Thing) => (kind === "bridge" ? 0 : isByWater(kind) ? 1 : LAMPS[kind] ? 2 : 3);
+    for (const thing of all.filter((one) => !found.has(one)).toSorted((a, b) => rankOf(a) - rankOf(b))) found.set(thing, room.place(fixed.get(thing) ?? wanted(thing), fixed.get(thing)?.y));
+    return all.map((thing) => found.get(thing)!);
   };
   const clearings = (host: Thing) =>
     glens
@@ -125,7 +153,10 @@ export const Land = memo(function Land(props: LandProps) {
       const start = Array.from({ length: 60 }, (_, i) => -30 * i * s).reduce((best, one) => (startOf(one) < startOf(best) ? one : best), 0);
       const before = all.map(({ x }) => shore(x));
       starts[0] = { from: 0, start };
-      return all.map((thing, i) => ({ ...thing, y: thing.y + shore(thing.x) - before[i]! })).map(moor).map(lift);
+      return settleAll(
+        all.map((thing, i) => ({ ...thing, y: thing.y + shore(thing.x) - before[i]! })),
+        lift,
+      );
     }
     if (!whole) {
       const lefts = new Map(all.filter(({ isHome }) => isHome).map((home) => [home.stop, home.x - (SLOTS.home[0] - GROUNDS.glen.x) * s]));
@@ -133,24 +164,21 @@ export const Land = memo(function Land(props: LandProps) {
       const before = all.map(({ x }) => shore(x));
       glens.forEach((left, i) => (starts[i] = { from: i === 0 ? 0 : glens[i - 1]! + GROUNDS.glen.w * s * 0.55, start: left - GROUNDS.glen.x * s }));
       const turned = new Map(all.map(({ key, x }, i) => [key, shore(x) - before[i]!])); // the bank is no longer the one they were placed on
-      return all.map(moor).map((thing) => {
-        const left = lefts.get(thing.stop);
-        if (left !== undefined && thing.isHome) return settle(thing, SLOTS.home, left);
-        if (left !== undefined && thing.kind === "bridge" && thing.x > left + 60 * s) return settle(thing, SLOTS.ford, left);
-        return leave(lift({ ...thing, y: thing.y + turned.get(thing.key)! }));
-      });
+      return settleAll(
+        all,
+        (thing) => lift({ ...thing, y: thing.y + turned.get(thing.key)! }),
+        new Map(all.filter(({ isHome }) => isHome).map((home) => [home, settle(home, SLOTS.home, lefts.get(home.stop)!)])),
+      );
     }
     const left = W - (STAGE.width - GROUNDS.glen.x) * s;
     glens.push(left);
     const homes = all.filter(({ kind, x }) => LAMPS[kind] && x > left).toSorted((a, b) => b.x - a.x);
     const slots = [SLOTS.near, SLOTS.home, SLOTS.mid, SLOTS.far];
-    return all.map(moor).map((thing, i) => {
-      const slot = slots[homes.indexOf(all[i]!)] ?? (thing.kind === "bridge" && thing.x > left ? SLOTS.ford : null);
-      return slot ? settle(thing, slot, left) : leave(lift(thing));
-    });
+    return settleAll(all, lift, new Map(homes.slice(0, slots.length).map((home, i) => [home, settle(home, slots[i]!, left)])));
   };
-  const { things, company, homes, views, isBehind, flightOf, moves, isFrozen } = valleyOf(props, { shore, lake: down(STAGE.lake), isHidden, fold, sizeAt, lamps: LAMPS, glow: `url(#${id}-lamp)`, arrange, clearings, isRough, isOut });
-  const brooks = things.filter(({ kind, y }) => kind === "bridge" && y !== down(SLOTS.ford[1])); // that one has the river
+  const afloat = () => (isFrozenIn(time) ? [] : paint(AFLOAT, []));
+  const { things, company, homes, views, isBehind, flightOf, moves, isFrozen } = valleyOf(props, { shore, lake: down(STAGE.lake), isHidden, fold, sizeAt, lamps: LAMPS, glow: `url(#${id}-lamp)`, arrange, clearings, isRough, isTaken: (at) => room.isTaken(at), afloat, isOut });
+  const brooks = room.streams.filter(({ ground: kind }) => kind === "brook").map(({ left }) => left + GROUNDS.brook.x * s);
 
   /** Places drawn at random, the same at each drawing. */
   const scatter = (count: number, w: number) => Array.from({ length: Math.round(count) }, (_, i) => chance(i * 3.7 + count) * w);
@@ -180,12 +208,9 @@ export const Land = memo(function Land(props: LandProps) {
           </svg>
         );
       })}
-      {picture(
-        "brook",
-        brooks.map(({ x }) => x - (GROUNDS.brook.w / 2) * s),
-        state,
-      )}
       {picture("glen", glens, state)}
+      {/* A brook starts at the edge of the lake. */}
+      <g clipPath={`url(#${id}-land)`}>{picture("brook", brooks, state)}</g>
     </>
   );
 
@@ -268,6 +293,11 @@ export const Land = memo(function Land(props: LandProps) {
             return (
               <svg style={{ position: "absolute", top }} width={width} height={H - top} viewBox={`0 ${top} ${width} ${H - top}`} aria-hidden="true">
                 <defs>
+                  <clipPath id={`${id}-land`}>
+                    {brooks.map((left) => (
+                      <path key={left} d={`M${n(left)} ${H}${Array.from({ length: 33 }, (_, i) => left + (i * GROUNDS.brook.w * s) / 32).map((x) => `L${n(x)} ${n(shore(x))}`).join("")}V${H}z`} />
+                    ))}
+                  </clipPath>
                   {masks(far, by, ({ goal }) => ({ cx: plan.xs.get(goal.id)!, cy: horizon + 20 * k, rx: (whole ? 170 : 270) * k, ry: 150 * k }))}
                   {masks(near, by, (thing) => ({ cx: thing.x, cy: thing.y - POOL.up * thing.k, rx: POOL.rx * thing.k * 1.5, ry: POOL.ry * thing.k * 1.5 }))}
                   <g id={`${id}-far`}>{picture("far", shores)}</g>
@@ -294,16 +324,20 @@ export const Land = memo(function Land(props: LandProps) {
               {...flags(goal)}
               style={{ ...delay(goal, isMain ? 500 : 0), transform: `translateX(${n(plan.xs.get(goal.id)!)}px)` }}
             >
-              {Array.from({ length: isHidden(plan.xs.get(goal.id)!) ? 0 : 8 }, (_, i) => (
-                <ellipse
-                  key={i}
-                  cx={(chance(seedOf(goal.id) + i * 3) - 0.5) * 6 * k}
-                  cy={down(524) + (30 * s * (i + 0.3) ** 1.15) / 8}
-                  rx={(2.6 + i * 1.5 + chance(seedOf(goal.id) + i) * 6) * k * (isMain ? 1.9 : 1)}
-                  ry={0.9 + i * 0.12}
-                  style={{ "--tn-turn": i } as CSSProperties}
-                />
-              ))}
+              {Array.from({ length: isHidden(plan.xs.get(goal.id)!) ? 0 : 8 }, (_, i) => {
+                const y = down(524) + (30 * s * (i + 0.3) ** 1.15) / 8;
+                if (y > shore(plan.xs.get(goal.id)!) - 2 * s) return null; // the bank of a phone is higher
+                return (
+                  <ellipse
+                    key={i}
+                    cx={(chance(seedOf(goal.id) + i * 3) - 0.5) * 6 * k}
+                    cy={y}
+                    rx={(2.6 + i * 1.5 + chance(seedOf(goal.id) + i) * 6) * k * (isMain ? 1.9 : 1)}
+                    ry={0.9 + i * 0.12}
+                    style={{ "--tn-turn": i } as CSSProperties}
+                  />
+                );
+              })}
             </g>
           );
         })}

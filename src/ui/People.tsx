@@ -464,7 +464,7 @@ export const Jumper = ({ jetty: { x, y, k } }: { jetty: Patch }) => (
       />
     </g>
     <g className="tn-ready">
-      <g transform="translate(-9 -1) scale(-1 1)">
+      <g transform="translate(-18 -4) scale(-1 1)">
         <Figure {...SWIMMER} legs={[[0.12, 0.08], [-0.1, 0.02]]} arms={[[0.4, 0.3], [-0.2, 0.2]]} gesture="tn-talk" />
       </g>
     </g>
