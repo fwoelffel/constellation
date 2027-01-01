@@ -22,10 +22,13 @@ async function wide(things, { x, y, w, h, tile = 500, far, reach }) {
   }
   return all;
 }
-/** The light of the sky, under the lake: it shows through the water. */
+/** The light of the sky, under the lake: it shows through the water. Softly from the horizon, or it would draw a line between the hills. */
 const under = (w, h, top) => {
   const all = { data: new Float32Array(w * S * h * S * 4), w: w * S, h: h * S };
-  for (let n = 0; n < w * S * h * S; n++) if (((n / all.w) | 0) >= (HOR - top) * S) all.data.set([...C(HAZE).toArray(), 1], n * 4);
+  for (let n = 0; n < w * S * h * S; n++) {
+    const a = ss(HOR, HOR + 30, top + ((n / all.w) | 0) / S);
+    all.data.set([...C(HAZE).toArray().map((v) => v * a), a], n * 4);
+  }
   return all;
 };
 const over = (front, back) => {
