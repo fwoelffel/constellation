@@ -4,7 +4,7 @@ import type { Written } from "@/application/ports";
 import type { Outcome, SkySession, SkyState } from "@/application/sky-session";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import type { Hands } from "./sentence";
-import { UNDO, type Told } from "./words";
+import type { Told } from "./words";
 
 /** Lights a star, on another day if one is given. A day it was to light itself gives way. */
 export function lightOn(session: SkySession, goal: Goal, day?: IsoDate): Outcome<void> {
@@ -24,8 +24,8 @@ export const withDraft = (lost: readonly Written[], draft: Draft | null): readon
   if (!star) return lost;
   return was ? lost.map((one) => (one === was ? star : one)) : [...lost, star];
 };
-/** What the last change says, for as long as nobody looks elsewhere. `canUndo`: false once it is undone. */
-export type Answer = Readonly<{ said: Told; about: GoalId | null; canUndo: boolean }>;
+/** What the last change says, for as long as nobody looks elsewhere. */
+export type Answer = Readonly<{ said: Told; about: GoalId | null }>;
 /** Makes a change, and answers it with what `tell` says. */
 export type Change = <T>(
   about: GoalId | null,
@@ -43,9 +43,6 @@ export type PageProps = {
   wrong: Told | null;
   onWrong(said: Told | null): void;
 };
-/** The words of an answer, and the way to take it back if they do not hold it. */
-export const withUndo = ({ said, canUndo }: Answer): Told =>
-  !canUndo || said.includes(UNDO) ? said : [...said, said.length > 0 ? " " : "", UNDO, "."];
 
 /** Moves the focus once what was just changed is on the page: with it, not at the next frame, or a key pressed meanwhile would be lost. */
 export function useOnceShown() {

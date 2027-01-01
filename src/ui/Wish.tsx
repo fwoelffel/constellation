@@ -4,9 +4,9 @@ import type { Written } from "@/application/ports";
 import { isDay, type Goal } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { useOnceShown, withDraft, withUndo, type PageProps, type WritingProps } from "./pages";
+import { useOnceShown, withDraft, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
-import { sayAdded, sayDay, sayRefusal, tell, UNDO } from "./words";
+import { sayAdded, sayDay, sayRefusal, tell } from "./words";
 
 type WishProps = PageProps & WritingProps & { isFirst: boolean; lost: readonly Written[]; onClose(): void };
 /** Star after star, over the whole sky: each one joins it, and the field is ready for the next. */
@@ -105,7 +105,6 @@ export function Wish({
         (_, after) => tell(written ? "answer.dated" : "answer.undated", {
             star: after.find((g) => g.id === dating.id)!,
             day: written && sayDay(written, today),
-            undo: UNDO,
           }),
       );
       if (!outcome.ok) return stay("input");
@@ -164,18 +163,18 @@ export function Wish({
   return (
     <div className="tn-story" role="group" aria-label={t("wish.title")} ref={box}>
       <p className="tn-more tn-after" role="status">
-        {answer && <Say said={withUndo(answer)} hands={mine} />}
+        {answer && <Say said={answer.said} hands={mine} />}
       </p>
       <p className="tn-say">
         {sky.length === 0 && `${t("visit.empty")} `}
-        {t(sky.length === 0 ? "wish.first" : answer?.canUndo ? "wish.then" : "wish.new")}{" "}
+        {t(sky.length === 0 ? "wish.first" : answer ? "wish.then" : "wish.new")}{" "}
         {t("quotes.open")}
         <Ink
           key={inks}
           name={t("wish.title")}
           value={title}
           hint={
-            answer?.canUndo
+            answer
               ? t("blank.anotherStar")
               : t("blank.wish")
           }

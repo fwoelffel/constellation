@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { backToTheSky, begin, button, goal, kept, open, sky, undo, type StoredGoal } from "./helpers";
+import { backToTheSky, begin, button, goal, inSky, kept, open, sky, type StoredGoal } from "./helpers";
 
 test("the season turns with the days: the old one fades, then goes; “Reduce motion” changes it at once", async ({ page }) => {
   const days = page.getByRole("slider", { name: "Let the days pass" });
@@ -149,8 +149,8 @@ test("the light of a star spreads on the ground by fading one drawing into anoth
   await expect(pools).not.toHaveCount(0);
   await expect(ground).toHaveCount(1);
 
-  // Taken back, the light goes.
-  await undo(page).click();
+  await inSky(page, "Piano").click();
+  await button(page, "Put it out").click();
   await expect(pools).toHaveCount(0);
 });
 
@@ -168,7 +168,8 @@ test("by day, what waits for its star is in pencil, and takes its colours when i
   await expect(lit.locator(".tn-shown")).toHaveCSS("opacity", "1");
   await expect(lit.locator(".tn-sketch")).toHaveCSS("opacity", "0");
   await expect(thing.and(page.locator(":not([data-lit])")).locator(".tn-sketch")).toHaveCSS("opacity", "1");
-  await undo(page).click();
+  await inSky(page, "Piano").click();
+  await button(page, "Put it out").click();
   await expect(thing.locator(".tn-sketch").first()).toHaveCSS("opacity", "1");
   await expect(lit).toHaveCount(0);
 });

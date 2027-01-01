@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   begin, button, EIGHT_WEEKS_AGO, goal, ink, inSky, kept, music, NOW, open, pickInMenu, press, seedRaw, seedVisit, sky,
-  undo, VISITS,
+  VISITS,
 } from "./helpers";
 
 const unsaved = "What you change is not saved, and will be lost when you close this page.";
@@ -69,7 +69,7 @@ test("an exported sky, with what was being written, opens in an empty browser", 
   await other.close();
 });
 
-test("an import replaces a sky only once it is asked twice, and can be undone", async ({ page }) => {
+test("an import replaces a sky only once it is asked twice", async ({ page }) => {
   await open(page, sky);
   await expect(inSky(page, "Piano")).toBeVisible();
   const before = await kept(page);
@@ -86,9 +86,6 @@ test("an import replaces a sky only once it is asked twice, and can be undone", 
   await expect(inSky(page, "Cello")).toBeVisible();
   await expect(inSky(page, "Piano")).toHaveCount(0);
   expect(await kept(page)).toContain("Cello");
-  await undo(page).click();
-  await expect(inSky(page, "Piano")).toBeVisible();
-  expect(JSON.parse((await kept(page))!)).toMatchObject(JSON.parse(before!));
 });
 
 test("Escape closes the question of an import from the moment it is asked", async ({ page }) => {

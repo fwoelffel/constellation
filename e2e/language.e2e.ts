@@ -64,14 +64,11 @@ test.describe("in a French browser", () => {
     await expect(page.getByText(/Ton ciel est vide\./)).toBeVisible();
   });
 
-  test("the words at the top fit on the narrowest phones, even with one more", async ({ page }) => {
+  test("the words at the top fit on the narrowest phones", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, sky);
     await button(page, "Commencer la visite").click();
-    await button(page, "Allume-la").click();
-    await button(page, "Étoiles").click(); // looking elsewhere leaves the way back at the top
-    await button(page, "Retour au ciel").click();
-    await expect(page.locator(".tn-undo")).toBeVisible();
+    await expect(button(page, "Étoiles")).toBeVisible();
     for (const word of await page.locator(".tn-edge button:visible").all()) {
       await expect(word).toBeInViewport({ ratio: 1 });
     }

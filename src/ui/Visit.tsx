@@ -12,7 +12,7 @@ import { EveryStar } from "./EveryStar";
 import { foundOf } from "./found";
 import { isLone, isPhone, liftOf, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
-import { lightOn, useOnceShown, withDraft, withUndo, type Answer, type Change, type Draft, type WritingProps } from "./pages";
+import { lightOn, useOnceShown, withDraft, type Answer, type Change, type Draft, type WritingProps } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
 import { nameOf, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
 import { Hill } from "./diorama/Hill";
@@ -20,7 +20,7 @@ import { hillIn, interfaceIn, skyIn } from "./diorama/palette";
 import { prepare, useShown } from "./diorama/pictures";
 import { Weather } from "./diorama/Weather";
 import { WriteLine } from "./Lines";
-import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
+import { Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
 import { Dots, Handle, Screen } from "./Tour";
 import { Menu, Replace } from "./Transfer";
@@ -44,7 +44,6 @@ import {
   sayReturn,
   sayStop,
   sayTaken,
-  sayUndone,
   sayUnlinked,
   starOf,
   tourOf,
@@ -145,11 +144,8 @@ export function Visit({
   const [page, setPage] = useState<"index" | "wish" | "import" | null>(sky.length === 0 && !isUnread && !secret ? "wish" : null); // the first goal is written at once
   const [picked, setPicked] = useState<StoredSky | null>(null); // the sky of a file, which waits for an answer
   const [wave, setWave] = useState<Wave | null>(null);
-  /** The last change, with everything as it was before: it can be taken back until the next one, wherever you look. */
-  const [last, setLast] = useState<
-    (Answer & { key: number; before: StoredSky; after: Pick<SkyState, "sky" | "galaxies"> }) | null
-  >(null);
-  const [isTold, setTold] = useState(false); // its answer is on screen, until you look elsewhere
+  /** The last change, whose answer is on screen until you look elsewhere. */
+  const [last, setLast] = useState<(Answer & { key: number; after: Pick<SkyState, "sky" | "galaxies"> }) | null>(null);
   /** The whole sky as it was found tonight. Until the first change made here, what arrives was there before: the server may answer late. */
   const [found, setFound] = useState<Sky | null>(null);
   const isFirstEvening = (found ?? state.sky).length === 0;
@@ -239,8 +235,7 @@ export function Visit({
   }, [phone, isTour, mode, roomLow]);
 
   // A change made elsewhere, by a planned day or another tab, or not kept by the server, makes the answer stale.
-  const live = last && last.after.sky === state.sky && last.after.galaxies === galaxies ? last : null;
-  const answer = isTold ? live : null;
+  const answer = last && last.said.length > 0 && last.after.sky === state.sky && last.after.galaxies === galaxies ? last : null;
 
   /** The words have changed: the keyboard and screen readers go back to them. */
   const goToWords = (...places: string[]) => {
@@ -259,7 +254,7 @@ export function Visit({
       if (document.activeElement === document.body) goToWords();
     });
   const hush = () => {
-    setTold(false);
+    setLast(null);
     setWrong(null);
   };
   /** Before looking elsewhere: false if what is written is refused, and stays. */
@@ -322,7 +317,7 @@ export function Visit({
     go("visit", stopAt(next[told.length]));
   };
   // A main star that was just taken out or linked is no longer a stop; the one that took its place may be told already.
-  const nextAt = tour.findIndex((id, i) => i > tourAt && stopAt(id) >= 0 && (isTold || id !== facing?.root.id));
+  const nextAt = tour.findIndex((id, i) => i > tourAt && stopAt(id) >= 0 && (last || id !== facing?.root.id));
   const previousAt = tour.findLastIndex((id, i) => i < tourAt && stopAt(id) >= 0);
   const visitAt = (i: number) => {
     if (!leave()) return;
@@ -510,28 +505,11 @@ export function Visit({
     setLast({
       said,
       about: about ?? said.map(starOf).find(Boolean)?.id ?? null,
-      canUndo: true,
       key: performance.now(),
-      before,
       after,
     });
-    setTold(true);
     setWrong(null);
     return outcome;
-  };
-  const undo = () => {
-    if (!live) return;
-    const { sky: was, storage } = session.getState();
-    if (storage === "offline") return setWrong(sayRefusal("SKY_OFFLINE", was, today));
-    session.importSky(live.before);
-    const after = session.getState();
-    setWave(null);
-    setLast({ ...live, said: sayUndone(was, after.sky, live.about), canUndo: false, key: performance.now(), after });
-    setTold(true);
-    setWrong(null);
-    if (open && !after.sky.some((g) => g.id === open)) setOpen(null);
-    if (page === "wish") speak(".tn-ink");
-    else speak();
   };
 
   /** The sky of a file is told as one that was found: its stars are not new tonight. */
@@ -634,7 +612,6 @@ export function Visit({
     onOpen: openStar,
     onDeed,
     onSet: ({ goal, set }) => openStar(goal.id, set),
-    onUndo: undo,
     onMore: (at) => openPage("index", at),
   };
 
@@ -800,22 +777,18 @@ export function Visit({
       : 0;
   const laterDay = isLater ? showDay : null; // the days going by change no other sentence
   const speech: Told = useMemo(() => {
-    const undone = answer && !answer.canUndo && !hasRows ? [...answer.said, " "] : [];
     const isNear = mode === "visit" || mode === "around";
     if (laterDay) return sayLater(sky, laterDay, today);
-    if (answer?.canUndo && !hasRows && (isNear || sheet > 0)) return withUndo(answer);
-    return [
-      ...undone,
-      ...(mode === "arrival"
-        ? sayReturn(sky, today, visits.last, fresh, first)
-        : mode === "rest"
-          ? sayRest(sky, others, today)
-          : mode === "end"
-            ? sayEnd(first, sky, since, foundHere, visits.last !== null)
-            : facing && !isAlone
-              ? sayStop(sky, facing.root, today, fresh, met, mode === "visit" ? askedBefore(asked, facing.root.id) : undefined, phone)
-              : []),
-    ];
+    if (answer && !hasRows && (isNear || sheet > 0)) return answer.said;
+    return mode === "arrival"
+      ? sayReturn(sky, today, visits.last, fresh, first)
+      : mode === "rest"
+        ? sayRest(sky, others, today)
+        : mode === "end"
+          ? sayEnd(first, sky, since, foundHere, visits.last !== null)
+          : facing && !isAlone
+            ? sayStop(sky, facing.root, today, fresh, met, mode === "visit" ? askedBefore(asked, facing.root.id) : undefined, phone)
+            : [];
   }, [laterDay, sky, today, mode, answer, facing, visits, fresh, since, first, others, met, asked, sheet, phone, hasRows, isAlone, foundHere]);
   useEffect(() => {
     saying.current = speech;
@@ -859,7 +832,7 @@ export function Visit({
   const hillNow = Math.min(Math.max(hillAt() + (grip?.hill ?? 0), 0), lastHill * period);
 
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
-  const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
+  const added = page === "wish" && answer ? answer.about : null; // ringed as it joins the sky
   const scene = { sky, today, look, reveal, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
   // Nothing would move in a sky without dates.
@@ -1018,7 +991,7 @@ export function Visit({
               <p className="tn-say" data-speech tabIndex={-1}>
                 {answer && (
                   <>
-                    <Say said={withUndo(answer)} hands={hands} />{" "}
+                    <Say said={answer.said} hands={hands} />{" "}
                   </>
                 )}
                 {t("visit.empty")}
@@ -1124,7 +1097,7 @@ export function Visit({
               {!page && (
                 <div className="tn-index-said">
                   <p role="status" data-answer={answer !== null || undefined} tabIndex={-1}>
-                    {answer && <Say said={withUndo(answer)} hands={hands} />}
+                    {answer && <Say said={answer.said} hands={hands} />}
                   </p>
                   <Wrong said={wrong} hands={hands} />
                 </div>
@@ -1137,8 +1110,8 @@ export function Visit({
                 data-speech
                 tabIndex={-1}
                 data-answer={(answer && !isLater) || undefined}
-                data-after={(answer?.canUndo && wave !== null) || undefined}
-                key={isLater ? "later" : answer ? `said ${last?.key}` : `stop ${facing.root.id}`}
+                data-after={(answer && wave !== null) || undefined}
+                key={isLater ? "later" : answer ? `said ${answer.key}` : `stop ${facing.root.id}`}
               >
                 {talk}
               </p>
@@ -1242,20 +1215,6 @@ export function Visit({
           <nav className="tn-edge-words" aria-label={t("visit.main")}>
             {!isUnread && !secret && (
               <>
-                {/* Its answer is no longer on screen: the last change can still be taken back. */}
-                {live?.canUndo && !isTold && (
-                  <button
-                    type="button"
-                    className="tn-do tn-undo"
-                    aria-label={t("common.undo")}
-                    title={t("visit.undoLast")}
-                    aria-description={t("visit.lastChange")}
-                    onClick={undo}
-                  >
-                    <Mark of="back" />
-                    <span>{t("common.undo")}</span>
-                  </button>
-                )}
                 {sheet === 0 && (
                   <button
                     type="button"

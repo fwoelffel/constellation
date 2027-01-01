@@ -79,7 +79,6 @@ export const button = (page: Page, name: string | RegExp) => page.getByRole("but
 export const alert = (page: Page, text: string | RegExp) => page.getByRole("alert").filter({ hasText: text });
 export const heading = (page: Page) => page.getByRole("heading", { level: 2 });
 export const begin = (page: Page) => button(page, "Begin the visit");
-export const undo = (page: Page) => button(page, "Undo").first();
 
 /** Every star, beside the sky on a wide window. */
 export const index = (page: Page) => page.getByRole("region", { name: /^Every star/ });

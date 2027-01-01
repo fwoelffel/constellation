@@ -21,7 +21,6 @@ import {
   sayStop,
   sayTaken,
   sayTrouble,
-  sayUndone,
   sayUnread,
   statusLine,
   tourOf,
@@ -423,10 +422,10 @@ describe("an answer", () => {
   it("tells what a synced star takes along, and what goes dark with it", () => {
     const all = done(setDone(trip, "Trip", true, TODAY));
     expect(text(sayLit(trip, all, all[0]!, null, TODAY, () => "an oak"))).toBe(
-      "“Trip” is lit, and so is “Tickets”. On the ground, see an oak and an oak. (Undo), or say [which day].",
+      "“Trip” is lit, and so is “Tickets”. On the ground, see an oak and an oak. Say [which day].",
     );
     const after = done(setDone(all, "Bag", false, TODAY));
-    expect(text(sayDark(all, after, after[2]!))).toBe("“Bag” is dark again, and so is “Trip”. (Undo).");
+    expect(text(sayDark(all, after, after[2]!))).toBe("“Bag” is dark again, and so is “Trip”.");
     const gone = done(setFailed(all, "Bag", true, TODAY));
     expect(text(sayFailed(all, gone, gone[2]!))).toContain("Say [which day]. “Trip” is dark again.");
   });
@@ -434,23 +433,19 @@ describe("an answer", () => {
   it("asks about a parent that stays lit", () => {
     const sky = [star("P", lit), under("P", "K", lit)];
     const after = done(setDone(sky, "K", false, TODAY));
-    expect(text(sayDark(sky, after, after[1]!))).toBe("“K” is dark again. (Undo). “P” stays lit. (Put it out) too?");
+    expect(text(sayDark(sky, after, after[1]!))).toBe("“K” is dark again. “P” stays lit. (Put it out) too?");
   });
 
-  it("tells what is left once a star is taken out, and what comes back", () => {
+  it("tells what is left once a star is taken out", () => {
     const after = done(removeGoal(trip, "Tickets", TODAY));
     expect(text(sayTaken(trip, after, trip[1]!))).toBe(
-      "“Tickets” is no longer in the sky. (Undo). “Trip” is still here. “Trip” lights up in turn.",
+      "“Tickets” is no longer in the sky. “Trip” is still here. “Trip” lights up in turn.",
     );
-    expect(text(sayUndone(after, trip, "Tickets"))).toBe("“Tickets” is back in the sky.");
-    expect(text(sayUndone(trip, after, "Tickets"))).toBe("“Tickets” is no longer in the sky.");
-    expect(text(sayUndone(trip, trip, "Bag"))).toBe("Undone: “Bag” is as it was.");
-    expect(text(sayUndone(trip, trip, null))).toBe("Undone.");
   });
 
   it("offers a day and a helper to a new star", () => {
     expect(text(sayAdded([], [star("A")], star("A")))).toBe(
-      "“A” is in the sky. (Undo). Give it [a day], or [a star that helps it].",
+      "“A” is in the sky. Give it [a day], or [a star that helps it].",
     );
   });
 

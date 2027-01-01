@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import {
-  backToTheSky, begin, button, EIGHT_WEEKS_AGO, goal, heading, index, ink, inSky, kept, line, mark, named, NOW, open,
-  press, seedRaw, sky, tabTo, trip, undo,
+  backToTheSky, begin, button, EIGHT_WEEKS_AGO, goal, heading, index, ink, inSky, kept, line, mark, named, open,
+  press, seedRaw, sky, tabTo, trip,
 } from "./helpers";
 
 test("a visit where nothing is changed leaves the saved sky as it was, to the byte", async ({ page }) => {
@@ -24,29 +24,14 @@ test("a visit where nothing is changed leaves the saved sky as it was, to the by
   expect(await kept(page)).toBe(before);
 });
 
-test("a star is lit from the sentence, and undone with its journal", async ({ page }) => {
+test("a star is lit from the sentence, and its light climbs", async ({ page }) => {
   await open(page, [goal("c", "Give a concert"), goal("l", "Learn a piece", { parentIds: ["c"] })]);
-  // A first change, so that the saved sky has a journal, in the words of the app.
-  await button(page, "New star").click();
-  await ink(page, "New star").fill("Garden");
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("“Garden” is in the sky.")).toBeVisible();
-  await button(page, "Back to the sky").click();
-  const before = await kept(page);
-  expect(JSON.parse(before!).journal).not.toHaveLength(0);
-
   await begin(page).click();
   await expect(page.getByText("“Give a concert” is one star away from lighting up.")).toBeVisible();
   await button(page, "Light it").click();
   await expect(page.getByText("“Learn a piece” is lit. The light climbs to “Give a concert”, and it lights up too.")).toBeVisible();
   await expect(inSky(page, "Give a concert, done")).toBeVisible();
   expect(JSON.parse((await kept(page))!).goals.filter((g: { done: boolean }) => g.done)).toHaveLength(2);
-
-  // Later, the journal would note the way back as one more change.
-  await page.clock.setFixedTime(new Date(NOW.getTime() + 30 * 60_000));
-  await undo(page).click();
-  await expect(page.getByText("Undone: “Learn a piece” is as it was.")).toBeVisible();
-  expect(await kept(page)).toBe(before);
 });
 
 test("the first evening writes star after star, found again later", async ({ page }) => {
@@ -230,7 +215,7 @@ test("on a phone, the visit goes through each constellation, then the stars on t
   await expect(mark(page, "Renew my passport")).toBeChecked();
   await expect(mark(page, "Renew my passport")).toBeFocused();
   await expect(mark(page, "Renew my passport")).toBeInViewport();
-  await undo(page).click();
+  await mark(page, "Renew my passport").press("Space");
   await expect(mark(page, "Renew my passport")).not.toBeChecked();
 
   await line(page, "Renew my passport").click();

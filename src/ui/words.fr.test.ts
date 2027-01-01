@@ -22,7 +22,6 @@ import {
   sayStar,
   sayStop,
   sayTaken,
-  sayUndone,
   statusLine,
   wordsOf,
   type Told,
@@ -185,27 +184,25 @@ describe("an answer", () => {
   it("tells what followed", () => {
     const all = done(setDone(trip, "Trip", true, TODAY));
     expect(text(sayLit(trip, all, all[0]!, null, TODAY, () => "un ponton"))).toBe(
-      "« Trip » est allumée, et « Billets » aussi. Au sol, regarde un ponton et un ponton. Annuler, ou dis quel jour.",
+      "« Trip » est allumée, et « Billets » aussi. Au sol, regarde un ponton et un ponton. Dis quel jour.",
     );
     const climbed = done(setDone(trip, "Billets", true, TODAY));
     expect(text(sayLit(trip, climbed, climbed[1]!, null, TODAY, () => "un ponton"))).toContain(
       "La lumière monte jusqu’à « Trip », qui s’allume aussi.",
     );
     const after = done(setDone(all, "Sac", false, TODAY));
-    expect(text(sayDark(all, after, after[2]!))).toBe("« Sac » est de nouveau éteinte, et « Trip » aussi. Annuler.");
+    expect(text(sayDark(all, after, after[2]!))).toBe("« Sac » est de nouveau éteinte, et « Trip » aussi.");
     const gone = done(setFailed(all, "Sac", true, TODAY));
     expect(text(sayFailed(all, gone, gone[2]!))).toBe(
-      "« Sac » a échoué. Elle garde sa place et ses liens. Annuler. Dis quel jour. « Trip » est de nouveau éteinte.",
+      "« Sac » a échoué. Elle garde sa place et ses liens. Dis quel jour. « Trip » est de nouveau éteinte.",
     );
     expect(text(sayAgain(gone, trip, trip[1]!))).toContain("« Billets » est de nouveau à allumer.");
     const taken = done(removeGoal(trip, "Billets", TODAY));
     expect(text(sayTaken(trip, taken, trip[1]!))).toBe(
-      "« Billets » n’est plus dans le ciel. Annuler. « Trip » est encore là. « Trip » s’allume à son tour.",
+      "« Billets » n’est plus dans le ciel. « Trip » est encore là. « Trip » s’allume à son tour.",
     );
-    expect(text(sayUndone(taken, trip, "Billets"))).toBe("« Billets » est de retour dans le ciel.");
-    expect(text(sayUndone(trip, trip, "Sac"))).toBe("Annulé : « Sac » est comme avant.");
     expect(text(sayAdded([], [star("A")], star("A")))).toBe(
-      "« A » est dans le ciel. Annuler. Donne-lui un jour, ou une étoile qui l’aide.",
+      "« A » est dans le ciel. Donne-lui un jour, ou une étoile qui l’aide.",
     );
   });
 

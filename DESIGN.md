@@ -140,7 +140,7 @@ Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There a
 Three shapes in a sentence, and no button around them:
 - **A star**, in its quotes, on a thin line: opens it.
 - **A value**, on dots: a date, a title, a link. Pressed, it becomes a field where it stands.
-- **A deed**, after its mark, in 400: “Light it”, “Undo”.
+- **A deed**, after its mark, in 400: “Light it”, “Put it out”.
 
 The way on is a **path**: a word and an arrow, which moves a little when it is pointed at. The keyboard focus is a 2px outline, 3px away; inside a sentence, a 3px underline on a tinted ground. Both are white by night and dark by day.
 
@@ -171,7 +171,7 @@ The sky and the valley stay as they are, without names on the stars. One sentenc
 Whether the goals can be read, the ambiences, how much of the valley is there and the seasons are chosen among small round landscapes, one line for each: stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, and the same tree through the year. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).
 
 ### Refusals and troubles
-A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
+A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star, deleting a galaxy or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once.
 
 ## Motion
 

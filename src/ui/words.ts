@@ -74,13 +74,6 @@ export type Edit = "title" | "due" | "on" | "serves" | "helpers" | "galaxies";
 export type Deed =
   | Readonly<{ do: "light" | "dark" | "fail" | "again" | "out"; goal: Goal; words: string }>
   | Readonly<{ do: "unlink"; goal: Goal; parent: Goal; words: string }>;
-export type Undo = Readonly<{ undo: true; words: string }>;
-export const UNDO: Undo = {
-  undo: true,
-  get words() {
-    return t("common.undo");
-  },
-};
 /** Words that open what they say, to change it there. */
 export type Blank = Readonly<{ set: Edit; goal: Goal; words: string }>;
 /** Words that open the list of every star, on this one. */
@@ -88,7 +81,7 @@ export type More = Readonly<{ more: string; at: GoalId }>;
 /** Stars told by their number: pressed, the words give way to their names. `isLast`: it ends a list of names. */
 export type Fold = Readonly<{ fold: string; goals: readonly Goal[]; isLast?: boolean }>;
 /** A sentence; a title is said as a Goal, so that it can be opened. */
-export type Told = readonly (string | Goal | Deed | Undo | Blank | More | Fold)[];
+export type Told = readonly (string | Goal | Deed | Blank | More | Fold)[];
 const and = () => ` ${t("common.and")} `;
 export const wordsOf = (part: Told[number]) =>
   typeof part === "string"
@@ -102,7 +95,7 @@ export const wordsOf = (part: Told[number]) =>
           : quote(part.title);
 /** The star a part of a sentence is about. */
 export const starOf = (part: Told[number]): Goal | undefined =>
-  typeof part === "string" || "more" in part || "fold" in part || "undo" in part ? undefined : "goal" in part ? part.goal : part;
+  typeof part === "string" || "more" in part || "fold" in part ? undefined : "goal" in part ? part.goal : part;
 
 /** A sentence of the language files, whose {{names}} give way to stars, orders and other words to press. */
 export function tell(key: ParseKeys, parts: Readonly<Record<string, Told[number] | Told | number>>): Told {
@@ -614,7 +607,7 @@ export function sayLit(
           : t(total === 2 ? "answer.shareBoth" : "answer.shareAll", { total: low(total) });
     return tell("answer.climbs", { count: done, star: parent, share });
   };
-  const seen = { found: [goal, ...turned].slice(0, 2).map(found).join(and()), undo: UNDO };
+  const seen = { found: [goal, ...turned].slice(0, 2).map(found).join(and()) };
   const said = join<Told[number]>([
     along.length > 0
       ? tell("answer.litWith", { count: along.length, star: goal, others: nameSome(along, 2) })
@@ -637,15 +630,15 @@ export function sayDark(before: Sky, after: Sky, goal: Goal): Told {
   const stays = after.find((g) => goal.parentIds.includes(g.id) && g.done);
   return join<Told[number]>([
     fell.length > 0
-      ? tell("answer.darkWith", { count: fell.length, star: goal, others: nameSome(fell, 2), undo: UNDO })
-      : tell("answer.dark", { star: goal, undo: UNDO }),
+      ? tell("answer.darkWith", { count: fell.length, star: goal, others: nameSome(fell, 2) })
+      : tell("answer.dark", { star: goal }),
     stays ? tell("answer.staysLit", { star: stays, dark: putOut(stays) }) : [],
   ]);
 }
 
-/** What was just done to a star, how to take it back, and what turned with it. */
+/** What was just done to a star, and what turned with it. */
 const sayDone = (key: ParseKeys, before: Sky, after: Sky, goal: Goal, more: Parameters<typeof tell>[1] = {}, except?: GoalId) =>
-  join<Told[number]>([tell(key, { star: goal, undo: UNDO, ...more }), sayTurned(before, after, except)]);
+  join<Told[number]>([tell(key, { star: goal, ...more }), sayTurned(before, after, except)]);
 
 export const sayFailed = (before: Sky, after: Sky, goal: Goal): Told =>
   sayDone("answer.failed", before, after, goal, { day: whichDay(goal) }, goal.id);
@@ -660,7 +653,7 @@ export function sayTaken(before: Sky, after: Sky, goal: Goal): Told {
     (g) => goal.parentIds.includes(g.id) || before.find((b) => b.id === g.id)?.parentIds.includes(goal.id),
   );
   return join<Told[number]>([
-    [`${hasLeft(goal)} `, UNDO, "."],
+    [hasLeft(goal)],
     kept.length === 0
       ? []
       : kept.length > 3
@@ -682,13 +675,6 @@ export const sayAdded = (before: Sky, after: Sky, goal: Goal): Told =>
 export const sayHelping = (before: Sky, after: Sky, goal: Goal): Told => sayDone("answer.helps", before, after, goal);
 export const sayUnlinked = (before: Sky, after: Sky, goal: Goal, parent: Goal): Told =>
   sayDone("answer.unlinked", before, after, goal, { parent });
-
-/** Said from anywhere, so it names the star that is back as it was. */
-export function sayUndone(before: Sky, after: Sky, id: GoalId | null): Told {
-  const [was, is] = [before, after].map((sky) => sky.find((g) => g.id === id));
-  if (is) return tell(was ? "answer.undoneSame" : "answer.undoneBack", { star: is });
-  return [was ? t("answer.undoneGone", { star: quote(was.title) }) : t("answer.undone")];
-}
 
 /** Why it cannot be done, with what would repair it. */
 export function sayRefusal(error: SessionError, sky: Sky, today: IsoDate, goal?: Goal): Told {
