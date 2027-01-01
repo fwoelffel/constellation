@@ -253,13 +253,14 @@ export const Land = memo(function Land(props: LandProps) {
       });
 
   const grounds = ["far", "meadow", ...(glens.length > 0 ? ["glen"] : []), ...(brooks.length > 0 ? ["brook"] : [])];
-  const isThere = useLoaded([
-    ...[...grounds, ...(ground === ALL ? [] : grounds.map((name) => `${name}-dark`))].flatMap((name) => groundsOf(name, look).map(({ url }) => url)),
+  const hasGround = useLoaded([...grounds, ...(ground === ALL ? [] : grounds.map((name) => `${name}-dark`))].flatMap((name) => groundsOf(name, look).map(({ url }) => url)));
+  const hasThings = useLoaded([
+    urlOf(`waiting-${light}`),
     ...[...new Set(sky.map(({ id: star }) => sheetOf(ownSeason(time, seedOf(star)), light)))].map(urlOf),
   ]);
 
   return (
-    <div className="tn-stage" data-there={isThere || undefined}>
+    <div className="tn-stage" data-ground={hasGround || undefined} data-there={(hasGround && hasThings) || undefined}>
       <div className="tn-layer tn-ground">
         <Turning of={ground} fade={DAWN}>
           {(by, turn) => {

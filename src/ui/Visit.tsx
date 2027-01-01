@@ -16,6 +16,7 @@ import { Scene, Turning, type Wave } from "./Scene";
 import { nameOf, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
 import { Hill } from "./diorama/Hill";
 import { hillIn, interfaceIn, skyIn } from "./diorama/palette";
+import { prepare, useShown } from "./diorama/pictures";
 import { Weather } from "./diorama/Weather";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
@@ -825,8 +826,10 @@ export function Visit({
     return () => clearTimeout(rest);
   }, [day]);
   const exact = timeIn(chosen, showDay);
-  const [time, setTime] = useState(exact);
-  if (rested === day ? time !== exact : wholeOf(time) !== wholeOf(exact)) setTime(rested === day ? exact : wholeOf(exact));
+  const [awaited, setAwaited] = useState(exact);
+  if (rested === day ? awaited !== exact : wholeOf(awaited) !== wholeOf(exact)) setAwaited(rested === day ? exact : wholeOf(exact));
+  // `light` is already the one on the page: only the season can still be on its way.
+  const { time } = useShown(useMemo(() => ({ time: awaited, light }), [awaited, light]));
   const look = useMemo(() => ({ time, light }), [time, light]);
   const spoken = useMemo(() => new Set(speech.flatMap((part) => starOf(part)?.id ?? [])), [speech]);
   // The visit is over: what this evening has shown on the ground comes back, one thing after the other.
@@ -1282,6 +1285,7 @@ export function Visit({
               </>
             )}
             <Menu
+              onOpen={() => void prepare(look)}
               chosen={chosen}
               onSeason={onSeason}
               ambience={ambience}
