@@ -130,6 +130,8 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 **The Whole Valley Rule.** The landscape slides or fades as one piece. It is never stretched. One block slides, never its layers one by one: browsers let them drift apart, and a bridge leaves its river.
 
+**The Level Ground Rule.** What is drawn as one piece stands on level ground across its whole width, not only under its middle: on a slope, one side hangs in the air. It is moved to where the ground is level, never tilted or bent to follow it. On the hill, `spotOf` of `valley.tsx` gives that place to every style.
+
 ## Elevation & Depth
 
 Depth is that of a landscape: sky, far hills, lake, valley, hill, words. There are no shadows under controls and no raised surfaces. Names have a soft halo, dark by night and pale by day, to be read over the sky. The menu, and “About” which it opens, are the only panels, with a 1px line around them.
@@ -192,6 +194,7 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 - **Do** write a sentence before drawing a control. It gives a fact or offers an action.
 - **Do** back up every colour that carries meaning with a shape or a word.
 - **Do** check a change of the landscape by day and by night, at the three levels of the valley, in the four seasons, on a phone, and in Safari and Firefox.
+- **Do** look at both feet of what you place, on a phone, a tablet and a computer, and at what stands on the hill of each constellation: there are four in the diorama. Something wider on the hill also goes in the test of `styles/Land.test.tsx`.
 - **Do** reuse the words of `sentence.tsx` and the drawings of the `motifs.tsx` of the style before making new ones.
 
 ### Don't:

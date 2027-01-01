@@ -15,9 +15,12 @@ const n = (value: number) => value.toFixed(1);
 
 /** What people like to have a picnic by, the best first. */
 const PICNIC: readonly Kind[] = ["orchard", "flowers", "oak"];
-/** Where the bench and the telescope are on the hill, or what stands there instead, and their scale. */
-export const spotOf = (size: Size) =>
-  isPhone(size) ? { spot: 0.84 * size.w, small: 0.5 } : { spot: 0.655 * size.w, small: Math.min(1, size.h / 815) };
+/** Where the bench and the telescope are on the hill, or what stands there instead, and their scale: before the slope, which starts at 0.6 of the width. */
+export const spotOf = (size: Size) => {
+  if (isPhone(size)) return { spot: 0.84 * size.w, small: 0.5 };
+  const small = Math.min(1, size.h / 815);
+  return { spot: 0.6 * size.w - 45 * small, small };
+};
 /** What the light of a star shows of the ground around what it brings there: an ellipse, a little above its foot. */
 export const POOL = { rx: 230, ry: 120, up: 4 };
 /** A smooth way through the points. */
