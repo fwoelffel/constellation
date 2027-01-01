@@ -130,8 +130,8 @@ export function Dots({ size, stops, aloneAt, at, isSecret, whole, onGo, onBack }
     ...(aloneAt < 0 ? [] : [{ at: aloneAt, title: t("visit.alone"), kind: "alone" }]),
   ];
   const here = screens.findLastIndex((screen) => at === screen.at || (at !== null && screen.at !== null && screen.at <= at));
-  // Too many to press one: “Every star” leads to each, and only the way back is left here.
-  if (screens.length > (size.w - 190) / 24) {
+  // Too many to press one: “Every star” leads to each, and only the way back is left here. 198: the words beside them, with Undo.
+  if (screens.length > (size.w - 198) / 24) {
     if (!onBack) return <strong className="tn-count">Constellation</strong>;
     return (
       <nav className="tn-count" aria-label={t("visit.stops")}>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, button, EIGHT_WEEKS_AGO, goal, heading, inSky, open, trip } from "./helpers";
+import { begin, button, EIGHT_WEEKS_AGO, goal, heading, inSky, mark, open, saved, trip, undo } from "./helpers";
 
 test("the sky turns under the hand, and rests on one constellation only", async ({ page }) => {
   await open(page, [goal("a", "Alpha"), goal("a1", "One", { parentIds: ["a"] }),
@@ -124,6 +124,30 @@ test("on a phone, more constellations than there is room for dots still lead bac
   await back.click();
   await expect(begin(page)).toBeVisible();
   await expect(back).toHaveCount(0);
+});
+
+test("on a phone, what takes back the last change is as wide as a finger, and covers nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, constellations("Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta"));
+  await begin(page).click();
+  await mark(page, "Step to Alpha").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(heading(page)).toContainText("Beta");
+  for (const [width, hasDots] of [[320, false], [389, false], [390, true], [430, true]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(button(page, "Eta")).toHaveCount(hasDots ? 1 : 0);
+    await expect(button(page, "Turn back")).toHaveCount(hasDots ? 0 : 1);
+    const boxes = await page.locator(".tn-edge button:visible").evaluateAll((all) =>
+      all.map((one) => ({ name: one.getAttribute("aria-label"), ...one.getBoundingClientRect().toJSON() }) as DOMRect & { name: string | null }));
+    const mine = boxes.find(({ name }) => name === "Undo")!;
+    expect(Math.min(mine.width, mine.height)).toBeGreaterThanOrEqual(44);
+    const drawn = (await page.locator(".tn-undo svg").boundingBox())!;
+    expect(drawn.x + drawn.width / 2, "its mark is in the middle").toBeCloseTo(mine.left + mine.width / 2, 0);
+    boxes.slice(1).forEach(({ left }, i) => expect(left, `at ${width}px`).toBeGreaterThanOrEqual(boxes[i]!.right));
+    expect(boxes.at(-1)!.right).toBeLessThanOrEqual(width);
+  }
+  await undo(page).click();
+  await expect.poll(async () => (await saved(page, "Alpha 1"))?.done).toBe(false);
 });
 
 test("the sky stays under the finger that turns it, and comes back when it is let go too soon", async ({ page, browserName }) => {

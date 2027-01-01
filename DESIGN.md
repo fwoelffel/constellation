@@ -118,10 +118,10 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 - **Arrival, rest and end** show the whole sky. The **visit** turns towards one constellation at a time.
 - **Every star** is a page of its own. From 1000px, it stays beside the sky and takes up to 42% of the width.
 - **One galaxy** keeps the same views. A sentence above the others names it, with the way back to all of them.
-- **Below 640px**, a phone: one constellation per screen, whose stars are also written under it. The hill stays low, for the valley to be seen at every step: its words take 210px, and the list is a **drawer** that slides up over the sky. A short line on its edge says that there is more, and opens it. The hill only comes higher for what does not fit: the page of a star, one being written, a long sentence. At the top, a dot for each constellation leads to it; when they are too many for the width, an arrow that turns back and a count, “4 / 9”, take their place.
+- **Below 640px**, a phone: one constellation per screen, whose stars are also written under it. The hill stays low, for the valley to be seen at every step: its words take 210px, and the list is a **drawer** that slides up over the sky. A short line on its edge says that there is more, and opens it. The hill only comes higher for what does not fit: the page of a star, one being written, a long sentence. At the top, a dot for each constellation leads to it; when they are too many for the width, an arrow that turns back and a count, “4 / 9”, take their place. “Undo” is only its mark there, as wide as a finger.
 
 ### Named Rules
-**The Forty-Four Rule.** What can be touched offers 44px. Where stars are close, each keeps the place around it, so that a press on one never opens another.
+**The Forty-Four Rule.** What can be touched offers 44px. Where stars are close, each keeps the place around it, so that a press on one never opens another. One exception: the dots at the top of a phone are 24px wide and 44px high, side by side, for a whole sky to fit; a swipe and “Every star” lead to the same places.
 
 **The Name Rule.** A name never covers a star or another name if there is room elsewhere, and stays off the shore. From afar, only the main stars, and those whose day is near, keep theirs.
 
