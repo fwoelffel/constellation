@@ -22,21 +22,29 @@ const LANDMARKS = [
 /** How much there is above the edge for them, in px. */
 const TALL = 135;
 
-const pictures = (urls: readonly string[]) =>
-  Promise.all(
-    urls.map(async (src) => {
-      const image = Object.assign(new Image(), { src });
-      await image.decode();
-      return image;
-    }),
-  );
+/** Safari takes over half a second to draw the grass of one hill, column after column, from an image, and some milliseconds from a bitmap. */
+const bitmapOf = async (src: string) => {
+  const image = Object.assign(new Image(), { src });
+  await image.decode();
+  return createImageBitmap(image);
+};
+/** Those of the last look, which every hill shares. */
+let kept: Readonly<{ key: string; all: Promise<ImageBitmap[]> }> | undefined;
+const pictures = (urls: readonly string[]) => {
+  const key = urls.join(" ");
+  if (kept?.key === key) return kept.all;
+  const all = Promise.all(urls.map(bitmapOf));
+  const mine = (kept = { key, all });
+  all.catch(() => kept === mine && (kept = undefined)); // the next hill tries again
+  return all;
+};
 const smooth = (t: number) => {
   const c = Math.min(1, Math.max(0, t));
   return c * c * (3 - 2 * c);
 };
 
 type Drawing = Readonly<{ size: Size; index: number; look: Look; isRain: boolean; pad: number; top: number; scale: number }>;
-function draw(pen: CanvasRenderingContext2D, { size, index, look, isRain, pad, top, scale }: Drawing, grass: readonly HTMLImageElement[], sheet: HTMLImageElement | null) {
+function draw(pen: CanvasRenderingContext2D, { size, index, look, isRain, pad, top, scale }: Drawing, grass: readonly ImageBitmap[], sheet: ImageBitmap | null) {
   const { w: W } = size;
   const H = size.h + liftOf(size);
   const [full, phone] = [W + 2 * pad, isPhone(size)];
