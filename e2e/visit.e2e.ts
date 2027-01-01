@@ -93,7 +93,7 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await page.keyboard.press("Escape");
   await expect(named(page, "Send the tax return")).toBeFocused();
 
-  await page.keyboard.press("i");
+  await press(page, button(page, "Every star"));
   await expect(page.getByRole("region", { name: "Every star, 2 of 3 lit" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(index(page)).toHaveCount(0);
@@ -101,6 +101,15 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await expect(page.getByText("“Piano” has no date.")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("“Send the tax return” is lit. In the valley, it shows")).toBeFocused();
+});
+
+test("a letter alone does nothing: a voice that dictates would press it", async ({ page }) => {
+  await open(page, sky);
+  await begin(page).focus();
+  for (const letter of "abcdefghijklmnopqrstuvwxyz") await page.keyboard.press(letter);
+  await expect(begin(page)).toBeFocused();
+  await expect(index(page)).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 
 test("nothing is asked of another site, not even the typeface", async ({ page, baseURL }) => {

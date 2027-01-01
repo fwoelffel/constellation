@@ -690,16 +690,7 @@ export function Visit({
         if (drafts.some((one) => one.current?.drop())) return;
         if (page || open) close();
         else if (sheet > 0 && document.activeElement?.closest(".tn-index")) closeList();
-      } else if (isUnread || (secret && (event.key === "i" || event.key === "n"))) return;
-      else if (event.key === "i") {
-        event.preventDefault(); // or a title that is refused, and gets the focus back, would take the letter
-        if (page === "index") closePage();
-        else if (sheet > 0) closeList();
-        else openPage("index");
-      } else if (event.key === "n") {
-        event.preventDefault();
-        openPage("wish");
-      } else if (turn && !page && facing) {
+      } else if (turn && !isUnread && !page && facing) {
         event.preventDefault();
         // A wide constellation is crossed before it is left.
         const edge = facing.w > W ? (turn > 0 ? facing.x0 + facing.w - W / 2 : facing.x0 + W / 2) : centre;
@@ -1271,7 +1262,6 @@ export function Visit({
                     type="button"
                     className="tn-do"
                     id="tn-open-index"
-                    aria-keyshortcuts="i"
                     title={t("visit.indexHint")}
                     onClick={() => openPage("index")}
                   >
@@ -1284,8 +1274,7 @@ export function Visit({
                     type="button"
                     className="tn-do"
                     id="tn-open-wish"
-                    aria-keyshortcuts="n"
-                    title={t("visit.wishHint")}
+                    title={t("visit.wish")}
                     onClick={() => openPage("wish")}
                   >
                     {t(phone ? "visit.wishShort" : "visit.wish")}

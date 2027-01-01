@@ -23,7 +23,7 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
 
     await button(page, "Look around").click();
     await expect(page.locator(".tn-voice").getByRole("button", { name: "The whole sky" })).toBeVisible();
-    for (const key of ["i", "n", "ArrowRight", "ArrowRight", "ArrowLeft"]) {
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft"]) {
       await page.keyboard.press(key);
       await expectNoGoal(page);
     }
