@@ -1,5 +1,5 @@
 // What falls in front of the valley: petals in spring, leaves in autumn, larger flakes by day, a shower now and then. One tile in three sizes, painted once, that slides like the snow. Behind it all, on a clear night, a shooting star from time to time.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { IsoDate } from "@/domain/goal";
 import { chance, seedOf } from "@/ui/chance";
 import { comesOn, shareOf, type Look } from "@/ui/season";
@@ -94,13 +94,16 @@ function ShootingStar({ today }: { today: IsoDate }) {
       key={nth}
       className="tn-shooting"
       aria-hidden="true"
-      onAnimationEnd={() => setNth(nth + 1)}
-      style={{
-        left: `${20 + 60 * x}%`,
-        top: `calc(var(--tn-horizon) * ${0.06 + 0.34 * y})`,
-        rotate: `${way < 0.5 ? angle : 180 - angle}deg`,
-        animationDelay: `${30 + 60 * wait}s`,
-      }}
+      // Its trail ends before its dust.
+      onAnimationEnd={({ animationName }) => animationName === "tn-shooting" && setNth(nth + 1)}
+      style={
+        {
+          left: `${20 + 60 * x}%`,
+          top: `calc(var(--tn-horizon) * ${0.06 + 0.34 * y})`,
+          rotate: `${way < 0.5 ? angle : 180 - angle}deg`,
+          "--tn-wait": `${30 + 60 * wait}s`,
+        } as CSSProperties
+      }
     />
   );
 }

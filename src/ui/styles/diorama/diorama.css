@@ -163,33 +163,81 @@
     transform: rotate(11deg) translateY(600px);
   }
 }
-/* A thin cold trail without a head, behind the stars and the mountains: it must not pass for a goal. */
+/* A cold trail that thins out behind a faint glow, then the dust it leaves. Without rays and behind the stars and the mountains: it must not pass for a goal. */
 .tn-shooting {
   position: absolute;
   z-index: -1;
-  width: 110px;
-  height: 1.5px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, transparent, #dee8dc);
+  width: 150px;
+  height: 14px;
   opacity: 0;
   pointer-events: none;
   transform-origin: 100%;
-  animation: tn-shooting 0.9s ease-out;
+  animation: tn-shooting 2s var(--tn-wait);
+}
+.tn-shooting::before,
+.tn-shooting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.tn-shooting::before {
+  background:
+    radial-gradient(5px 5px at 143px 7px, #eef6f2, #cfe6e666 30%, transparent),
+    radial-gradient(140px 1.3px at 143px 7px, #e4f0ec, #b9d8dc80 45%, transparent) 0 0 / 143px 100% no-repeat,
+    radial-gradient(80px 5px at 143px 7px, #9ccbd433, transparent) 0 0 / 143px 100% no-repeat;
+  transform-origin: 100%;
+  animation: tn-streak 1s var(--tn-wait) cubic-bezier(0.2, 0.5, 0.5, 1);
+}
+/* Along the way it went, and uneven: in a row, the grains would look like a link. */
+.tn-shooting::after {
+  left: 190px;
+  right: -170px;
+  background:
+    radial-gradient(0.5px 0.5px at 4% 58%, #dceae6, transparent),
+    radial-gradient(0.6px 0.6px at 19% 38%, #dceae6, transparent),
+    radial-gradient(0.5px 0.5px at 24% 66%, #dceae6, transparent),
+    radial-gradient(0.8px 0.8px at 43% 47%, #dceae6, transparent),
+    radial-gradient(0.5px 0.5px at 49% 72%, #dceae6, transparent),
+    radial-gradient(0.6px 0.6px at 54% 30%, #dceae6, transparent),
+    radial-gradient(0.9px 0.9px at 71% 56%, #dceae6, transparent),
+    radial-gradient(0.6px 0.6px at 76% 35%, #dceae6, transparent),
+    radial-gradient(0.7px 0.7px at 80% 70%, #dceae6, transparent),
+    radial-gradient(0.6px 0.6px at 93% 48%, #dceae6, transparent);
+  animation: tn-grains 2s var(--tn-wait) ease-out;
 }
 [data-held] .tn-shooting {
   animation: none;
 }
 @keyframes tn-shooting {
+  from,
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes tn-streak {
   from {
     opacity: 0;
     transform: scaleX(0.1);
   }
   35% {
-    opacity: 0.6;
+    opacity: 0.8;
   }
   to {
     opacity: 0;
     transform: translateX(190px);
+  }
+}
+@keyframes tn-grains {
+  20% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(8px);
   }
 }
 /* The valley comes once its pictures are there. */
