@@ -34,13 +34,13 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - Tell the sky in sentences: what has changed since the last visit, what is near, then one constellation after the other. The words are the controls.
 - Create, edit, link, light and delete goals, from those sentences.
 - Show every star in writing on one page, with the galaxies. A goal can be in several.
+- Look at one galaxy alone, from the page of every star or from one of its stars: the sky, the visit and the valley only keep its goals and all that helps them, so that progress stays true. A star written there joins it. The app always opens on the whole sky, so that nothing seems lost after weeks.
 - Bring out due dates that have passed or are 30 days away or less. The height of a star tells how near its day is, and the days can be made to pass, to see what comes.
 - Give a goal the day it was achieved, or failed, if it has one: it stays optional, as some goals cannot be dated. The day of the light or of the failure is noted apart, with the sky: the return uses it to tell what lit up since the last visit.
 - Mark a goal as failed: it keeps its place and its links, is no longer due, can carry the day it failed, and can be tried again. It still counts in the progress of its parents, and never lights them.
 - Keep a journal of the goals: when each one was created, changed or linked. It is not shown, and it goes with the sky, in the saved file as in the export. A change taken back within ten minutes is not noted, and a deleted goal takes its history with it. Damaged, it never keeps the sky from opening.
 - Place the stars by itself. Nobody moves them.
 - Show in the valley what each lit star brings: a tree, a boat, a house for a main star. The menu can also show all of it without waiting for the stars: in full colour, where only what is lit has its lamp and its people, or full of life.
-- Choose the style of the drawing in the menu: classic, paper, a small model in flat facets, or diorama, a cosy model with wooden houses and thick grass. The goals, the sentences and the places of the stars are the same in all of them. The browser remembers it.
 - Hide the goals, from the menu, to show the sky to somebody: no title, date or number of a goal is left on the page, even for a screen reader, and nothing can be opened or changed. The sky can still be turned. The browser remembers it until the goals are shown again; by default, they are.
 
 **Lasting limits**
@@ -49,7 +49,6 @@ The goals form a sky, not a list. A sub-goal can serve several goals at once, an
 - Computers first: a phone must remain usable, but the experience is designed for a large screen.
 
 **Current state, not final**
-- All the galaxies are shown together. Looking at one at a time is for later.
 - No account. The goals stay in the browser or, chosen at installation, in a file on one's own server.
 - The interface is in English and in French. It follows the browser until one is chosen in the menu. That choice goes with the sky, in the saved file as in the export, so every device of a server shares it. A sky opened with `?sky=` never chooses for the person looking at it. The name and description on the home screen of a phone stay in English.
 

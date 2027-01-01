@@ -1,23 +1,26 @@
 // A visit under the sky: what the nights did, one constellation after the other, then the whole sky.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
+import { skyOf, type Galaxy, type GalaxyId } from "@/domain/galaxy";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { t } from "./language";
 import { Dust, Snow } from "./Air";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf } from "./found";
-import { isLone, isPhone, voiceTop, type Plan, type Stop } from "./layout";
+import { isLone, isPhone, liftOf, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
-import { nameOf, SEASONS, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
-import type { Dressing } from "./dressing";
+import { nameOf, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
+import { Hill } from "./diorama/Hill";
+import { hillIn, interfaceIn, skyIn } from "./diorama/palette";
+import { Weather } from "./diorama/Weather";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
-import { Dots, Screen } from "./Tour";
+import { Dots, Handle, Screen } from "./Tour";
 import { Menu, Replace } from "./Transfer";
 import { saveCopy, Trouble, Unread } from "./Trouble";
 import { Wish } from "./Wish";
@@ -56,12 +59,13 @@ const askedBefore = (asked: ReadonlyMap<GoalId, GoalId>, stop: GoalId) =>
 type VisitProps = WritingProps & {
   session: SkySession;
   evening: Evening;
+  /** The sky on screen: all of it, or the one of a galaxy. */
+  shown: Sky;
+  galaxy: Galaxy | null;
+  onGalaxy(id: GalaxyId | null): void;
   /** The season chosen; null: the one of the day that is shown. */
   chosen: Season | null;
   onSeason(season: Season | null): void;
-  /** The season whose colours the interface takes; null: the one of the valley. */
-  accent: Season | null;
-  onAccent(accent: Season | null): void;
   /** The ambience chosen; null: the one of the system. `light` is the one that is seen. */
   ambience: Light | null;
   onAmbience(ambience: Light | null): void;
@@ -72,7 +76,6 @@ type VisitProps = WritingProps & {
   secret: Secret | null;
   onSecret(secret: Secret | null): void;
   light: Light;
-  dressing: Dressing;
   plans: { near: Plan; whole: Plan };
   sheet: number; // px taken by every star, on its page beside the sky
   onList: ((isOpen: boolean, then?: () => void) => void) | false; // `then`: once it is there, or gone; false: no room beside the sky, the page covers it
@@ -84,12 +87,13 @@ type VisitProps = WritingProps & {
   lost: readonly Written[];
 };
 export function Visit({
-  session,
+  session: all,
   evening,
+  shown: sky,
+  galaxy,
+  onGalaxy,
   chosen,
   onSeason,
-  accent,
-  onAccent,
   ambience,
   onAmbience,
   reveal,
@@ -97,7 +101,6 @@ export function Visit({
   secret,
   onSecret,
   light,
-  dressing,
   plans: { near, whole },
   sheet,
   onList,
@@ -111,8 +114,22 @@ export function Visit({
   onWritten,
 }: VisitProps) {
   const { visits } = evening;
-  const state = useSky(session);
-  const { sky, today, galaxies } = state;
+  /** What is written while looking at a galaxy joins it, or it would not be seen. */
+  const session = useMemo((): SkySession => {
+    if (!galaxy) return all;
+    const addGoal: SkySession["addGoal"] = (input) => {
+      const added = all.addGoal(input);
+      if (!added.ok) return added;
+      const now = all.getState().sky;
+      if (skyOf(now, galaxy.id).some((g) => g.id === added.value)) return added;
+      const { galaxyIds = [] } = now.find((g) => g.id === added.value)!;
+      const joined = all.setGalaxies(added.value, [...galaxyIds, galaxy.id]);
+      return joined.ok ? added : joined;
+    };
+    return { ...all, addGoal };
+  }, [all, galaxy]);
+  const state = useSky(all);
+  const { today, galaxies } = state;
   const [chosenMode, setMode] = useState<Mode>("arrival");
   const [turned, setTurned] = useState<number | null>(null); // centre of the view, once it has left the one of its constellation
   /** The main star in front of you. By its name, as a change can move it in the order; `at` is where it stood, once it is gone. */
@@ -129,9 +146,15 @@ export function Visit({
     (Answer & { key: number; before: StoredSky; after: Pick<SkyState, "sky" | "galaxies"> }) | null
   >(null);
   const [isTold, setTold] = useState(false); // its answer is on screen, until you look elsewhere
-  /** The sky as it was found tonight. Until the first change made here, what arrives was there before: the server may answer late. */
+  /** The whole sky as it was found tonight. Until the first change made here, what arrives was there before: the server may answer late. */
   const [found, setFound] = useState<Sky | null>(null);
-  const first = found ?? sky;
+  const isFirstEvening = (found ?? state.sky).length === 0;
+  /** As it was found too, but only what is on screen. */
+  const first = useMemo(() => {
+    if (!found || !galaxy) return found ?? sky;
+    const was = new Map(found.map((g) => [g.id, g]));
+    return sky.flatMap(({ id, parentIds }) => (was.has(id) ? [{ ...was.get(id)!, parentIds }] : []));
+  }, [found, galaxy, sky]);
   const fresh = useMemo(() => litSince(first, evening.day, evening.visits), [first, evening]);
   const since = useMemo(() => litSince(first, evening.day, { ...evening.visits, isAgain: false }), [first, evening]);
   const [tour, setTour] = useState<readonly GoalId[]>([]); // chosen when the visit begins, so that lighting a star does not reorder it
@@ -160,8 +183,6 @@ export function Visit({
   if (sheet > 0 && page === "index") setPage(null); // the window has grown: it has its place beside the sky
 
   const { size } = near;
-  const { dressed } = dressing;
-  const { Hill, Weather, skyIn, interfaceIn, hillIn, dust, snow } = dressed.style;
   const { w: W } = size;
   const phone = isPhone(size);
   // On a phone the visit stops everywhere, in the order of the sky: nothing is left to look around for.
@@ -182,17 +203,39 @@ export function Visit({
   const aloneAt = phone ? near.stops.findIndex(({ root: main }) => isLone(sky, main)) : -1; // they share the last screen
   const isAlone = aloneAt >= 0 && stop >= aloneAt;
   const hasRows = phone && mode === "visit"; // the answer is under them, and what is said over them stays
-  const opened = sky.find((g) => g.id === openId);
+  const opened = state.sky.find((g) => g.id === openId); // with all its links
   const open = opened?.id ?? null;
   const [gone, setGone] = useState(0);
   if (openId !== null && !opened) {
     setOpen(null); // forgotten for good, so that it does not come back with the star
     setGone(gone + 1);
   }
+  // The star you look at is never hidden: outside of the galaxy, it brings the whole sky back.
+  const isOutside = open !== null && !sky.some((g) => g.id === open);
+  useLayoutEffect(() => {
+    if (isOutside) onGalaxy(null);
+  }, [isOutside, onGalaxy]);
+  /** What a star brings to the valley on screen: in a galaxy, one whose parent is elsewhere is a main star. */
+  const foundHere = useCallback(
+    (goal: Goal) => foundOf({ ...goal, parentIds: sky.find((g) => g.id === goal.id)?.parentIds ?? goal.parentIds }),
+    [sky],
+  );
   const isPassing = mode === "arrival" && day < 0;
+  const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
+  const [tall, setTall] = useState<Mode | null>(null); // where a sentence did not fit: the hill stays high until the next step, rather than follow each word
+  const isRaised = phone && ((page !== null && page !== "index") || open !== null || (tall === mode && !isTour));
+  const hillTop = voiceTop(size, isLow) - (isRaised ? liftOf(size) : 0);
+  const roomLow = size.h - voiceTop(size, isLow) - 4; // as in `.tn-voice`
+  useLayoutEffect(() => {
+    if (!phone || isTour) return;
+    const words = voice.current!;
+    const watcher = new ResizeObserver(() => words.scrollHeight > roomLow && setTall(mode));
+    watcher.observe(words);
+    return () => watcher.disconnect();
+  }, [phone, isTour, mode, roomLow]);
 
   // A change made elsewhere, by a planned day or another tab, or not kept by the server, makes the answer stale.
-  const live = last && last.after.sky === sky && last.after.galaxies === galaxies ? last : null;
+  const live = last && last.after.sky === state.sky && last.after.galaxies === galaxies ? last : null;
   const answer = isTold ? live : null;
 
   /** The words have changed: the keyboard and screen readers go back to them. */
@@ -392,7 +435,7 @@ export function Visit({
   /** The focus goes back to the word that opened the page. */
   const closePage = () => {
     if (!leave()) return;
-    if (page === "wish" && first.length === 0 && session.getState().sky.length > 0) return go("end"); // the first evening is over
+    if (page === "wish" && isFirstEvening && session.getState().sky.length > 0) return go("end"); // the first evening is over
     const [from, word] = [page, opener.current];
     hush();
     setPage(null);
@@ -415,6 +458,31 @@ export function Visit({
     onSecret(next);
   };
 
+  /** Another sky: the visit starts again. */
+  const lookAt = (id: GalaxyId | null) => {
+    if (!leave()) return;
+    hush();
+    setOpen(null);
+    setPage(null);
+    setMode("arrival");
+    setTour([]);
+    setWave(null);
+    setDay(0);
+    aim(0);
+    onGalaxy(id);
+    speak();
+  };
+  /** Around the star that is open, which stays in front of you. */
+  const lookAround = (id: GalaxyId | null) => {
+    if (!leave()) return;
+    hush();
+    setTour([]);
+    setWave(null);
+    onGalaxy(id);
+    speak("h2");
+  };
+  const wholeName = t(galaxy ? "galaxy.whole" : "visit.wholeSky");
+
   const change: Change = (about, run, tell) => {
     const before = session.getState();
     const { sky: was, galaxies: groups } = before;
@@ -426,7 +494,7 @@ export function Visit({
       setWrong(sayRefusal(outcome.error, was, after.today, goal));
       return outcome;
     }
-    setFound(first);
+    setFound(found ?? was);
     const said = tell(was, after.sky, outcome.value);
     setWave(waveOf(was, after.sky, about ?? was[0]?.id ?? ""));
     setLast({
@@ -504,7 +572,7 @@ export function Visit({
               goal,
               isHere ? (facing?.root ?? null) : null,
               today,
-              foundOf,
+              foundHere,
               isHere && facing ? askedBefore(asked, facing.root.id) : undefined,
             ),
         ),
@@ -741,12 +809,12 @@ export function Visit({
         : mode === "rest"
           ? sayRest(sky, others, today)
           : mode === "end"
-            ? sayEnd(first, sky, since, foundOf, visits.last !== null)
+            ? sayEnd(first, sky, since, foundHere, visits.last !== null)
             : facing && !isAlone
               ? sayStop(sky, facing.root, today, fresh, met, mode === "visit" ? askedBefore(asked, facing.root.id) : undefined, phone)
               : []),
     ];
-  }, [laterDay, sky, today, mode, answer, facing, visits, fresh, since, first, others, met, asked, sheet, phone, hasRows, isAlone]);
+  }, [laterDay, sky, today, mode, answer, facing, visits, fresh, since, first, others, met, asked, sheet, phone, hasRows, isAlone, foundHere]);
   useEffect(() => {
     saying.current = speech;
   });
@@ -786,10 +854,9 @@ export function Visit({
   // Taken on its way, it goes on from there, and stops at its ends as the land does.
   const hillNow = Math.min(Math.max(hillAt() + (grip?.hill ?? 0), 0), lastHill * period);
 
-  const isTour = hasRows && !secret && (!page || page === "index") && !opened && !!facing && !isUnread;
   const hasDots = phone && !isUnread && !!facing && !opened && (!page || page === "index");
   const added = page === "wish" && answer?.canUndo ? answer.about : null; // ringed as it joins the sky
-  const scene = { sky, today, look, reveal, dressed, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
+  const scene = { sky, today, look, reveal, isSecret: secret !== null, open: open ?? added, wave, spoken, onOpen: openStar };
   const maxDays = Math.max(120, ...sky.map((g) => (g.due && !g.done && !g.failed ? daysUntil(g.due, today) + 1 : 0)));
   // Nothing would move in a sky without dates.
   const days = (day > 0 || sky.some((g) => g.due && !g.done && !g.failed)) && (
@@ -809,6 +876,15 @@ export function Visit({
     </label>
   );
   const nextStop = nextAt < 0 ? undefined : near.stops[stopAt(tour[nextAt])];
+  /** Which galaxy is on screen, and the way back. */
+  const lookingAt = galaxy && !secret && !page && !opened && !isUnread && (
+    <p className="tn-more tn-seen">
+      {t("galaxy.seen", { name: galaxy.name })}{" "}
+      <button type="button" className="tn-do" onClick={() => lookAt(null)}>
+        {t("galaxy.leave")}
+      </button>
+    </p>
+  );
   const talk = <Say said={speech} hands={hands} />;
   const dark = sky.filter((g) => !g.done && !g.failed);
 
@@ -830,11 +906,11 @@ export function Visit({
       data-page={page ?? undefined}
       style={
         {
-          ...interfaceIn(accent ? { time: SEASONS.indexOf(accent), light } : look),
+          ...interfaceIn(look),
           "--tn-horizon": `${near.horizon}px`,
           "--tn-sheet": `${sheet}px`,
-          "--tn-voice": `${voiceTop(size, isLow)}px`,
-          "--tn-rise": `${isLow ? voiceTop(size, true) - voiceTop(size, false) : 0}px`,
+          "--tn-voice": `${hillTop}px`,
+          "--tn-rise": `${hillTop - voiceTop(size, false)}px`,
           "--tn-night": hillIn(look), // the hill, under the words
           "--tn-share": sky.filter((g) => g.done).length / Math.max(1, sky.length),
         } as CSSProperties
@@ -877,6 +953,7 @@ export function Visit({
           aria-live={sheet > 0 ? "polite" : undefined}
         >
           {!isUnread && <Trouble state={state} file={file} lost={secret ? [] : lost} />}
+          {!isTour && lookingAt}
           {page === "import" ? (
             <Replace picked={picked} state={state} hands={hands} wrong={wrong} onReplace={replace} onClose={closePage} />
           ) : isUnread ? (
@@ -889,7 +966,7 @@ export function Visit({
               {facing && (
                 <div className="tn-acts">
                   <Path onPress={() => (isWhole ? go("around", 0) : go("arrival"))}>
-                    {isWhole ? t("visit.lookAround") : t("visit.wholeSky")}
+                    {isWhole ? t("visit.lookAround") : wholeName}
                   </Path>
                   {!isWhole && <span className="tn-hint">{phone ? t("visit.swipeToo") : t("visit.drag")}</span>}
                 </div>
@@ -905,7 +982,7 @@ export function Visit({
               answer={answer}
               wrong={wrong}
               onWrong={setWrong}
-              isFirst={first.length === 0}
+              isFirst={isFirstEvening}
               lost={lost}
               setLost={setLost}
               onWritten={onWritten}
@@ -925,6 +1002,9 @@ export function Visit({
               setLost={setLost}
               onWritten={onWritten}
               goal={opened}
+              galaxy={galaxy}
+              onGalaxy={lookAround}
+              foundOf={foundHere}
               start={start}
               back={isFromWish ? t("visit.backToWriting") : t("visit.backToSky")}
               onClose={closeStar}
@@ -999,6 +1079,8 @@ export function Visit({
             </>
           ) : phone ? (
             <div className="tn-tour">
+              <Handle />
+              {lookingAt}
               <Screen
                 key={isAlone ? "alone" : facing.root.id}
                 state={state}
@@ -1028,7 +1110,7 @@ export function Visit({
               <nav className="tn-acts tn-turns" aria-label={t("visit.name")}>
                 <Path isMain onPress={goOn}>
                   {isAlone || stop === end
-                    ? t("visit.seeAll")
+                    ? t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
                     : stop + 1 === aloneAt
                       ? t("visit.alone")
                       : near.stops[stop + 1]!.root.title}
@@ -1064,7 +1146,7 @@ export function Visit({
                     ) : others.length > 0 ? (
                       t("visit.rest", { count: others.length })
                     ) : (
-                      t("visit.seeAll")
+                      t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
                     )}
                   </Path>
                   {previousAt >= 0 && (
@@ -1088,7 +1170,7 @@ export function Visit({
                   <div className="tn-acts">
                     {days}
                     <Path onPress={() => begin(stop)}>{t("visit.fromHere")}</Path>
-                    <Path onPress={() => go("end")}>{t("visit.wholeSky")}</Path>
+                    <Path onPress={() => go("end")}>{wholeName}</Path>
                   </div>
                 </>
               )}
@@ -1106,8 +1188,7 @@ export function Visit({
           onPointerCancel={onUp}
           onClick={onSky}
         >
-          <div className="tn-low" aria-hidden="true" />
-          <Dust color={dust} />
+          <Dust />
           <Scene
             plan={whole}
             day={isWhole ? day : 0}
@@ -1129,8 +1210,8 @@ export function Visit({
             grip={grip}
             onReach={turnTo}
           />
-          <Snow today={today} look={look} colors={snow} />
-          {Weather && <Weather today={today} look={look} />}
+          <Snow today={today} look={look} />
+          <Weather today={today} look={look} />
           <div className="tn-hills" aria-hidden="true" style={{ "--tn-hill": `${-hillNow}px` } as CSSProperties}>
             <Turning of={look}>
               {(of) =>
@@ -1152,6 +1233,7 @@ export function Visit({
               aloneAt={aloneAt}
               at={mode === "visit" ? stop : null}
               isSecret={secret !== null}
+              whole={wholeName}
               onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
             />
           )}
@@ -1200,11 +1282,8 @@ export function Visit({
               </>
             )}
             <Menu
-              dressing={dressing}
               chosen={chosen}
               onSeason={onSeason}
-              accent={accent}
-              onAccent={onAccent}
               ambience={ambience}
               onAmbience={onAmbience}
               reveal={reveal}
@@ -1223,6 +1302,9 @@ export function Visit({
       {(page === "index" || sheet > 0) && (
         <EveryStar
           plan={near}
+          shown={sky}
+          galaxy={galaxy}
+          onGalaxy={lookAt}
           file={file}
           session={session}
           state={state}

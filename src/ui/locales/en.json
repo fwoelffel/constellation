@@ -23,7 +23,15 @@
     "refused": "The server could not save what you just changed."
   },
   "galaxy": {
-    "name": "Name of the galaxy"
+    "name": "Name of the galaxy",
+    "only": "Look only at {{name}}",
+    "seen": "You are looking at {{name}}.",
+    "leave": "Back to all the galaxies",
+    "lookAt": "Look at it alone",
+    "title_one": "{{name}}, {{count}} of {{total}} lit",
+    "title_other": "{{name}}, {{count}} of {{total}} lit",
+    "seeAll": "See the whole galaxy",
+    "whole": "The whole galaxy"
   },
   "goal": {
     "title": "Title",
@@ -487,6 +495,7 @@
     "wishShort": "New star",
     "wishHint": "New star (N)",
     "addHere": "Add a star here",
+    "drawer": "The whole list",
     "stops": "Constellations",
     "alone": "Stars on their own"
   },
@@ -496,14 +505,6 @@
     "hidden": "Hidden",
     "stop": "Constellation {{number}} of {{total}}",
     "said": "The goals are hidden. The menu shows them again."
-  },
-  "style": {
-    "name": "Style",
-    "classic": "Classic",
-    "paper": "Paper",
-    "diorama": "Diorama",
-    "failed": "This style could not be downloaded. Nothing has changed.",
-    "none": "The app could not be downloaded in full. Your goals are safe: try again later."
   },
   "ambience": {
     "name": "Ambience",
@@ -524,14 +525,6 @@
     "spring": "Spring",
     "summer": "Summer",
     "autumn": "Autumn"
-  },
-  "accent": {
-    "name": "Colour",
-    "automatic": "Like the season",
-    "winter": "Frost",
-    "spring": "Meadow",
-    "summer": "Forest",
-    "autumn": "Sand"
   },
   "about": {
     "name": "About",

@@ -1,4 +1,4 @@
-import type { Goal, GoalId, Result, Sky } from "./goal";
+import { withDescendants, type Goal, type GoalId, type Result, type Sky } from "./goal";
 
 export type GalaxyId = string;
 /** A named group of goals. Goals hold their galaxies; a constellation is whatever is linked, across galaxies or not. */
@@ -36,6 +36,14 @@ export function emptyGalaxy(sky: Sky, id: GalaxyId): Sky {
       goal.galaxyIds?.includes(id) ? setGalaxies(next, goal.id, goal.galaxyIds.filter((g) => g !== id)) : next,
     sky,
   );
+}
+
+/** The goals of a galaxy and all that helps them, as a sky of its own: the links that leave it are cut. */
+export function skyOf(sky: Sky, id: GalaxyId): Sky {
+  const ids = new Set(sky.filter((goal) => goal.galaxyIds?.includes(id)).flatMap((goal) => [...withDescendants(sky, goal.id)]));
+  return sky
+    .filter((goal) => ids.has(goal.id))
+    .map((goal) => (goal.parentIds.every((p) => ids.has(p)) ? goal : { ...goal, parentIds: goal.parentIds.filter((p) => ids.has(p)) }));
 }
 
 /** Every goal linked to this one, directly or not, itself included. */

@@ -1,9 +1,9 @@
 // The hill you stand on, under the words, in front of every view: its grass, bent along the edge, and what stands there. Drawn once, on a canvas of its own.
 import { memo, useEffect, useRef } from "react";
-import { crest, hasRoom, isPhone, voiceTop, type Size } from "@/ui/layout";
+import type { IsoDate } from "@/domain/goal";
+import { crest, hasRoom, isPhone, liftOf, voiceTop, type Size } from "@/ui/layout";
 import { Cat } from "@/ui/Nature";
 import { between, comesOn, type Look } from "@/ui/season";
-import type { HillProps } from "@/ui/styles";
 import { spotOf } from "@/ui/valley";
 import { isRainy } from "./Weather";
 import { useSpare } from "./pace";
@@ -37,7 +37,8 @@ const smooth = (t: number) => {
 
 type Drawing = Readonly<{ size: Size; index: number; look: Look; isRain: boolean; pad: number; top: number; scale: number }>;
 function draw(pen: CanvasRenderingContext2D, { size, index, look, isRain, pad, top, scale }: Drawing, grass: readonly HTMLImageElement[], sheet: HTMLImageElement | null) {
-  const { w: W, h: H } = size;
+  const { w: W } = size;
+  const H = size.h + liftOf(size);
   const [full, phone] = [W + 2 * pad, isPhone(size)];
   const edge = (x: number) => crest(size, x - pad);
   pen.setTransform(scale, 0, 0, scale, 0, -top * scale);
@@ -119,11 +120,13 @@ function draw(pen: CanvasRenderingContext2D, { size, index, look, isRain, pad, t
   pen.globalCompositeOperation = "source-over";
 }
 
+type HillProps = { size: Size; index: number; period: number; look: Look; today: IsoDate };
 export const Hill = memo(function Hill({ size, index, period, look, today }: HillProps) {
   const paper = useRef<HTMLCanvasElement>(null);
   const spare = useSpare();
   const isRain = isRainy(today, look);
-  const { w: W, h: H } = size;
+  const { w: W } = size;
+  const H = size.h + liftOf(size); // there is grass under it too when it comes higher
   const pad = Math.round(0.3 * W); // on each side, for the slope to go on while the view turns
   const top = voiceTop(size, false) - 20 - TALL;
   useEffect(() => {
@@ -154,7 +157,7 @@ export const Hill = memo(function Hill({ size, index, period, look, today }: Hil
       <div style={{ position: "absolute", top: H, bottom: 0, width: "100%", background: hillIn(look) }} />
       {index === 0 && comesOn(today, "cat", 0.15) && (
         <svg className="tn-wild" style={{ position: "absolute", top: crest(size, spot - 105 * small) - 52 * small, left: pad + spot - 134 * small, overflow: "visible" }} width="1" height="1">
-          <g transform={`scale(${small * 0.8})`}>
+          <g data-moves="resting" transform={`scale(${small * 0.8})`}>
             <Cat ink={look.light === "day" ? "#c4703a" : "#4d3528"} rim={look.light === "day" ? "#eda868" : "#a5714a"} />
           </g>
         </svg>

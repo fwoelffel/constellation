@@ -1,10 +1,11 @@
 // On a phone, one constellation per screen: the sky on top, and under it what is left to light.
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SkyState } from "@/application/sky-session";
 import { withDescendants, type Goal } from "@/domain/goal";
 import { t } from "./language";
 import { isLone, type Size, type Stop } from "./layout";
 import { Line } from "./Lines";
+import { isStill } from "./Scene";
 import { Say, type Hands } from "./sentence";
 import { sayOthers } from "./words";
 
@@ -64,19 +65,64 @@ export function Screen({ state, root, hands, onMark, children, write }: ScreenPr
   );
 }
 
+/** The edge of the drawer: the list slides up over the sky with the finger, or with a press here. Only when something is left under it. */
+export function Handle() {
+  const edge = useRef<HTMLDivElement>(null);
+  const press = useRef(0);
+  const [isLong, setLong] = useState(false);
+  const [isUp, setUp] = useState(false);
+  useEffect(() => {
+    const words = edge.current!.closest<HTMLElement>(".tn-voice")!;
+    const look = () => {
+      setLong(words.scrollHeight - words.clientHeight > 8);
+      setUp(words.scrollTop > 8);
+    };
+    const watcher = new ResizeObserver(look);
+    watcher.observe(edge.current!.parentElement!);
+    words.addEventListener("scroll", look, { passive: true });
+    return () => {
+      watcher.disconnect();
+      words.removeEventListener("scroll", look);
+    };
+  }, []);
+  // Not with the smooth scrolling of the browser, which would go on over the next constellation.
+  const slide = () => {
+    const words = edge.current!.closest(".tn-voice")!;
+    const to = isUp ? 0 : words.clientHeight * 0.6;
+    if (isStill()) return words.scrollTo(0, to);
+    let [from, at, start] = [0, 0, 0];
+    const mine = ++press.current;
+    const step = (now: number) => {
+      if (!start) [from, at, start] = [words.scrollTop, words.scrollTop, now];
+      if (press.current !== mine || Math.abs(words.scrollTop - at) > 1) return; // another press, a finger or the next constellation has taken over
+      const t = Math.min(1, (now - start) / 350);
+      words.scrollTop = from + (to - from) * (1 - (1 - t) ** 3);
+      at = words.scrollTop;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  return (
+    <div className="tn-handle" ref={edge}>
+      {isLong && <button type="button" aria-expanded={isUp} aria-label={t("visit.drawer")} onClick={slide} />}
+    </div>
+  );
+}
+
 type DotsProps = {
   size: Size;
   stops: readonly Stop[];
   aloneAt: number; // the first star without links, or -1
   at: number | null; // null: over the whole sky
   isSecret: boolean; // they are numbered, instead of named after their main star
+  whole: string; // the name of the whole sky, or galaxy
   onGo(at: number | null): void;
 };
 /** Where you are among the constellations, and the way to each. */
-export function Dots({ size, stops, aloneAt, at, isSecret, onGo }: DotsProps) {
+export function Dots({ size, stops, aloneAt, at, isSecret, whole, onGo }: DotsProps) {
   const total = aloneAt < 0 ? stops.length : aloneAt;
   const screens: { at: number | null; title: string; kind: string; isDone?: boolean }[] = [
-    { at: null, title: t("visit.wholeSky"), kind: "whole" },
+    { at: null, title: whole, kind: "whole" },
     ...stops
       .slice(0, total)
       .map(({ root }, i) => ({ at: i, title: isSecret ? t("goals.stop", { number: i + 1, total }) : root.title, kind: "stop", isDone: root.done })),

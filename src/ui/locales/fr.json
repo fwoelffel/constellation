@@ -23,7 +23,15 @@
     "refused": "Le serveur n’a pas pu enregistrer ce que tu viens de changer."
   },
   "galaxy": {
-    "name": "Nom de la galaxie"
+    "name": "Nom de la galaxie",
+    "only": "Regarde seulement {{name}}",
+    "seen": "Tu regardes {{name}}.",
+    "leave": "Revoir toutes les galaxies",
+    "lookAt": "Regarde-la seule",
+    "title_one": "{{name}}, {{count}} sur {{total}} allumée",
+    "title_other": "{{name}}, {{count}} sur {{total}} allumées",
+    "seeAll": "Voir toute la galaxie",
+    "whole": "Toute la galaxie"
   },
   "goal": {
     "title": "Titre",
@@ -487,6 +495,7 @@
     "wishShort": "Nouvelle",
     "wishHint": "Nouvelle étoile (N)",
     "addHere": "Ajouter une étoile ici",
+    "drawer": "Toute la liste",
     "stops": "Constellations",
     "alone": "Les étoiles seules"
   },
@@ -496,14 +505,6 @@
     "hidden": "Cachés",
     "stop": "Constellation {{number}} sur {{total}}",
     "said": "Les objectifs sont cachés. Le menu les affiche à nouveau."
-  },
-  "style": {
-    "name": "Style",
-    "classic": "Classique",
-    "paper": "Papier",
-    "diorama": "Diorama",
-    "failed": "Ce style n’a pas pu être téléchargé. Rien n’a changé.",
-    "none": "L’application n’a pas pu être téléchargée en entier. Tes objectifs ne risquent rien : réessaie plus tard."
   },
   "ambience": {
     "name": "Ambiance",
@@ -524,14 +525,6 @@
     "spring": "Printemps",
     "summer": "Été",
     "autumn": "Automne"
-  },
-  "accent": {
-    "name": "Couleur",
-    "automatic": "Comme la saison",
-    "winter": "Givre",
-    "spring": "Prairie",
-    "summer": "Forêt",
-    "autumn": "Sable"
   },
   "about": {
     "name": "À propos",

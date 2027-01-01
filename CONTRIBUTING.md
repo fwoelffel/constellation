@@ -8,7 +8,7 @@ For people and coding agents alike. `CLAUDE.md` imports this file; it also holds
 
 ## Branches
 - Trunk-based: short branches from `main`, named `<type>/<topic>` with the types below, such as `feat/due-dates`.
-- The history is linear: rebase on `main`, then fast-forward. Outside contributions go through a pull request.
+- Every change goes through a pull request, squashed into `main` once it is up to date and the CI has passed.
 
 ## Commits
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<scope>): <subject>`
@@ -45,6 +45,11 @@ feat(adapters)!: keep one file per galaxy
 - **Rules of goals and links live in `src/domain/`**, as pure functions that return a `Result`. The interface shows the refusal; it does not decide it.
 - **Skies already saved must keep opening.** A new field is optional, `parseSky` checks it, and a test opens a sky without it.
 - **Sentences built from data** go in `src/ui/wording.ts`.
+- **What lives in the valley goes through nothing.** Before adding or moving people, animals or boats:
+  - find their place with `rinkOf` (on the lake), `walkOf` (along it), `patchOf` (on the ground) or `runOf` (a slope) of `src/ui/valley.tsx`, never with coordinates of your own, and check all of their way, with their width and height, not only its middle;
+  - the trees, fences and shores painted in a picture are unknown to the code: `src/ui/diorama/Land.tsx` declares them in its `Ground` (`lake`, `isHidden`, `isRough`, `clearings`). Something new on a picture is declared there too;
+  - when there is no room, they do not come: another scene does;
+  - test it on many skies in `src/ui/diorama/Land.test.tsx`, then look at the whole way, not one moment of it, near and from afar, on a computer and on a phone.
 - **Accessibility is part of the change**: keyboard, visible focus, a name for screen readers, "Reduce motion", and no state given by colour alone.
 - **Dependencies**: the latest versions of Node (`.nvmrc`, `engines`, Docker, CI) and of every package. An exception goes in "Decisions" of `CLAUDE.md` with its reason, and is lifted as soon as possible. Dependabot proposes the updates, and the CI merges the minor ones once it has passed. Major versions and GitHub Actions wait for a review. `.nvmrc` and `engines` are not covered: change them by hand along with the Docker image. The server has no dependency, and the app only React and i18next: adding one is a decision to note there too.
 - **No secrets** in the code, the tests or the demo sky.

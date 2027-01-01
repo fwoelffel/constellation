@@ -1,4 +1,4 @@
-// The pictures of this style, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is only downloaded once it is drawn.
+// The pictures of the valley, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is only downloaded once it is drawn.
 import { useEffect, useState } from "react";
 import { between, type Light, type Look, type Season } from "@/ui/season";
 import type { Kind } from "@/ui/found";
@@ -46,8 +46,8 @@ export function useLoaded(urls: Iterable<string>) {
   return missing === "";
 }
 
-/** The stage the pictures were drawn on: a page of 1440 × 860 whose horizon is at 482. */
-export const STAGE = { width: 1440, horizon: 482, deep: 378 };
+/** The stage the pictures were drawn on: a page of 1440 × 860 whose horizon is at 482, and whose lake starts at 521, under the firs of the far shore. */
+export const STAGE = { width: 1440, horizon: 482, lake: 521, deep: 378 };
 /** Each ground: from where to where it goes on the stage. The first two go round. */
 export const GROUNDS = { far: { x: 0, y: 376, w: 1700, h: 224 }, meadow: { x: 0, y: 516, w: 1800, h: 224 }, glen: { x: 900, y: 516, w: 740, h: 354 }, brook: { x: 640, y: 556, w: 160, h: 176 } } as const;
 export type GroundName = keyof typeof GROUNDS;

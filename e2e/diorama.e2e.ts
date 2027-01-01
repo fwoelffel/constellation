@@ -4,9 +4,8 @@ import { begin, button, goal, inSky, open, trip } from "./helpers";
 /** The parts of the valley that are in the view, once its pictures are there. */
 const stage = (page: Page) => page.locator(".tn-scene:not([inert]) .tn-stage").first();
 const evening = [...trip, goal("m", "Give a concert"), goal("l", "Learn a piece", { parentIds: ["m"] })];
-/** Opens the app in this style, on another day than the one of the tests if one is given. */
-async function dress(page: Page, day?: string) {
-  await page.addInitScript(() => localStorage.setItem("constellation:style", "diorama"));
+/** Opens the app, on another day than the one of the tests if one is given. */
+async function visit(page: Page, day?: string) {
   await open(page, evening, "2027-01-09");
   if (!day) return;
   await page.clock.setFixedTime(new Date(`${day}T21:00:00+02:00`));
@@ -17,12 +16,12 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
   test.describe(`on ${name}`, () => {
     test.use({ viewport });
 
-    test("a whole visit in the diorama goes without an error, and a star lights what it brings", async ({ page }) => {
+    test("a whole visit goes without an error, and a star lights what it brings", async ({ page }) => {
       const errors: string[] = [];
-      // WebKit says on Linux that it does not know a word of the viewport of index.html, whatever the style.
+      // WebKit says on Linux that it does not know a word of the viewport of index.html.
       page.on("console", (message) => message.type() === "error" && !message.text().includes("interactive-widget") && errors.push(message.text()));
       page.on("pageerror", (error) => errors.push(error.message));
-      await dress(page);
+      await visit(page);
       await expect(stage(page)).toHaveAttribute("data-there", "true");
       await expect(stage(page)).toHaveCSS("opacity", "1");
       await begin(page).click();
@@ -44,25 +43,25 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
     });
   });
 
-test("the visit goes on when the pictures of the diorama cannot be downloaded", async ({ page }) => {
+test("the visit goes on when the pictures of the valley cannot be downloaded", async ({ page }) => {
   await page.route("**/*.webp*", (route) => (route.request().resourceType() === "image" ? route.abort() : route.continue()));
-  await dress(page);
+  await visit(page);
   await expect(stage(page)).toHaveAttribute("data-there", "true");
   await begin(page).click();
   await expect(begin(page)).toHaveCount(0);
   await expect(inSky(page, "Japan")).toBeVisible();
 });
 
-test("it rains in the diorama on some evenings, but not when motion is reduced", async ({ page }) => {
-  await dress(page, "2027-05-21");
+test("it rains on some evenings, but not when motion is reduced", async ({ page }) => {
+  await visit(page, "2027-05-21");
   const rain = page.locator('[data-falls="rain"]');
   await expect(rain).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(rain).toBeHidden();
 });
 
-test("a shooting star crosses the clear nights of the diorama, each time elsewhere, unless the valley is held", async ({ page }) => {
-  await dress(page);
+test("a shooting star crosses the clear nights, each time elsewhere, unless the valley is held", async ({ page }) => {
+  await visit(page);
   const shooting = page.locator(".tn-shooting");
   const place = () => shooting.getAttribute("style");
   const first = await place();
@@ -78,8 +77,8 @@ test("a shooting star crosses the clear nights of the diorama, each time elsewhe
   await expect(shooting).toHaveCount(0);
 });
 
-test("no shooting star crosses the rain of the diorama, nor a sky whose motion is reduced", async ({ page }) => {
-  await dress(page);
+test("no shooting star crosses the rain, nor a sky whose motion is reduced", async ({ page }) => {
+  await visit(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".tn-shooting")).toHaveCSS("animation-name", "none");
   await expect(page.locator(".tn-shooting")).toHaveCSS("opacity", "0");

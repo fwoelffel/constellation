@@ -3,7 +3,6 @@ import { useMemo, useState, type CSSProperties } from "react";
 import type { IsoDate } from "@/domain/goal";
 import { chance, seedOf } from "@/ui/chance";
 import { comesOn, shareOf, type Look } from "@/ui/season";
-import type { WeatherProps } from "@/ui/styles";
 import { useSpare, type Spare } from "./pace";
 
 /** The side of a tile, as in the style sheet. */
@@ -73,7 +72,8 @@ const kindOn = (today: IsoDate, look: Look): Kind | null => {
   return shareOf(time, "autumn") > 0.5 && comesOn(today, "leaves", 0.7) ? "leaves" : null;
 };
 
-export function Weather({ today, look }: WeatherProps) {
+/** Behind the hill. The snow of the night is that of `Air.tsx`. */
+export function Weather({ today, look }: { today: IsoDate; look: Look }) {
   const spare = useSpare();
   const [kind, isNight] = [kindOn(today, look), look.light === "night"];
   return (

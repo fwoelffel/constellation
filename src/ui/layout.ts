@@ -65,12 +65,15 @@ export const ridge = (x: number, scale: number) => {
   );
 };
 
-/** Where the words start: on the hill, which is lower once the visit is over. */
+/** Where the words start: on the hill, which is lower once the visit is over. On a phone it is always low, for the valley to be seen. */
 export const voiceTop = (size: Size, isOver: boolean) => {
   const { h } = size;
-  if (isPhone(size)) return Math.round(isOver ? h * 0.63 : Math.max(h * 0.5, h - 336));
+  if (isPhone(size)) return Math.round(Math.max(h * 0.5, h - 210));
   return Math.round(isOver ? h - Math.max(172, h * 0.25) : h - Math.max(216, h * 0.292));
 };
+
+/** How much higher the hill of a phone comes for what does not fit on it: the page of a star, one being written, a long sentence. */
+export const liftOf = (size: Size) => (isPhone(size) ? voiceTop(size, false) - Math.round(Math.max(size.h * 0.5, size.h - 336)) : 0);
 
 const smooth = (t: number) => {
   const c = Math.min(1, Math.max(0, t));
@@ -184,7 +187,8 @@ function girthsOf(sky: Sky): ReadonlyMap<GoalId, number> {
 export function planSky(sky: Sky, size: Size, whole: boolean): Plan {
   const phone = isPhone(size);
   const { w: W, h: H } = size;
-  const horizon = Math.round(H * (phone ? 0.44 : 0.54 + 0.02 * Math.min(1, Math.max(0, (H - 675) / 140))));
+  // On a tall phone, the valley keeps to the depth it is drawn for, and the sky takes the rest.
+  const horizon = Math.round(phone ? Math.max(H * 0.44, voiceTop(size, false) - 220) : H * (0.54 + 0.02 * Math.min(1, Math.max(0, (H - 675) / 140))));
   const tall = phone ? 1 : Math.min(1.15, Math.max(0.7, H / 815)); // a low window gets a smaller land
   const scale = (whole ? (phone ? 0.42 : 0.62) : phone ? 0.72 : 1) * tall;
   const starScale = whole ? (phone ? 0.66 : 0.8) : phone ? 0.85 : 1;
@@ -443,9 +447,9 @@ export function placeNames(plan: Plan, items: readonly Named[], links: readonly 
           box.x < from - 4 ||
           box.x + w > to + 4 ||
           box.y < (phone ? 48 : whole ? 56 : 44) ||
-          box.y + h > voiceTop(size, whole && !isScarce) - (isScarce ? 50 : 24)
+          box.y + h > voiceTop(size, whole) - (isScarce ? 50 : 24)
         )
-          cost += 60; // on a phone, the hill of the arrival is higher than the one of the end, and the telescope stands on it
+          cost += 60; // on a phone, the telescope stands on the hill
         // A name lies on the sky or on the water, not across the shore.
         const shore = horizon - ridge(x, scale);
         if (box.y > shore - 2) cost += phone ? 4 : 1.6; // the ground is busy
