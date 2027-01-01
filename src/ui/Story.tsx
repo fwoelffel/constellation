@@ -1,9 +1,9 @@
 // One star, told in sentences whose underlined words can be changed where they stand.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { Galaxy, GalaxyId } from "@/domain/galaxy";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { foundOf } from "./found";
 import { lightOn, useOnceShown, withUndo, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import {
@@ -26,7 +26,16 @@ import {
   type Told,
 } from "./words";
 
-type StoryProps = PageProps & WritingProps & { goal: Goal; start: Edit | null; back: string; onClose(): void };
+type StoryProps = PageProps &
+  WritingProps & {
+    goal: Goal;
+    start: Edit | null;
+    back: string;
+    galaxy: Galaxy | null; // the one on screen; null: the whole sky
+    onGalaxy(id: GalaxyId | null): void;
+    foundOf(goal: Goal): string; // what it brings to the valley on screen
+    onClose(): void;
+  };
 export function Story({
   session,
   state: { sky, today, galaxies },
@@ -41,9 +50,13 @@ export function Story({
   goal,
   start,
   back,
+  galaxy,
+  onGalaxy,
+  foundOf,
   onClose,
 }: StoryProps) {
   const { id } = goal;
+  const toLookAt = galaxies.filter((g) => goal.galaxyIds?.includes(g.id) && g.id !== galaxy?.id);
   const isDark = !goal.done && !goal.failed;
   // A dark star may still have the day it was once lit: it does not say when it will light up.
   const valueOf = (what: Edit | "leaving" | null) =>
@@ -478,6 +491,24 @@ export function Story({
           )}
           <p className="tn-more">
             <Say said={sayLinks(sky, goal, galaxies, today)} hands={mine} self={id} />
+            {toLookAt.map((g, i) => (
+              <Fragment key={g.id}>
+                {i === 0 ? " " : i === toLookAt.length - 1 ? ` ${t("or")} ` : ", "}
+                <Word kind="deed" about={g.name} onPress={() => onGalaxy(g.id)}>
+                  {i === 0 ? t("galaxy.only", { name: g.name }) : g.name}
+                </Word>
+                {i === toLookAt.length - 1 && "."}
+              </Fragment>
+            ))}
+            {galaxy && (
+              <>
+                {" "}
+                <Word kind="deed" about={galaxy.name} onPress={() => onGalaxy(null)}>
+                  {t("galaxy.leave")}
+                </Word>
+                .
+              </>
+            )}
           </p>
           {isUnfolded && (
             <p className="tn-more" data-rest tabIndex={-1}>

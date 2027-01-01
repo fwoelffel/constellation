@@ -1,8 +1,8 @@
 // Every star in writing, and the galaxies.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { SkyFormat } from "@/application/ports";
-import type { Galaxy } from "@/domain/galaxy";
-import type { Goal, GoalId } from "@/domain/goal";
+import type { Galaxy, GalaxyId } from "@/domain/galaxy";
+import type { Goal, GoalId, Sky } from "@/domain/goal";
 import { t } from "./language";
 import type { Plan } from "./layout";
 import { Line, WriteLine } from "./Lines";
@@ -16,6 +16,9 @@ type EveryStarProps = Omit<PageProps, "draftRef"> &
     drafts: Readonly<Record<"name" | "line", RefObject<Draft | null>>>;
     file: SkyFormat;
     plan: Plan;
+    shown: Sky; // all of it, or the one of a galaxy
+    galaxy: Galaxy | null;
+    onGalaxy(id: GalaxyId | null): void;
     isBeside: boolean; // the sky stays in view, and answers there
     open: GoalId | null;
     at: Readonly<{ id: GoalId | null }> | null; // the line to go to; null when nobody asked for the page
@@ -28,6 +31,9 @@ type EveryStarProps = Omit<PageProps, "draftRef"> &
 /** The whole sky on one page: what helps a goal is written under it, at the end of a link, and nothing is hidden. */
 export function EveryStar({
   plan,
+  shown: sky,
+  galaxy,
+  onGalaxy,
   file,
   isBeside,
   open,
@@ -42,7 +48,6 @@ export function EveryStar({
   ...page
 }: EveryStarProps) {
   const { session, state, hands, change, answer, wrong, onWrong } = page;
-  const { sky } = state;
   useEffect(() => {
     if (!at) return;
     const star = document.getElementById(`tn-row-${at.id}`);
@@ -54,7 +59,8 @@ export function EveryStar({
   }, [open]);
   const branch = (goal: Goal, parentId: GoalId | null, trail: readonly GoalId[]) => {
     const kids = sky.filter((g) => g.parentIds.includes(goal.id) && !trail.includes(g.id));
-    const also = sky.filter((g) => goal.parentIds.includes(g.id) && g.id !== parentId);
+    const parentIds = state.sky.find(({ id }) => id === goal.id)?.parentIds ?? [];
+    const also = state.sky.filter((g) => parentIds.includes(g.id) && g.id !== parentId);
     return (
       <>
         <div className="tn-node" data-kids={kids.length === 0 ? undefined : kids.some((g) => g.done) ? "lit" : "dark"}>
@@ -94,7 +100,11 @@ export function EveryStar({
       aria-labelledby="tn-index-title"
     >
       <div className="tn-index-top">
-        <h2 id="tn-index-title">{t("index.title", { count: done, total: sky.length })}</h2>
+        <h2 id="tn-index-title">
+          {galaxy
+            ? t("galaxy.title", { name: galaxy.name, count: done, total: sky.length })
+            : t("index.title", { count: done, total: sky.length })}
+        </h2>
         <Path to="back" onPress={onClose}>
           {t("visit.backToSky")}
         </Path>
@@ -116,7 +126,7 @@ export function EveryStar({
           />
         </li>
       </ul>
-      <Galaxies {...page} draftRef={drafts.name} onSpeak={onSpeak} />
+      <Galaxies {...page} galaxy={galaxy} onGalaxy={onGalaxy} draftRef={drafts.name} onSpeak={onSpeak} />
       <button type="button" className="tn-do" onClick={() => onHold(!isHeld)}>
         {t(isHeld ? "index.letMove" : "index.holdStill")}
       </button>
@@ -132,8 +142,18 @@ export function EveryStar({
   );
 }
 
-/** Each galaxy in a sentence: its name can be changed, and it can be let go without its stars. */
-function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }: PageProps & { onSpeak(): void }) {
+/** Each galaxy in a sentence: it can be looked at alone. Once its name is pressed, it can be renamed, or let go without its stars. */
+function Galaxies({
+  session,
+  state,
+  hands,
+  change,
+  draftRef,
+  onWrong,
+  onSpeak,
+  galaxy,
+  onGalaxy,
+}: PageProps & Pick<EveryStarProps, "galaxy" | "onGalaxy" | "onSpeak">) {
   const { sky, today, galaxies } = state;
   const [named, setNamed] = useState<Galaxy | null>(null); // as it was when its name was opened
   if (named && !galaxies.some((g) => g.id === named.id)) setNamed(null); // gone in another tab, with its field
@@ -217,26 +237,33 @@ function Galaxies({ session, state, hands, change, draftRef, onWrong, onSpeak }:
               </Word>
             )}
             {` ${t("index.galaxyOf", words)} `}
-            <Word
-              kind="deed"
-              about={g.name}
-              onPress={() => {
-                if (!keep()) return;
-                setNamed(null);
-                const { name: gone } = session.getState().galaxies.find(({ id }) => id === g.id)!; // it may just have changed
-                if (
-                  change(
-                    null,
-                    () => session.removeGalaxy(g.id),
-                    () => tell("index.gone", { ...words, name: gone, undo: UNDO }),
-                  ).ok
-                )
-                  onSpeak();
-              }}
-            >
-              <Mark of="cross" />
-              {t("index.letGo")}
-            </Word>
+            {/* Apart from the way to look at it, which is pressed more often. */}
+            {named?.id === g.id || count === 0 ? (
+              <Word
+                kind="deed"
+                about={g.name}
+                onPress={() => {
+                  if (!keep()) return;
+                  setNamed(null);
+                  const { name: gone } = session.getState().galaxies.find(({ id }) => id === g.id)!; // it may just have changed
+                  if (
+                    change(
+                      null,
+                      () => session.removeGalaxy(g.id),
+                      () => tell("index.gone", { ...words, name: gone, undo: UNDO }),
+                    ).ok
+                  )
+                    onSpeak();
+                }}
+              >
+                <Mark of="cross" />
+                {t("index.letGo")}
+              </Word>
+            ) : (
+              <Word kind="deed" about={g.name} onPress={() => onGalaxy(galaxy?.id === g.id ? null : g.id)}>
+                {t(galaxy?.id === g.id ? "galaxy.leave" : "galaxy.lookAt")}
+              </Word>
+            )}
             .
           </p>
         );

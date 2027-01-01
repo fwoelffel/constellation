@@ -23,7 +23,15 @@
     "refused": "Le serveur n’a pas pu enregistrer ce que tu viens de changer."
   },
   "galaxy": {
-    "name": "Nom de la galaxie"
+    "name": "Nom de la galaxie",
+    "only": "Regarde seulement {{name}}",
+    "seen": "Tu regardes {{name}}.",
+    "leave": "Revoir toutes les galaxies",
+    "lookAt": "Regarde-la seule",
+    "title_one": "{{name}}, {{count}} sur {{total}} allumée",
+    "title_other": "{{name}}, {{count}} sur {{total}} allumées",
+    "seeAll": "Voir toute la galaxie",
+    "whole": "Toute la galaxie"
   },
   "goal": {
     "title": "Titre",

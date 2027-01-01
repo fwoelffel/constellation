@@ -197,6 +197,8 @@ test("a galaxy is renamed, let go without its star, and brought back", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByText("“Music” is now “Songs”.")).toBeVisible();
 
+  await expect(button(page, "Delete it")).toHaveCount(1); // of the galaxy without stars: for the other, its name comes first
+  await index(page).getByRole("button", { name: "Songs", exact: true }).click();
   await button(page, "Delete it").first().click();
   await expect(page.getByText("“Songs” is deleted. Its star stays.")).toBeVisible();
   await expect(inSky(page, "Piano")).toBeVisible();
