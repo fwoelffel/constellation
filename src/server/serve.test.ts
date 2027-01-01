@@ -27,6 +27,7 @@ beforeEach(async () => {
   await writeFile(join(folder, "dist/index.html"), "<h1>app</h1>");
   await writeFile(join(folder, "dist/assets/app-123.js"), "run()");
   await writeFile(join(folder, "dist/icon-192.png"), "");
+  await writeFile(join(folder, "dist/assets/glen-123.avif"), "");
   await writeFile(join(folder, "dist/manifest.webmanifest"), "{}");
   await start();
 });
@@ -129,6 +130,7 @@ describe("server", () => {
     expect(script.headers.get("Cache-Control")).toContain("immutable");
     const typeOf = async (path: string) => (await fetch(base + path)).headers.get("Content-Type");
     expect(await typeOf("/icon-192.png")).toBe("image/png");
+    expect(await typeOf("/assets/glen-123.avif")).toBe("image/avif");
     expect(await typeOf("/manifest.webmanifest")).toBe("application/manifest+json");
     for (const path of ["/nowhere", "/..%2fdata/sky.json", "//", "/%"]) {
       expect((await fetch(base + path)).status).toBe(404);

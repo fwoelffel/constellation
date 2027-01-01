@@ -213,7 +213,7 @@ window.sheet = async (isWaiting, only) => {
   const c = Object.assign(document.createElement("canvas"), { width: W2, height: y + row + gap }),
     pen = c.getContext("2d");
   for (const one of cuts) pen.drawImage(one.image, places[one.name][0], places[one.name][1]);
-  return { url: c.toDataURL("image/webp", 0.8), places, size: [c.width, c.height] };
+  return { url: c.toDataURL("image/png"), places, size: [c.width, c.height] };
 };
 /** The same places, each told once. */
 const joined = (parts) =>
@@ -236,13 +236,13 @@ window.ground = () => {
 window.make = async (name) => {
   reseed(name.length);
   const lit = canvasOf(await PIECES[name]()),
-    all = { [name]: lit.toDataURL("image/webp", 0.78) };
+    all = { [name]: lit.toDataURL("image/png") };
   if (!NIGHT || name === "hill" || name === "clouds") return all;
   const dark = Object.assign(document.createElement("canvas"), { width: lit.width / 2, height: lit.height / 2 }),
     pen = dark.getContext("2d");
   pen.filter = "brightness(0.4) saturate(0.75)";
   pen.imageSmoothingQuality = "high";
   pen.drawImage(lit, 0, 0, dark.width, dark.height);
-  return { ...all, [`${name}-dark`]: dark.toDataURL("image/webp", 0.72) };
+  return { ...all, [`${name}-dark`]: dark.toDataURL("image/png") };
 };
 window.ready = true;

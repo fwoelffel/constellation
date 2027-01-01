@@ -5,8 +5,8 @@ import { between, type Light, type Look, type Season } from "@/ui/season";
 import type { Kind } from "@/ui/found";
 import places from "./places.json";
 
-const FILES = import.meta.glob<string>("./images/*.webp", { query: "?url&no-inline", import: "default", eager: true });
-export const urlOf = (name: string) => FILES[`./images/${name}.webp`]!;
+const FILES = import.meta.glob<string>("./images/*.avif", { query: "?url&no-inline", import: "default", eager: true });
+export const urlOf = (name: string) => FILES[`./images/${name}.avif`]!;
 
 /** Spring and summer are drawn once: only their orchards differ. */
 const seasonOf = (season: Season) => (season === "autumn" || season === "winter" ? season : "green");

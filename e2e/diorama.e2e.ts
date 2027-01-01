@@ -45,7 +45,7 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
   });
 
 test("the visit goes on when the pictures of the diorama cannot be downloaded", async ({ page }) => {
-  await page.route("**/*.webp*", (route) => (route.request().resourceType() === "image" ? route.abort() : route.continue()));
+  await page.route("**/*.avif*", (route) => (route.request().resourceType() === "image" ? route.abort() : route.continue()));
   await dress(page);
   await expect(stage(page)).toHaveAttribute("data-there", "true");
   await begin(page).click();
@@ -65,7 +65,7 @@ test("the season before stays until the pictures of the next one are there, whic
   let send = () => {};
   const isSent = new Promise<void>((resolve) => (send = resolve));
   const asked: string[] = [];
-  await page.route("**/*-autumn-night.webp*", async (route) => {
+  await page.route("**/*-autumn-night.avif*", async (route) => {
     if (route.request().resourceType() !== "image") return route.continue();
     asked.push(route.request().url());
     await isSent;
