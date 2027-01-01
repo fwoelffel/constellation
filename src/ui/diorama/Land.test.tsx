@@ -2,10 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Goal, IsoDate, Sky } from "@/domain/goal";
 import { foundOf } from "@/ui/found";
-import { Land as Classic } from "./classic/Land";
-import { Land as Diorama } from "./diorama/Land";
-import { GROUNDS, isWooded, STAGE } from "./diorama/pictures";
-import { Land as Paper } from "./paper/Land";
+import { Land } from "./Land";
+import { GROUNDS, isWooded, STAGE } from "./pictures";
 import { crest, planSky, type Size } from "@/ui/layout";
 import { timeOf, type Light, type Reveal } from "@/ui/season";
 import { spotOf } from "@/ui/valley";
@@ -36,12 +34,12 @@ const isSkating = (scene: string) => scene.includes("tn-fallen");
 it("stands the things of the hill before its slope, at every size", () => {
   for (const size of [DESKTOP, PHONE, { w: 640, h: 900 }, { w: 768, h: 1024 }, { w: 1024, h: 600 }, { w: 1920, h: 1080 }, { w: 2560, h: 1300 }]) {
     const { spot, small } = spotOf(size);
-    // The widest to the right is the boulder of the diorama: 65 px.
+    // The widest to the right is the boulder: 65 px.
     for (const aside of [-50, 0, 35, 65]) expect(crest(size, spot + aside * small) - crest(size, spot), `${aside} at ${size.w}`).toBeLessThan(14);
   }
 });
 
-describe.each([["classic", Classic], ["paper", Paper], ["diorama", Diorama]] as const)("the valley of the %s style", (_, Land) => {
+describe("the valley", () => {
   /** What the valley shows on this day: what the stars bring, and the drawing of each scene with people. */
   function see(sky: Sky, day: IsoDate, size: Size = DESKTOP, whole = false, light: Light = "night", reveal: Reveal | null = null) {
     const plan = planSky(sky, size, whole);
@@ -179,14 +177,14 @@ describe.each([["classic", Classic], ["paper", Paper], ["diorama", Diorama]] as 
 });
 
 it.each([["2027-01-18", DESKTOP], ["2027-07-03", DESKTOP], ["2027-01-18", PHONE], ["2027-07-03", PHONE]] as const)(
-  "the people on the lake of the diorama are on the water of its pictures, before no tree (%s, %o)",
+  "the people on the lake are on the water of its pictures, before no tree (%s, %o)",
   (day, size) => {
     let count = 0;
     for (const seed of SEEDS) {
       const sky = skyOf(seed);
       const plan = planSky(sky, size, false);
       const html = renderToStaticMarkup(
-        <Diorama plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light: "day" }} reveal={null} hasTurned={false} />,
+        <Land plan={plan} sky={sky} delays={new Map()} tonight={null} today={day} look={{ time: timeOf(day), light: "day" }} reveal={null} hasTurned={false} />,
       );
       const s = size === PHONE ? 1 : (size.h - plan.horizon) / STAGE.deep;
       const lefts = (name: string) => [...html.matchAll(new RegExp(`/${name}-[^"]*" x="(-?\\d+)"`, "g"))].map(([, x]) => Number(x));

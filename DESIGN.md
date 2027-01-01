@@ -9,16 +9,16 @@ colors:
   refusal: "#ffb199"
   text: "#e9ecd9"
   speech: "#f6f1de"
-  act: "#dbe4d0"
-  soft: "#c3d2be"
-  quiet: "#a9bfae"
-  rim: "#c3d8c8"
-  dots: "#a5c3b3"
-  line: "#7ba491"
-  well: "#0b3532"
-  panel: "#06292a"
-  deep: "#031a1c"
-  night: "#041715"
+  act: "#dbe4d8"
+  soft: "#c3d2c8"
+  quiet: "#a9bfb5"
+  rim: "#c3d8ce"
+  dots: "#a5c3b9"
+  line: "#7fa79c"
+  well: "#163a3b"
+  panel: "#10292c"
+  deep: "#0b2024"
+  night: "#0c2822"
 typography:
   speech:
     fontFamily: "Averia Serif Libre, Georgia, serif"
@@ -58,13 +58,13 @@ Light carries the meaning. A pale ember is waiting; a bright star with long rays
 - A drawn landscape, by day or by night. It follows the theme of the system, until one is chosen in the menu.
 - Sentences instead of controls: the words that tell a goal are the way to change it.
 - Height is time: the lower a star hangs, the sooner its day.
-- One warm light, that of the stars and the lamps, over the greens of the season.
+- One warm light, that of the stars and the lamps, over the colours of the season.
 - A single typeface, a soft serif, at the size of a book.
 - Slow movements, which can be held still.
 
 ## Colors
 
-The variables are named after these tokens, `--tn-ivory` and so on, except `starlight` and `link-done`, which are `--tn-star` and `--tn-done`. The values here are those of a summer night; those of the day are in `classic.css` for the light and the words, in `palette.ts` for the rest, both in `src/ui/styles/classic/`.
+The variables are named after these tokens, `--tn-ivory` and so on, except `starlight` and `link-done`, which are `--tn-star` and `--tn-done`. The values here are those of a summer night; those of the day are in `diorama.css` for the light and the words, in `palette.ts` for the sky, the hill and the rest, both in `src/ui/diorama/`. Those of the pictures are in `tools/diorama/look.js`.
 
 ### Warm: the light
 - **Ivory** (`ivory`): the words that can be pressed, the actions.
@@ -80,27 +80,21 @@ The variables are named after these tokens, `--tn-ivory` and so on, except `star
 - **Refusal** (`refusal`): the message that says what is wrong.
 
 ### Named Rules
-**The Season Rule.** The sky, the ground and the greens follow the season of the day that is shown, over twenty days from one to the next (`palette.ts`). The menu can hold a season, or give the interface the colours of another. The light of the stars never changes.
+**The Season Rule.** The ground, the hill and the sky of the day follow the season of the day that is shown, over twenty days from one to the next (`palette.ts`). The menu can hold a season. The night sky, the interface and the light of the stars never change with it.
 
-**The Ambience Rule.** The day is another set of colours for the same drawing (`palette.ts`): a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no Milky Way, no fireflies, and the lantern is out.
+**The Ambience Rule.** The day is another set of pictures and colours for the same valley: a pale sky, words in ink, stars in dark amber. What no star has lit is in the dark by night, and in pencil by day, on a ground in full colours: a drawing to colour in. Nothing is veiled in grey. By day the only stars are goals: no dust, no Milky Way, no fireflies, and the lantern is out.
 
 **The One Light Rule.** Warm light says “achieved”, or “you can act here”. The lamps of a valley full of life are the only exception, and somebody chose them. A star to light is never warm inside: short rays grow around its heart with its sub-goals, and stay dim until it is lit.
 
 **The Readable Rule.** By day and by night, text keeps at least 4.5:1 against what is behind it; an outline or a dot that carries meaning, at least 3:1. In forced colours, the drawing and its words keep their own.
 
-### Styles
-What this page says holds for every style, but for the colours above and the shapes of the valley, which are those of the classic one. The menu offers the others, each in its folder of `src/ui/styles/`.
-
-**Paper** is a small model of the same valley, in flat facets without an outline, lit from the left: the left side of a thing is lighter than the right, and `facets.ts` cuts small facets along larger folds. It is pastel by day and dusk by night: a sky from indigo to mauve, words and outlines in lavender by night, in dark violet by day. The valley is painted once, in daylight; the season changes its paint, the ambience its light. What no star has lit is a bare model in the dark by night, and a drawing in pencil by day, where only the edge of the crowns and the roofs is drawn, not each facet. Its values are in `paper.css` for the light and the words, in `palette.ts` for the rest.
-
-**Diorama** is a cosy model seen from 27 m up: simple shapes in many shades, a light cel shading, wooden houses in detail, and plants that stay low and thick, so as not to hide the view. The sun comes from the left by day, the moon by night. It is made of pictures: the scene is rendered in 3D once, by `tools/diorama`, and the app only places and slides them, as one block.
+### The diorama
+The valley is a cosy model seen from 27 m up: simple shapes in many shades, a light cel shading, wooden houses in detail, and plants that stay low and thick, so as not to hide the view. The sun comes from the left by day, the moon by night. It is made of pictures: the scene is rendered in 3D once, by `tools/diorama`, and the app only places and slides them, as one block.
 - **The ground** is a stage 1440 px wide that fits the height of the page: the far shore, a meadow that goes round, and a glen with a river, a path and a clearing. The home of a main star stands in the glen on a computer; a phone, which has less room, only has the meadow, whose bank goes higher over the lake. On a tall phone the horizon is lower, as the meadow is only drawn 258 units deep.
 - **What waits for its star** is a dark shape by night, whose windows are not lit, and a white model with pencil edges by day. The ground it stands on is dark too by night, until the light of its star reaches it.
 - **The hill** is a tile of grass bent along its edge on a canvas. It fades to one colour under the words, which keep their contrast. By night, the lantern lights what stands next to it.
 - **The weather** has petals in spring, leaves in autumn, large flakes by day in winter and a shower one day in six the rest of the year, whose sky stays pale enough for the words. By night, petals, leaves and flakes stay under the hills or small: they must not pass for stars.
 - **When the device is slow**, after a rotation under 30 frames a second, there is less rain and fewer fireflies, then none, and the hill is less fine (`pace.ts`). What stands in the valley stays.
-
-Its values are in `diorama.css` for the light and the words, in `palette.ts` for the sky and the hill, in `tools/diorama/look.js` for the pictures.
 
 ## Typography
 
@@ -131,7 +125,7 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 **The Whole Valley Rule.** The landscape slides or fades as one piece. It is never stretched. One block slides, never its layers one by one: browsers let them drift apart, and a bridge leaves its river.
 
-**The Level Ground Rule.** What is drawn as one piece stands on level ground across its whole width, not only under its middle: on a slope, one side hangs in the air. It is moved to where the ground is level, never tilted or bent to follow it. On the hill, `spotOf` of `valley.tsx` gives that place to every style.
+**The Level Ground Rule.** What is drawn as one piece stands on level ground across its whole width, not only under its middle: on a slope, one side hangs in the air. It is moved to where the ground is level, never tilted or bent to follow it. On the hill, `spotOf` of `valley.tsx` gives that place.
 
 ## Elevation & Depth
 
@@ -171,7 +165,7 @@ The menu says how much of it is there without waiting for the stars, by day and 
 The sky and the valley stay as they are, without names on the stars. One sentence says that the goals are hidden and where to show them again, with a word to turn to the constellations or back to the whole sky. The top edge only keeps the name and “Menu” or, on a phone, the dots, which number the constellations instead of naming them. On a computer, the hill is low under the whole sky.
 
 ### Pictures of the menu
-The style, once there are two of them, whether the goals can be read, the ambiences, how much of the valley is there, the seasons and the colours are chosen among small round landscapes, one line for each: a valley in each style, stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).
+Whether the goals can be read, the ambiences, how much of the valley is there and the seasons are chosen among small round landscapes, one line for each: stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, and the same tree through the year. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).
 
 ### Refusals and troubles
 A refusal is a sentence next to the word it is about, and what was typed stays. Taking out a star or replacing the sky asks first, in a sentence that says what is kept. The rest happens at once, and can be undone until the next change.
@@ -195,8 +189,8 @@ One idea: the light climbs. A star flares, its light runs along the link, its pa
 - **Do** write a sentence before drawing a control. It gives a fact or offers an action.
 - **Do** back up every colour that carries meaning with a shape or a word.
 - **Do** check a change of the landscape by day and by night, at the three levels of the valley, in the four seasons, on a phone, and in Safari and Firefox.
-- **Do** look at both feet of what you place, on a phone, a tablet and a computer, and at what stands on the hill of each constellation: there are four in the diorama. Something wider on the hill also goes in the test of `styles/Land.test.tsx`.
-- **Do** reuse the words of `sentence.tsx` and the drawings of the `motifs.tsx` of the style before making new ones.
+- **Do** look at both feet of what you place, on a phone, a tablet and a computer, and at what stands on the hill of each constellation: there are four. Something wider on the hill also goes in the test of `diorama/Land.test.tsx`.
+- **Do** reuse the words of `sentence.tsx` and the things of `tools/diorama` before making new ones.
 
 ### Don't:
 - **Don't** turn the app into a game of rewards: no badges, no points, no confetti, no streaks to keep.

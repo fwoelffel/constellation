@@ -1,4 +1,4 @@
-// The pictures of this style, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is only downloaded once it is drawn.
+// The pictures of the valley, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is only downloaded once it is drawn.
 import { useEffect, useState } from "react";
 import { between, type Light, type Look, type Season } from "@/ui/season";
 import type { Kind } from "@/ui/found";

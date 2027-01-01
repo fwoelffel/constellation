@@ -1,6 +1,6 @@
 // The Milky Way along the links, by night: a few pieces painted once, then laid on each link as one picture: far less to paint while the sky turns than gradients and dots.
 import { chance } from "./chance";
-import type { Milk, Style } from "./styles";
+import { MILK, type Milk } from "./diorama/palette";
 
 /** For how long a link each piece is painted, in px: the nearest one is hardly stretched. */
 const LENGTHS = [90, 170, 310, 540];
@@ -13,7 +13,7 @@ const SOFT = 3;
 /** A piece is painted for this bend, close to the one of every link. */
 export const BEND = 0.07;
 
-export type Hue = keyof Style["milk"];
+export type Hue = keyof typeof MILK;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const rise = (from: number, to: number, x: number) => smooth(Math.min(1, Math.max(0, (x - from) / (to - from))));
@@ -97,13 +97,10 @@ function paint(length: number, drawing: number, { edge, heart, dust, light, grai
   return { ...box, href: isRead() ? piece.toDataURL() : "" };
 }
 
-/** Those of one style only: the pictures of the one that is left are let go. */
-let painted = { milk: null as Style["milk"] | null, pieces: new Map<string, ReturnType<typeof paint>>() };
-function pieceOf(milk: Style["milk"], hue: Hue, length: number, drawing: number) {
-  if (painted.milk !== milk) painted = { milk, pieces: new Map() };
-  const { pieces } = painted;
+const pieces = new Map<string, ReturnType<typeof paint>>();
+function pieceOf(hue: Hue, length: number, drawing: number) {
   const key = `${hue} ${length} ${drawing}`;
-  if (!pieces.has(key)) pieces.set(key, paint(length, drawing, milk[hue]));
+  if (!pieces.has(key)) pieces.set(key, paint(length, drawing, MILK[hue]));
   return { key, length, picture: pieces.get(key)! };
 }
 /** How many grains of light a link has. As many as before while it can: they spread when its stars glide, instead of coming and going. */
@@ -126,9 +123,9 @@ export function lengthFor(long: number, before: number) {
   if (before && far(before) < Math.log(1.5)) return before;
   return LENGTHS.reduce((best, one) => (far(one) < far(best) ? one : best));
 }
-export const pieceFor = (milk: Style["milk"], hue: Hue, long: number, before: number, drawing: number) => pieceOf(milk, hue, lengthFor(long, before), drawing);
+export const pieceFor = (hue: Hue, long: number, before: number, drawing: number) => pieceOf(hue, lengthFor(long, before), drawing);
 /** Paints them all, one at a time between two frames: a turn of the sky must not wait for one. */
-export function paintAhead(milk: Style["milk"]) {
+export function paintAhead() {
   const left = (["cold", "warm"] as const).flatMap((hue) =>
     LENGTHS.flatMap((length) => Array.from({ length: DRAWINGS }, (_, drawing) => [hue, length, drawing] as const)),
   );
@@ -137,7 +134,7 @@ export function paintAhead(milk: Style["milk"]) {
     wait = window.setTimeout(() => {
       const one = left.pop();
       if (!one) return;
-      pieceOf(milk, ...one);
+      pieceOf(...one);
       next(30);
     }, after);
   };
