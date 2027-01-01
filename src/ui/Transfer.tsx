@@ -10,6 +10,7 @@ import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
 
 type MenuProps = {
+  onOpen(): void;
   file: SkyFormat;
   /** Before anything: false if what is written is refused, and stays. */
   leave(): boolean;
@@ -77,7 +78,7 @@ const About = () => {
     </dialog>
   );
 };
-export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeason, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
+export function Menu({ onOpen, file, leave, onPick, onExport, onLanguage, chosen, onSeason, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -95,6 +96,7 @@ export function Menu({ file, leave, onPick, onExport, onLanguage, chosen, onSeas
         id="tn-menu"
         className="tn-menu"
         popover="auto"
+        onToggle={(event) => event.newState === "open" && onOpen()}
         // It stays open to try one season after the other.
         onClick={(event) => (event.target as Element).closest("button") && event.currentTarget.hidePopover()}
       >

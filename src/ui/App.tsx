@@ -6,6 +6,7 @@ import type { SkySession } from "@/application/sky-session";
 import { skyOf, type GalaxyId } from "@/domain/galaxy";
 import { Air } from "./Air";
 import { skyIn, zenithIn } from "./diorama/palette";
+import { useShown } from "./diorama/pictures";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
@@ -57,8 +58,9 @@ export function App({ session, visits, visitStore, seasonStore, ambienceStore, v
   const [reveal, chooseReveal] = useChoice(REVEALS, valleyStore);
   const [secret, chooseSecret] = useChoice(SECRETS, goalsStore);
   const ofSystem = useTheme();
-  const light = ambience ?? ofSystem;
-  const time = timeIn(chosen, today);
+  const asked = ambience ?? ofSystem;
+  const wanted = useMemo(() => ({ time: timeIn(chosen, today), light: asked }), [chosen, today, asked]);
+  const { time, light } = useShown(wanted);
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.

@@ -44,7 +44,7 @@ for (const [name, viewport] of [["a computer", { width: 1280, height: 800 }], ["
   });
 
 test("the visit goes on when the pictures of the valley cannot be downloaded", async ({ page }) => {
-  await page.route("**/*.webp*", (route) => (route.request().resourceType() === "image" ? route.abort() : route.continue()));
+  await page.route("**/*.avif*", (route) => (route.request().resourceType() === "image" ? route.abort() : route.continue()));
   await visit(page);
   await expect(stage(page)).toHaveAttribute("data-there", "true");
   await begin(page).click();
@@ -88,7 +88,35 @@ test("the far shore has no edge along the horizon: the sky goes on between its h
       let cut = 0;
       for (let x = 3; x < w * 4; x += 4) if (under[x]! - above[x]! > 200) cut++;
       return cut / w;
-    }, `/src/ui/diorama/images/far-${name}.webp`);
+    }, `/src/ui/diorama/images/far-${name}.avif`);
     expect(share, name).toBeLessThan(0.05); // only a few crests are right there
   }
+});
+
+test("the season before stays until the pictures of the next one are there, which the menu downloads beforehand", async ({ page }) => {
+  let send = () => {};
+  const isSent = new Promise<void>((resolve) => (send = resolve));
+  const asked: string[] = [];
+  await page.route("**/*-autumn-night.avif*", async (route) => {
+    if (route.request().resourceType() !== "image") return route.continue();
+    asked.push(route.request().url());
+    await isSent;
+    await route.continue();
+  });
+  await visit(page);
+  await expect(stage(page)).toHaveAttribute("data-there", "true");
+  expect(asked).toEqual([]);
+  await button(page, "Menu").click();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+
+  const autumn = page.getByRole("group", { name: "Season" }).getByRole("radio", { name: "Autumn" });
+  await autumn.click();
+  await expect(autumn).toBeChecked();
+  const ground = page.locator(".tn-scene:not([inert]) .tn-ground image").first();
+  await page.waitForTimeout(500); // nothing moves
+  await expect(ground).toHaveAttribute("href", /winter/);
+  await expect(page.locator(".tn-app")).toHaveAttribute("data-season", "winter");
+  send();
+  await expect(ground).toHaveAttribute("href", /autumn/);
+  await expect(page.locator(".tn-app")).toHaveAttribute("data-season", "autumn");
 });
