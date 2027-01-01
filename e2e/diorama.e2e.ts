@@ -74,6 +74,24 @@ test("the hill is not painted again when a star is lit: its grass and its bench 
   await expect(page.locator("body")).not.toHaveAttribute("data-painted");
 });
 
+test("every hill is painted from the same bitmaps: from an image, Safari takes half a second for each", async ({ page }) => {
+  await page.addInitScript(() => {
+    const sources = new Set<CanvasImageSource>();
+    const draw = CanvasRenderingContext2D.prototype.drawImage as (...all: unknown[]) => void;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, source: CanvasImageSource, ...where: unknown[]) {
+      if (this.canvas.closest(".tn-hill") && !(source instanceof HTMLCanvasElement)) {
+        sources.add(source);
+        document.documentElement.dataset["sources"] = [...sources].map((one) => one.constructor.name).join(" ");
+      }
+      draw.call(this, source, ...where);
+    } as typeof CanvasRenderingContext2D.prototype.drawImage;
+  });
+  await visit(page);
+  await expect(stage(page)).toHaveAttribute("data-there", "true");
+  expect(await page.locator(".tn-hill canvas").count()).toBeGreaterThan(1);
+  await expect(page.locator("html")).toHaveAttribute("data-sources", "ImageBitmap ImageBitmap"); // the grass and what stands on it
+});
+
 test("the far shore has no edge along the horizon: the sky goes on between its hills", async ({ page }) => {
   await page.goto("/");
   for (const name of ["green-day", "autumn-day", "winter-day", "green-night", "autumn-night", "winter-night", "dark-green-night", "dark-autumn-night", "dark-winter-night"]) {

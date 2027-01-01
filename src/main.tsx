@@ -92,3 +92,6 @@ session.subscribe(() => {
   known = chosen;
   if (chosen && chosen !== language()) follow(chosen); // on another device, or in an imported file
 });
+
+// Only what `vite.config.ts` builds it for. Refused by the browser, it is done without.
+if (import.meta.env.PROD && import.meta.env.MODE !== "server") navigator.serviceWorker?.register("/sw.js").catch(() => {});

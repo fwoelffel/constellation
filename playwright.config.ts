@@ -10,6 +10,9 @@ const engines = (process.env.ENGINES ?? "chromium").split(" ") as "chromium"[];
 // The sky of the server mode: never data/. The workers get it from here too.
 process.env.SKY_FOLDER ??= mkdtempSync(join(tmpdir(), "constellation-"));
 
+// The built app of the browser mode, for the tests of its service worker.
+process.env.BUILT_FOLDER ??= mkdtempSync(join(tmpdir(), "constellation-built-"));
+
 export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.e2e.ts",
@@ -38,7 +41,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: `npm run build:server && node dist-server/main.js "${process.env.SKY_FOLDER}" 4311`,
+      command: `npm run build -- --outDir "${process.env.BUILT_FOLDER}" --emptyOutDir && npm run build:server && node dist-server/main.js "${process.env.SKY_FOLDER}" 4311`,
       url: serverURL,
       reuseExistingServer: false,
     },
