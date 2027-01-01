@@ -1,6 +1,6 @@
 // The sky turns around you, always sideways: a constellation leaves on one side while the next one comes from the other, or back.
 import { chance } from "./chance";
-import type { Rgb } from "./styles";
+import { DUST } from "./diorama/palette";
 import type { Plan, Size, Spot } from "./layout";
 
 /** A part of the sky seen at once. `place`: where it is on the wheel, in steps from one constellation to the next; `cam`: where the view is centred in it. */
@@ -131,7 +131,7 @@ export function seenAt(plan: Plan, wheel: Wheel, { x, y }: Spot, hill: number, l
 }
 
 /** All around you, as only a part of it is seen at once. */
-const DUST = Array.from({ length: 2600 }, (_, i) => {
+const GRAINS = Array.from({ length: 2600 }, (_, i) => {
   const [up, angle] = [2 * chance(i * 1.7 + 3) - 1, chance(i * 2.3 + 11) * 2 * Math.PI];
   const flat = Math.sqrt(1 - up * up);
   return { ray: [flat * Math.cos(angle), up, flat * Math.sin(angle)] as const, light: 0.2 + 0.6 * chance(i * 3.1 + 7) ** 3 };
@@ -140,7 +140,7 @@ const TRAIL = 2; // frames of light that stay on the retina
 const OUT = 60; // px out of the view from where a trail can still reach it
 
 /** While the sky turns, its dust leaves trails; the painted one comes back as it stops. `moved`: how far since the last frame. */
-export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Iterable<Perch>, moved: number, dust: Rgb) {
+export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Iterable<Perch>, moved: number) {
   const { size, horizon } = plan;
   const [still, canvas] = [view.querySelector<HTMLElement>(".tn-still")!, view.querySelector<HTMLCanvasElement>(".tn-trails")!];
   const presence = Math.min(1, Math.abs(wheel.at - Math.round(wheel.at)) * 12);
@@ -162,8 +162,8 @@ export function drawTrails(view: Element, plan: Plan, wheel: Wheel, spots: Itera
     pen.stroke();
   };
   const isDay = !!view.closest('[data-light="day"]');
-  pen.strokeStyle = `rgb(${dust.join()})`;
-  if (!isDay) for (const { ray, light } of DUST) streak(0.8 + light, light, (behind) => meet(plan, ray, behind - wheel.at));
+  pen.strokeStyle = `rgb(${DUST.join()})`;
+  if (!isDay) for (const { ray, light } of GRAINS) streak(0.8 + light, light, (behind) => meet(plan, ray, behind - wheel.at));
   pen.strokeStyle = isDay ? "#a8500c" : "#fff2d4"; // `--tn-star`
   for (const spot of spots) streak(2.4, 0.4, (behind) => seenAt(plan, wheel, spot, spot.hill, behind));
 }

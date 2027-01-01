@@ -1,9 +1,9 @@
 // The hill you stand on, under the words, in front of every view: its grass, bent along the edge, and what stands there. Drawn once, on a canvas of its own.
 import { memo, useEffect, useRef } from "react";
+import type { IsoDate } from "@/domain/goal";
 import { crest, hasRoom, isPhone, liftOf, voiceTop, type Size } from "@/ui/layout";
 import { Cat } from "@/ui/Nature";
 import { between, comesOn, type Look } from "@/ui/season";
-import type { HillProps } from "@/ui/styles";
 import { spotOf } from "@/ui/valley";
 import { isRainy } from "./Weather";
 import { useSpare } from "./pace";
@@ -120,6 +120,7 @@ function draw(pen: CanvasRenderingContext2D, { size, index, look, isRain, pad, t
   pen.globalCompositeOperation = "source-over";
 }
 
+type HillProps = { size: Size; index: number; period: number; look: Look; today: IsoDate };
 export const Hill = memo(function Hill({ size, index, period, look, today }: HillProps) {
   const paper = useRef<HTMLCanvasElement>(null);
   const spare = useSpare();
@@ -156,7 +157,7 @@ export const Hill = memo(function Hill({ size, index, period, look, today }: Hil
       <div style={{ position: "absolute", top: H, bottom: 0, width: "100%", background: hillIn(look) }} />
       {index === 0 && comesOn(today, "cat", 0.15) && (
         <svg className="tn-wild" style={{ position: "absolute", top: crest(size, spot - 105 * small) - 52 * small, left: pad + spot - 134 * small, overflow: "visible" }} width="1" height="1">
-          <g transform={`scale(${small * 0.8})`}>
+          <g data-moves="resting" transform={`scale(${small * 0.8})`}>
             <Cat ink={look.light === "day" ? "#c4703a" : "#4d3528"} rim={look.light === "day" ? "#eda868" : "#a5714a"} />
           </g>
         </svg>

@@ -1,4 +1,4 @@
-// The season of the day that is shown, the light of day or night, and what else the menu chooses for the valley. The colours of each are in the styles.
+// The season of the day that is shown, the light of day or night, and what else the menu chooses for the valley. The colours of each are in `diorama/palette.ts`.
 import type { IsoDate } from "@/domain/goal";
 import { chance, seedOf } from "./chance";
 

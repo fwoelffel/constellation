@@ -5,26 +5,22 @@ import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/ap
 import type { SkySession } from "@/application/sky-session";
 import { skyOf, type GalaxyId } from "@/domain/galaxy";
 import { Air } from "./Air";
-import { useDressing } from "./dressing";
+import { skyIn, zenithIn } from "./diorama/palette";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
 import { isStill } from "./Scene";
 import { LIGHTS, nameOf, REVEALS, SEASONS, SECRETS, timeIn, type Light } from "./season";
-import type { Loaded } from "./styles";
 import { Visit } from "./Visit";
 import "./style.css";
+import "./diorama/diorama.css";
 
 type Props = {
-  /** The style it opens in, already downloaded. */
-  opening: Loaded;
-  styleStore: ChoiceStore;
   session: SkySession;
   visits: Visits;
   visitStore: VisitStore;
   pauseStore: FlagStore;
   seasonStore: ChoiceStore;
-  accentStore: ChoiceStore;
   ambienceStore: ChoiceStore;
   valleyStore: ChoiceStore;
   goalsStore: ChoiceStore;
@@ -50,21 +46,18 @@ const onTheme = (onChange: () => void) => {
 /** Night with the dark theme of the system, day with the light one. It may change while the page is open. */
 const useTheme = () => useSyncExternalStore(onTheme, (): Light => (darkTheme.matches ? "night" : "day"));
 
-export function App({ opening, styleStore, session, visits, visitStore, seasonStore, accentStore, ambienceStore, valleyStore, goalsStore, listStore, ...given }: Props) {
+export function App({ session, visits, visitStore, seasonStore, ambienceStore, valleyStore, goalsStore, listStore, ...given }: Props) {
   const { sky, galaxies, notice, today } = useSky(session);
   const [chosenGalaxy, setGalaxy] = useState<GalaxyId | null>(null); // never kept: the app opens on the whole sky
   const shown = useMemo(() => (chosenGalaxy ? skyOf(sky, chosenGalaxy) : sky), [sky, chosenGalaxy]);
   const galaxy = galaxies.find(({ id }) => id === chosenGalaxy) ?? null;
   if (chosenGalaxy && (!galaxy || shown.length === 0)) setGalaxy(null); // deleted, or without a star left to look at
   const [chosen, choose] = useChoice(SEASONS, seasonStore);
-  const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
   const [ambience, chooseAmbience] = useChoice(LIGHTS, ambienceStore);
   const [reveal, chooseReveal] = useChoice(REVEALS, valleyStore);
   const [secret, chooseSecret] = useChoice(SECRETS, goalsStore);
   const ofSystem = useTheme();
   const light = ambience ?? ofSystem;
-  const dressing = useDressing(opening, styleStore);
-  const { css, skyIn, themeIn, glow } = dressing.dressed.style;
   const time = timeIn(chosen, today);
   const [evening, begin] = useEvening(session, visits);
 
@@ -139,9 +132,8 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
   }, [shown, size, sheet, hasFont]);
   return (
     <div className="tn-app" data-light={light} data-season={nameOf(time)} style={{ background: skyIn({ time, light }, today) }} ref={root}>
-      <style>{css}</style>
-      <meta name="theme-color" content={themeIn({ time, light }, today)} />
-      <Air color={glow} />
+      <meta name="theme-color" content={zenithIn({ time, light }, today)} />
+      <Air />
       {plans && (
         <Visit
           key={evening.n}
@@ -152,8 +144,6 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
           onGalaxy={setGalaxy}
           chosen={chosen}
           onSeason={choose}
-          accent={accent}
-          onAccent={chooseAccent}
           ambience={ambience}
           onAmbience={chooseAmbience}
           reveal={reveal}
@@ -161,7 +151,6 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
           secret={secret}
           onSecret={chooseSecret}
           light={light}
-          dressing={dressing}
           plans={plans}
           sheet={sheet}
           onList={room > 0 && slide}

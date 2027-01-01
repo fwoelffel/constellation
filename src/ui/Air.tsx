@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { IsoDate } from "@/domain/goal";
 import { chance } from "./chance";
-import { comesOn, shareOf, type Light, type Look } from "./season";
-import type { Rgb } from "./styles";
+import { comesOn, shareOf, type Look } from "./season";
+import { DUST, GLOW, SNOW, type Rgb } from "./diorama/palette";
 
-function paintDust(count: number, thin: number, color: Rgb) {
+function paintDust(count: number, thin: number) {
   const tile = Object.assign(document.createElement("canvas"), { width: 1800, height: 900 });
   const pen = tile.getContext("2d")!;
   for (let i = 0; i < count; i++) {
@@ -14,7 +14,7 @@ function paintDust(count: number, thin: number, color: Rgb) {
     const river = Math.exp(-(((y - 0.42 - 0.24 * Math.sin(x * 6.283)) / 0.16) ** 2));
     if (chance(i * 5.1 + 2) > thin + river * (1 - thin)) continue;
     const strong = chance(i * 3.3 + 7) ** 5;
-    pen.fillStyle = `rgba(${color.join()}, ${0.14 + strong * 0.5})`;
+    pen.fillStyle = `rgba(${DUST.join()}, ${0.14 + strong * 0.5})`;
     const size = 0.8 + strong * 1.1;
     pen.fillRect(x * 1800, y * 900, size, size);
   }
@@ -22,8 +22,8 @@ function paintDust(count: number, thin: number, color: Rgb) {
 }
 
 /** The dust and the river of stars, which comes out as yours light up. Their trails take over while the sky turns. */
-export function Dust({ color }: { color: Rgb }) {
-  const [dust, river] = useMemo(() => [paintDust(2300, 0.28, color), paintDust(9000, 0, color)], [color]);
+export function Dust() {
+  const [dust, river] = useMemo(() => [paintDust(2300, 0.28), paintDust(9000, 0)], []);
   return (
     <>
       <div className="tn-still" aria-hidden="true">
@@ -50,9 +50,9 @@ function paintSnow(count: number, size: number, color: Rgb) {
 }
 
 /** Snow, a little more than one evening of winter in two. It thins out towards the stars, which it must not be taken for. */
-export function Snow({ today, look: { time, light }, colors }: { today: IsoDate; look: Look; colors: Readonly<Record<Light, Rgb>> }) {
+export function Snow({ today, look: { time, light } }: { today: IsoDate; look: Look }) {
   const share = shareOf(time, "winter");
-  return share > 0 && comesOn(today, "snowfall", 0.6) && <Flakes share={share} color={colors[light]} />;
+  return share > 0 && comesOn(today, "snowfall", 0.6) && <Flakes share={share} color={SNOW[light]} />;
 }
 
 function Flakes({ share, color }: { share: number; color: Rgb }) {
@@ -66,7 +66,7 @@ function Flakes({ share, color }: { share: number; color: Rgb }) {
   );
 }
 
-export function Air({ color }: { color: Rgb }) {
+export function Air() {
   const glow = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const paper = glow.current!.getContext("2d")!;
@@ -79,10 +79,10 @@ export function Air({ color }: { color: Rgb }) {
     for (let y = 0; y < 120; y++)
       for (let x = 0; x < 240; x++) {
         const at = (y * 240 + x) * 4;
-        image.data.set([...color, Math.max(0, (wave(x, y) + 1.2) * 13 * (y / 120) ** 1.5 + (chance(at) - 0.5) * 3)], at);
+        image.data.set([...GLOW, Math.max(0, (wave(x, y) + 1.2) * 13 * (y / 120) ** 1.5 + (chance(at) - 0.5) * 3)], at);
       }
     paper.putImageData(image, 0, 0);
-  }, [color]);
+  }, []);
   return (
     <canvas ref={glow} className="tn-glow" width={240} height={120} aria-hidden="true" />
   );
