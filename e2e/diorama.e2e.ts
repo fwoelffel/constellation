@@ -73,3 +73,22 @@ test("the hill is not painted again when a star is lit: its grass and its bench 
   await expect(page.locator(".tn-hill canvas")).not.toHaveCount(0);
   await expect(page.locator("body")).not.toHaveAttribute("data-painted");
 });
+
+test("the far shore has no edge along the horizon: the sky goes on between its hills", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["green-day", "autumn-day", "winter-day", "green-night", "autumn-night", "winter-night", "dark-green-night", "dark-autumn-night", "dark-winter-night"]) {
+    const share = await page.evaluate(async (src) => {
+      const image = Object.assign(new Image(), { src });
+      await image.decode();
+      const [w, k] = [image.width, image.height / 224];
+      const pen = Object.assign(document.createElement("canvas"), { width: w, height: image.height }).getContext("2d")!;
+      pen.drawImage(image, 0, 0);
+      const row = (y: number) => pen.getImageData(0, y * k, w, 1).data;
+      const [above, under] = [row(482 - 376 - 1 / k), row(482 - 376)]; // on each side of the horizon of the stage
+      let cut = 0;
+      for (let x = 3; x < w * 4; x += 4) if (under[x]! - above[x]! > 200) cut++;
+      return cut / w;
+    }, `/src/ui/diorama/images/far-${name}.webp`);
+    expect(share, name).toBeLessThan(0.05); // only a few crests are right there
+  }
+});
