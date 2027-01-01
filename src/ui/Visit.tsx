@@ -1239,7 +1239,7 @@ export function Visit({
               onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
             />
           )}
-          <span className="tn-edge-words">
+          <nav className="tn-edge-words" aria-label={t("visit.main")}>
             {!isUnread && !secret && (
               <>
                 {/* Its answer is no longer on screen: the last change can still be taken back. */}
@@ -1297,7 +1297,7 @@ export function Visit({
               onExport={!isUnread && (() => saveCopy(session.getState(), file))}
               onLanguage={onLanguage}
             />
-          </span>
+          </nav>
         </header>
       </main>
       {(page === "index" || sheet > 0) && (

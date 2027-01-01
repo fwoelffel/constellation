@@ -126,6 +126,12 @@ test("the first stop of a visit leads back to what the return told", async ({ pa
   }
 });
 
+test("the words at the top are a landmark", async ({ page }) => {
+  await open(page, sky);
+  const top = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["Every star", "New star", "Menu"]) await expect(top.getByRole("button", { name, exact: true })).toBeVisible();
+});
+
 test("nothing is asked of another site, not even the typeface", async ({ page, baseURL }) => {
   const asked: string[] = [];
   page.on("request", (request) => asked.push(request.url()));
