@@ -52,9 +52,9 @@ test("“Reduce motion” shows no night going by, and everything at once", asyn
       seen.nights ||= document.body?.textContent.includes("The nights go by") ?? false;
     }).observe(document, { childList: true, subtree: true, characterData: true });
   });
-  /** Nothing moves, and no words are still on their way. */
+  /** Nothing moves by itself, and no words are still on their way. What only follows the scroll has a timeline of its own. */
   const expectStill = async () => {
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await page.evaluate(() => document.getAnimations().filter((one) => one.timeline === document.timeline).length)).toBe(0);
     const pale = await page.locator("main p, main nav button").evaluateAll((all) =>
       all.filter((e) => getComputedStyle(e).visibility !== "visible" || getComputedStyle(e).opacity !== "1").map((e) => e.textContent));
     expect(pale).toEqual([]);

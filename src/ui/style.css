@@ -2578,13 +2578,11 @@ select option {
   .tn-snow {
     display: none;
   }
+  /* What hides the sentences under the way forward follows the scroll, and moves nothing: it stays. */
   *,
-  *::before,
+  :not(.tn-voice .tn-acts)::before,
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-  .tn-voice .tn-acts::before {
-    background: var(--tn-night);
   }
 }
