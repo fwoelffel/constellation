@@ -1114,7 +1114,7 @@ export function Visit({
               <nav className="tn-acts tn-turns" aria-label={t("visit.name")}>
                 <Path isMain onPress={goOn}>
                   {isAlone || stop === end
-                    ? t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
+                    ? wholeName
                     : stop + 1 === aloneAt
                       ? t("visit.alone")
                       : near.stops[stop + 1]!.root.title}
@@ -1150,7 +1150,7 @@ export function Visit({
                     ) : others.length > 0 ? (
                       t("visit.rest", { count: others.length })
                     ) : (
-                      t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
+                      wholeName
                     )}
                   </Path>
                   <Path to="back" onPress={goBack}>
@@ -1236,7 +1236,7 @@ export function Visit({
               at={mode === "visit" ? stop : null}
               isSecret={secret !== null}
               whole={wholeName}
-              onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
+              onGo={(at) => (at !== null ? go("visit", at) : mode === "end" ? go("end") : go("arrival", 0))}
             />
           )}
           <nav className="tn-edge-words" aria-label={t("visit.main")}>

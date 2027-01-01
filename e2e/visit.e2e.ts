@@ -235,13 +235,35 @@ test("on a phone, the visit goes through each constellation, then the stars on t
   await expect(line(page, "Learn to sail")).toContainText("20 August");
   await expect(ink(page, "New star")).toBeFocused();
   expect(await kept(page)).toContain('"title":"Learn to sail","due":"2027-08-20"');
-  await button(page, "See the whole sky").click();
+  await tour.getByRole("button", { name: "The whole sky" }).click();
   await expect(page.getByText("“Learn to sail” is new in the sky.")).toBeVisible();
 
   const dots = page.getByRole("navigation", { name: "Constellations" });
   await dots.getByRole("button", { name: "Garden" }).click();
   await expect(heading(page)).toContainText("Garden");
   await expect(dots.getByRole("button", { name: "Garden" })).toHaveAttribute("aria-current", "true");
+});
+
+test("on a phone, the dot of the whole sky stays where it says you are, at the end of the visit too", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, trip);
+  const dots = page.getByRole("navigation", { name: "Constellations" });
+  const whole = dots.getByRole("button", { name: "The whole sky" });
+  await expect(begin(page)).toBeVisible();
+  for (const name of ["Japan", "Garden", "Stars on their own", "The whole sky"]) {
+    await page.keyboard.press("ArrowRight");
+    await expect(dots.getByRole("button", { name })).toHaveAttribute("aria-current", "true");
+  }
+  await expect(button(page, "Visit again")).toBeVisible();
+  await whole.click();
+  await expect(page.locator("[data-speech]")).toBeFocused();
+  await expect(whole).toHaveAttribute("aria-current", "true");
+  await expect(button(page, "Visit again")).toBeVisible();
+
+  await dots.getByRole("button", { name: "Garden" }).click();
+  await expect(heading(page)).toContainText("Garden");
+  await whole.click();
+  await expect(begin(page)).toBeVisible();
 });
 
 test("the drawing and its words keep their colours, by day and by night, when the system forces its own", async ({ page, browserName }) => {
