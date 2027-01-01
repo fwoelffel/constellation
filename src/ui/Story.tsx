@@ -4,7 +4,7 @@ import type { Galaxy, GalaxyId } from "@/domain/galaxy";
 import { isDay, type Goal, type GoalId } from "@/domain/goal";
 import { quote, t } from "./language";
 import { DayLine, isUnasked, isWholeDay } from "./DayLine";
-import { lightOn, useOnceShown, withUndo, type PageProps, type WritingProps } from "./pages";
+import { lightOn, useOnceShown, withDraft, withUndo, type PageProps, type WritingProps } from "./pages";
 import { Ink, Mark, Path, Pick, Say, Word, Wrong, type Hands } from "./sentence";
 import {
   isAlone,
@@ -174,8 +174,8 @@ export function Story({
   });
   useEffect(
     () => () => {
-      const star = draftRef.current?.star;
-      if (star) setLost((stars) => [...stars, star]);
+      const draft = draftRef.current;
+      setLost((stars) => withDraft(stars, draft));
       draftRef.current = null;
     },
     [draftRef, setLost],

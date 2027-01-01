@@ -11,7 +11,8 @@ import { createLocalStorageVisitStore } from "@/adapters/local-storage-visit-sto
 import { createMemorySkyStore } from "@/adapters/memory-sky-store";
 import { formatSky, parseSky } from "@/adapters/parse-sky";
 import { createServerSkyStore } from "@/adapters/server-sky-store";
-import type { Language, VisitStore } from "@/application/ports";
+import { createSessionStorageDraftStore } from "@/adapters/session-storage-draft-store";
+import type { DraftStore, Language, VisitStore } from "@/application/ports";
 import { createSkySession } from "@/application/sky-session";
 import { language, setLanguage } from "@/ui/language";
 import { App } from "@/ui/App";
@@ -41,6 +42,7 @@ const seasonStore = createLocalStorageChoiceStore("constellation:season", () => 
 const ambienceStore = createLocalStorageChoiceStore("constellation:ambience", () => window.localStorage);
 const valleyStore = createLocalStorageChoiceStore("constellation:valley", () => window.localStorage);
 const goalsStore = createLocalStorageChoiceStore("constellation:goals", () => window.localStorage);
+const draftStore: DraftStore = address ? { load: () => [], save: () => {} } : createSessionStorageDraftStore(() => window.sessionStorage);
 
 const session = createSkySession({ store: await createStore(), clock, ids: createBrowserIds() });
 const visits = visitStore.open(clock.today());
@@ -58,6 +60,7 @@ const draw = () =>
         valleyStore={valleyStore}
         goalsStore={goalsStore}
         listStore={listStore}
+        draftStore={draftStore}
         file={{ format: formatSky, parse: parseSky }}
         isShared={!!address}
         onLanguage={() => {

@@ -39,6 +39,15 @@ export interface ChoiceStore {
   save(choice: string | null): void;
 }
 
+/** A star written by hand that is not in the sky yet. `id`: the one it was given, if the server did not keep it. `due`, `serves`: empty without a day, or a star that it helps. */
+export type Written = Readonly<{ id: GoalId | null; title: string; due: string; serves: string }>;
+
+/** The stars being written when the page goes, for when it is loaded again. */
+export interface DraftStore {
+  load(): readonly Written[];
+  save(stars: readonly Written[]): void;
+}
+
 /** `last`: the last day before today the sky was opened, null if unknown. `isAgain`: it was already opened today. */
 export type Visits = Readonly<{ last: IsoDate | null; isAgain: boolean }>;
 

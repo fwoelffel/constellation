@@ -93,7 +93,7 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await page.keyboard.press("Escape");
   await expect(named(page, "Send the tax return")).toBeFocused();
 
-  await page.keyboard.press("i");
+  await press(page, button(page, "Every star"));
   await expect(page.getByRole("region", { name: "Every star, 2 of 3 lit" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(index(page)).toHaveCount(0);
@@ -101,6 +101,35 @@ test("the visit goes from start to end with the keyboard only", async ({ page })
   await expect(page.getByText("“Piano” has no date.")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("“Send the tax return” is lit. In the valley, it shows")).toBeFocused();
+});
+
+test("a letter alone does nothing: a voice that dictates would press it", async ({ page }) => {
+  await open(page, sky);
+  await begin(page).focus();
+  for (const letter of "abcdefghijklmnopqrstuvwxyz") await page.keyboard.press(letter);
+  await expect(begin(page)).toBeFocused();
+  await expect(index(page)).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("the first stop of a visit leads back to what the return told", async ({ page }) => {
+  await open(page, sky, EIGHT_WEEKS_AGO);
+  const told = page.locator("[data-speech]").filter({ hasText: "You were last here on 15 November 2026." });
+  await expect(told).toBeVisible();
+  for (const back of [() => button(page, "Turn back").click(), () => page.keyboard.press("ArrowLeft")]) {
+    await begin(page).click();
+    await expect(page.locator("[data-speech]")).not.toContainText("You were last here");
+    await expect(page.locator("[data-speech]")).toBeFocused();
+    await back();
+    await expect(told).toBeVisible();
+    await expect(told).toBeFocused();
+  }
+});
+
+test("the words at the top are a landmark", async ({ page }) => {
+  await open(page, sky);
+  const top = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["Every star", "New star", "Menu"]) await expect(top.getByRole("button", { name, exact: true })).toBeVisible();
 });
 
 test("nothing is asked of another site, not even the typeface", async ({ page, baseURL }) => {

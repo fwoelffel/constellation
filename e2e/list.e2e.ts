@@ -103,23 +103,24 @@ test("beside the sky, every star slides in without throwing the valley about, or
   await expect(index(page)).toBeVisible();
 });
 
-test("beside the sky, a key pressed before every star has begun to slide acts on the page it asked for", async ({ page }) => {
+test("beside the sky, a key pressed before every star has begun to slide acts on the page that was asked for", async ({ page }) => {
   await open(page, sky);
   await button(page, "Look around on my own").click();
   // From the page itself: a key sent by the test may arrive too late to show it.
-  const focusAfter = (...keys: string[]) =>
-    page.evaluate((keys) => {
+  const focusAfter = (word: string, ...keys: string[]) =>
+    page.evaluate(([word, ...keys]) => {
+      [...document.querySelectorAll("button")].find(({ textContent }) => textContent === word)!.click();
       for (const key of keys)
         document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
       return document.activeElement!.textContent;
-    }, keys);
-  expect(await focusAfter("i", "Shift")).toBe("Back to the sky");
-  expect(await focusAfter("i", "Shift")).toBe("Every star");
-  expect(await focusAfter("i", "Escape", "Shift")).toBe("Every star");
+    }, [word, ...keys]);
+  expect(await focusAfter("Every star", "Shift")).toBe("Back to the sky");
+  expect(await focusAfter("Back to the sky", "Shift")).toBe("Every star");
+  expect(await focusAfter("Every star", "Escape", "Shift")).toBe("Every star");
   await expect(index(page)).toHaveCount(0);
   // Nor does it act on what had the focus before.
   await named(page, "Finish the book").focus();
-  expect(await focusAfter("i", "Enter")).toBe("Back to the sky");
+  expect(await focusAfter("Every star", "Enter")).toBe("Back to the sky");
   await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveCount(0);
 });
 
