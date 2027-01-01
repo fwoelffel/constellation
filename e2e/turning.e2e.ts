@@ -90,6 +90,42 @@ test("a finger that swipes the sky, or the words, goes to the next constellation
   await expect(begin(page)).toBeVisible();
 });
 
+/** So many constellations, of two stars each. */
+const constellations = (...titles: string[]) =>
+  titles.flatMap((title) => [goal(title, title), goal(`${title} 1`, `Step to ${title}`, { parentIds: [title] })]);
+
+test("on a phone, more constellations than there is room for dots still lead back", async ({ page }) => {
+  const titles = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota"];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, constellations(...titles));
+  const back = button(page, "Turn back");
+  await expect(begin(page)).toBeVisible();
+  await expect(back).toHaveCount(0);
+  for (const title of titles) {
+    await page.keyboard.press("ArrowRight");
+    await expect(heading(page)).toContainText(title);
+  }
+  await expect(page.getByText("9 / 9")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(button(page, "Visit again")).toBeVisible();
+
+  const { width, height } = (await back.boundingBox())!;
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(heading(page)).toContainText("Iota");
+  await back.click();
+  await expect(heading(page)).toContainText("Theta");
+  await expect(heading(page)).toBeFocused();
+  await expect(page.getByText("8 / 9")).toBeVisible();
+  for (const title of titles.slice(0, 7).reverse()) {
+    await back.click();
+    await expect(heading(page)).toContainText(title);
+  }
+  await back.click();
+  await expect(begin(page)).toBeVisible();
+  await expect(back).toHaveCount(0);
+});
+
 test("the sky stays under the finger that turns it, and comes back when it is let go too soon", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium can be given a finger that slides");
   await page.setViewportSize({ width: 390, height: 844 });

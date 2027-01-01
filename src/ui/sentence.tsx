@@ -41,7 +41,7 @@ const MARKS: Record<Deed["do"], Glyph> = {
   unlink: "cross",
 };
 
-const Arrow = ({ to = "on" }: { to?: "on" | "back" | "down" }) => (
+export const Arrow = ({ to = "on" }: { to?: "on" | "back" | "down" }) => (
   <svg className="tn-arrow" viewBox="0 0 34 14" aria-hidden="true" data-to={to}>
     <path
       d="M1 7.500Q16 5.500 32 7M26 1.500Q28.500 5.500 32 7Q28.500 8.500 26.500 12.500"

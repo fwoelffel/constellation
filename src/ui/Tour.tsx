@@ -6,7 +6,7 @@ import { t } from "./language";
 import { isLone, type Size, type Stop } from "./layout";
 import { Line } from "./Lines";
 import { isStill } from "./Scene";
-import { Say, type Hands } from "./sentence";
+import { Arrow, Say, type Hands } from "./sentence";
 import { sayOthers } from "./words";
 
 const byDay = (a: Goal, b: Goal) => (a.due ?? "9").localeCompare(b.due ?? "9");
@@ -117,9 +117,10 @@ type DotsProps = {
   isSecret: boolean; // they are numbered, instead of named after their main star
   whole: string; // the name of the whole sky, or galaxy
   onGo(at: number | null): void;
+  onBack: (() => void) | false; // false: nothing is before
 };
 /** Where you are among the constellations, and the way to each. */
-export function Dots({ size, stops, aloneAt, at, isSecret, whole, onGo }: DotsProps) {
+export function Dots({ size, stops, aloneAt, at, isSecret, whole, onGo, onBack }: DotsProps) {
   const total = aloneAt < 0 ? stops.length : aloneAt;
   const screens: { at: number | null; title: string; kind: string; isDone?: boolean }[] = [
     { at: null, title: whole, kind: "whole" },
@@ -129,8 +130,18 @@ export function Dots({ size, stops, aloneAt, at, isSecret, whole, onGo }: DotsPr
     ...(aloneAt < 0 ? [] : [{ at: aloneAt, title: t("visit.alone"), kind: "alone" }]),
   ];
   const here = screens.findLastIndex((screen) => at === screen.at || (at !== null && screen.at !== null && screen.at <= at));
-  // Too many to press one: their page leads to each.
-  if (screens.length > (size.w - 190) / 24) return <strong className="tn-count">{here === 0 ? "Constellation" : `${here} / ${screens.length - 1}`}</strong>;
+  // Too many to press one: “Every star” leads to each, and only the way back is left here.
+  if (screens.length > (size.w - 190) / 24) {
+    if (!onBack) return <strong className="tn-count">Constellation</strong>;
+    return (
+      <nav className="tn-count" aria-label={t("visit.stops")}>
+        <button type="button" className="tn-path" aria-label={t("visit.turnBack")} onClick={onBack}>
+          <Arrow to="back" />
+        </button>
+        {here > 0 && <strong>{`${here} / ${screens.length - 1}`}</strong>}
+      </nav>
+    );
+  }
   return (
     <nav className="tn-dots" aria-label={t("visit.stops")}>
       {screens.map((screen, i) => (

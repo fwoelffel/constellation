@@ -1599,6 +1599,17 @@ select option {
   width: 24px;
   height: 44px;
 }
+nav.tn-count {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+.tn-count .tn-path {
+  justify-content: center;
+  width: 44px;
+  margin-left: -13px; /* its arrow stands on the margin of the page */
+  outline-offset: -3px;
+}
 .tn-dots i {
   width: 9px;
   height: 9px;

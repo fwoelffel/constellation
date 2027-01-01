@@ -1238,6 +1238,7 @@ export function Visit({
               isSecret={secret !== null}
               whole={wholeName}
               onGo={(at) => (at === null ? go("arrival", 0) : go("visit", at))}
+              onBack={mode !== "arrival" && goBack}
             />
           )}
           <span className="tn-edge-words">
