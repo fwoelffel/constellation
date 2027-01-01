@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from
 import { flushSync } from "react-dom";
 import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
+import { skyOf, type GalaxyId } from "@/domain/galaxy";
 import { Air } from "./Air";
 import { useDressing } from "./dressing";
 import { useEvening, useSky } from "./evening";
@@ -50,7 +51,11 @@ const onTheme = (onChange: () => void) => {
 const useTheme = () => useSyncExternalStore(onTheme, (): Light => (darkTheme.matches ? "night" : "day"));
 
 export function App({ opening, styleStore, session, visits, visitStore, seasonStore, accentStore, ambienceStore, valleyStore, goalsStore, listStore, ...given }: Props) {
-  const { sky, notice, today } = useSky(session);
+  const { sky, galaxies, notice, today } = useSky(session);
+  const [chosenGalaxy, setGalaxy] = useState<GalaxyId | null>(null); // never kept: the app opens on the whole sky
+  const shown = useMemo(() => (chosenGalaxy ? skyOf(sky, chosenGalaxy) : sky), [sky, chosenGalaxy]);
+  const galaxy = galaxies.find(({ id }) => id === chosenGalaxy) ?? null;
+  if (chosenGalaxy && (!galaxy || shown.length === 0)) setGalaxy(null); // deleted, or without a star left to look at
   const [chosen, choose] = useChoice(SEASONS, seasonStore);
   const [accent, chooseAccent] = useChoice(SEASONS, accentStore);
   const [ambience, chooseAmbience] = useChoice(LIGHTS, ambienceStore);
@@ -130,8 +135,8 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
   const plans = useMemo(() => {
     if (!size || !hasFont) return null;
     const view = { w: size.w - sheet, h: size.h };
-    return { near: planSky(sky, view, false), whole: planSky(sky, view, true) };
-  }, [sky, size, sheet, hasFont]);
+    return { near: planSky(shown, view, false), whole: planSky(shown, view, true) };
+  }, [shown, size, sheet, hasFont]);
   return (
     <div className="tn-app" data-light={light} data-season={nameOf(time)} style={{ background: skyIn({ time, light }, today) }} ref={root}>
       <style>{css}</style>
@@ -142,6 +147,9 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
           key={evening.n}
           session={session}
           evening={evening}
+          shown={shown}
+          galaxy={galaxy}
+          onGalaxy={setGalaxy}
           chosen={chosen}
           onSeason={choose}
           accent={accent}

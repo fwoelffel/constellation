@@ -115,13 +115,14 @@ type DotsProps = {
   aloneAt: number; // the first star without links, or -1
   at: number | null; // null: over the whole sky
   isSecret: boolean; // they are numbered, instead of named after their main star
+  whole: string; // the name of the whole sky, or galaxy
   onGo(at: number | null): void;
 };
 /** Where you are among the constellations, and the way to each. */
-export function Dots({ size, stops, aloneAt, at, isSecret, onGo }: DotsProps) {
+export function Dots({ size, stops, aloneAt, at, isSecret, whole, onGo }: DotsProps) {
   const total = aloneAt < 0 ? stops.length : aloneAt;
   const screens: { at: number | null; title: string; kind: string; isDone?: boolean }[] = [
-    { at: null, title: t("visit.wholeSky"), kind: "whole" },
+    { at: null, title: whole, kind: "whole" },
     ...stops
       .slice(0, total)
       .map(({ root }, i) => ({ at: i, title: isSecret ? t("goals.stop", { number: i + 1, total }) : root.title, kind: "stop", isDone: root.done })),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { constellationOf, emptyGalaxy, GALAXY_NAME_MAX, putGalaxy } from "./galaxy";
+import { constellationOf, emptyGalaxy, GALAXY_NAME_MAX, putGalaxy, skyOf } from "./galaxy";
 import { addGoal, type Goal, type Sky } from "./goal";
 
 const goal = (id: string, parentIds: string[] = [], galaxyIds?: string[]): Goal => ({
@@ -26,6 +26,16 @@ describe("what a galaxy holds", () => {
 
   it("keeps the other galaxies when one is emptied", () => {
     expect(emptyGalaxy(sky, "g").map((g) => g.galaxyIds)).toEqual([undefined, undefined, undefined, undefined, ["h"]]);
+  });
+
+  it("is a sky with all that helps its goals, and no link that leaves it", () => {
+    const shared = goal("s", ["x", "a"], ["g"]);
+    const all: Sky = [goal("x", [], ["h"]), ...sky, shared];
+    expect(skyOf(all, "g").map(({ id, parentIds }) => [id, parentIds])).toEqual([
+      ["a", []], ["b", ["a"]], ["c", ["b"]], ["d", ["c"]], ["e", []], ["s", ["a"]],
+    ]);
+    expect(skyOf(all, "g")[0]).toBe(all[1]); // nothing to cut: the same goal
+    expect(skyOf(all, "none")).toEqual([]);
   });
 
   it("gives a sub-goal the galaxies of its parent", () => {
