@@ -84,7 +84,7 @@ export function Weather({ today, look }: WeatherProps) {
   );
 }
 
-/** One at a time, 30 to 90 s after the last one, each with its own place and slope. */
+/** One at a time, two minutes or so after the last one, each with its own place and slope. */
 function ShootingStar({ today }: { today: IsoDate }) {
   const [nth, setNth] = useState(0);
   const [x, y, slope, way, wait] = [1, 2, 3, 4, 5].map((i) => chance(seedOf(today) + nth * 7 + i)) as [number, number, number, number, number];
@@ -101,7 +101,7 @@ function ShootingStar({ today }: { today: IsoDate }) {
           left: `${20 + 60 * x}%`,
           top: `calc(var(--tn-horizon) * ${0.06 + 0.34 * y})`,
           rotate: `${way < 0.5 ? angle : 180 - angle}deg`,
-          "--tn-wait": `${30 + 60 * wait}s`,
+          "--tn-wait": `${90 + 60 * wait}s`,
         } as CSSProperties
       }
     />

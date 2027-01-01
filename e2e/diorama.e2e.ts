@@ -66,7 +66,7 @@ test("a shooting star crosses the clear nights of the diorama, each time elsewhe
   const shooting = page.locator(".tn-shooting");
   const place = () => shooting.getAttribute("style");
   const first = await place();
-  // It waits for half a minute at least: the test goes straight to its end.
+  // It waits for more than a minute: the test goes straight to its end.
   await shooting.evaluate((star) => star.getAnimations()[0]!.finish());
   await expect.poll(place).not.toBe(first);
   await expect(shooting).not.toHaveCSS("animation-name", "none");
