@@ -3,6 +3,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import { markOfSources } from "./sources.mjs";
 
 const here = import.meta.dirname;
 const out = path.join(here, "../../src/ui/styles/diorama");
@@ -34,6 +35,9 @@ const open = async (season, light) => {
 const save = (id, url) => fs.writeFileSync(path.join(out, "images", `${id}.webp`), Buffer.from(url.split(",")[1], "base64"));
 fs.mkdirSync(path.join(out, "images"), { recursive: true });
 const places = {};
+/** What each picture was drawn from, for a test to tell when the scene has changed since. One with fewer passes is only a draft. */
+const drawn = {};
+const mark = passes === "96" ? markOfSources() : "draft";
 for (const light of ["day", "night"])
   for (const season of ["green", "autumn", "winter"])
     for (const name of ["far", "meadow", "glen", "hill", "brook", "things", ...(season === "green" ? ["waiting", "clouds"] : [])]) {
@@ -46,16 +50,15 @@ for (const light of ["day", "night"])
         places[id] = { size: sheet.size, ...sheet.places };
       } else for (const [part, url] of Object.entries(await page.evaluate((one) => window.make(one), name))) save(id.replace(name, part), url);
       if (name === "meadow") places.ground ??= await page.evaluate(() => window.ground());
+      drawn[id] = mark;
       console.log(id, Date.now() - start, "ms");
       await page.close();
     }
 await browser.close();
 server.close();
 // Read again at the end: several of these can run at once, each for its part.
+const merged = (file, more) => ({ ...(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}), ...more });
 const file = path.join(out, "places.json");
-fs.writeFileSync(
-  file,
-  JSON.stringify({ ...(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}), ...places })
-    .replaceAll('],"', '],\n"')
-    .replaceAll('},"', '},\n"') + "\n",
-);
+fs.writeFileSync(file, JSON.stringify(merged(file, places)).replaceAll('],"', '],\n"').replaceAll('},"', '},\n"') + "\n");
+const marks = path.join(here, "drawn.json");
+fs.writeFileSync(marks, JSON.stringify(merged(marks, drawn), null, 2) + "\n");
