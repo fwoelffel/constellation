@@ -157,7 +157,7 @@ export const Hill = memo(function Hill({ size, index, period, look, today }: Hil
       <div style={{ position: "absolute", top: H, bottom: 0, width: "100%", background: hillIn(look) }} />
       {index === 0 && comesOn(today, "cat", 0.15) && (
         <svg className="tn-wild" style={{ position: "absolute", top: crest(size, spot - 105 * small) - 52 * small, left: pad + spot - 134 * small, overflow: "visible" }} width="1" height="1">
-          <g transform={`scale(${small * 0.8})`}>
+          <g data-moves="resting" transform={`scale(${small * 0.8})`}>
             <Cat ink={look.light === "day" ? "#c4703a" : "#4d3528"} rim={look.light === "day" ? "#eda868" : "#a5714a"} />
           </g>
         </svg>
