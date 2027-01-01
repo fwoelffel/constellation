@@ -1,8 +1,22 @@
-// The sky, the hill and the words of this style. The valley has its colours in its pictures.
+// The colours of the sky, the hill and the words. The valley has its own in its pictures.
 import type { IsoDate } from "@/domain/goal";
 import { between, hex, mix, type Light, type Look, type Season } from "@/ui/season";
 import { urlOf } from "./pictures";
 import { isRainy } from "./Weather";
+
+export type Rgb = readonly [red: number, green: number, blue: number];
+/** `grain`: how large the dust can be. */
+export type Milk = Readonly<{ edge: Rgb; heart: Rgb; dust: Rgb; light: number; grain: number }>;
+/** The Milky Way along the links. What waits is a pale mist, what is lit a wide warm river. */
+export const MILK = {
+  cold: { edge: [126, 178, 184], heart: [206, 226, 222], dust: [226, 240, 236], light: 0.26, grain: 0.3 },
+  warm: { edge: [255, 166, 112], heart: [255, 230, 182], dust: [255, 246, 222], light: 0.5, grain: 0.75 },
+} satisfies Record<string, Milk>;
+/** The small stars that are not goals. */
+export const DUST: Rgb = [222, 232, 220];
+/** The glow above the horizon. */
+export const GLOW: Rgb = [120, 176, 160];
+export const SNOW: Readonly<Record<Light, Rgb>> = { day: [255, 255, 255], night: [213, 236, 244] };
 
 const NIGHT = ["#0d1924", "#122832", "#183844", "#2c5258", "#3f6d6e"];
 /** From the top of the page to the horizon. */
@@ -30,6 +44,7 @@ export const skyIn = (look: Look, today: IsoDate) => {
   const grey = isRainy(today, look) && look.light === "day" ? `linear-gradient(rgb(163 180 190 / .6), rgb(205 213 214 / .6)) 0 0 / 100% ${horizon} no-repeat, ` : ""; // over the clouds, which are those of the evening
   return `${grey}url("${urlOf(`clouds-${look.light}`)}") 50% 0 / max(100%, 900px) ${horizon} repeat-x, linear-gradient(${stops.join(", ")})`;
 };
+/** The colour of the browser around the page. */
 export const zenithIn = (look: Look, today: IsoDate) => airsIn(look, today)[0]!;
 
 /** The grass under the words. */

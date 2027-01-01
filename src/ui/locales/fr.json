@@ -506,14 +506,6 @@
     "stop": "Constellation {{number}} sur {{total}}",
     "said": "Les objectifs sont cachés. Le menu les affiche à nouveau."
   },
-  "style": {
-    "name": "Style",
-    "classic": "Classique",
-    "paper": "Papier",
-    "diorama": "Diorama",
-    "failed": "Ce style n’a pas pu être téléchargé. Rien n’a changé.",
-    "none": "L’application n’a pas pu être téléchargée en entier. Tes objectifs ne risquent rien : réessaie plus tard."
-  },
   "ambience": {
     "name": "Ambiance",
     "automatic": "Comme le système",
@@ -533,14 +525,6 @@
     "spring": "Printemps",
     "summer": "Été",
     "autumn": "Automne"
-  },
-  "accent": {
-    "name": "Couleur",
-    "automatic": "Comme la saison",
-    "winter": "Givre",
-    "spring": "Prairie",
-    "summer": "Forêt",
-    "autumn": "Sable"
   },
   "about": {
     "name": "À propos",

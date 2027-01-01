@@ -38,7 +38,7 @@ body {
 }
 :root {
   color-scheme: light dark; /* the theme of the system, until the app is there */
-  background: light-dark(#a9d2ee, #031a1c);
+  background: light-dark(#8fc2da, #0d1924);
 }
 :root:has([data-light="day"]) {
   color-scheme: light;
@@ -244,8 +244,7 @@ h2:focus-visible,
   mask-image: linear-gradient(transparent, #000 28px);
   transition: --tn-night 1.4s ease-in-out;
 }
-.tn-river,
-.tn-low {
+.tn-river {
   position: absolute;
   inset: 0 0 42%;
   opacity: var(--tn-share);
@@ -543,9 +542,6 @@ h2:focus-visible,
 }
 
 /* The valley */
-.tn-all {
-  transition: opacity 3s;
-}
 .tn-shown,
 .tn-lamp {
   opacity: 0;
@@ -568,25 +564,6 @@ h2:focus-visible,
 }
 .tn-find[data-tonight] .tn-lamp {
   animation: tn-back 0.35s calc(var(--tn-delay) + 1900ms) backwards;
-}
-/* By day, what waits for its star is a drawing to colour in. Its lines go as the colours come, or they would show around them. */
-.tn-sketch {
-  transition: opacity 1s;
-}
-.tn-sketch * {
-  stroke: inherit;
-  stroke-width: 1.1px;
-  stroke-linejoin: round;
-}
-.tn-find[data-shown] .tn-sketch {
-  opacity: 0;
-}
-.tn-find[data-lit] .tn-sketch {
-  opacity: 0;
-  transition: opacity 1.4s calc(var(--tn-delay) + 1000ms);
-}
-.tn-find[data-tonight]:not([data-shown]) .tn-sketch {
-  animation: tn-coloured 1.4s calc(var(--tn-delay) + 800ms) backwards;
 }
 .tn-find,
 .tn-mirror {
@@ -1352,7 +1329,7 @@ select option {
   view-transition-name: tn-view;
   clip-path: inset(0 -80px); /* its picture has what slides into view, not the whole valley: Safari and Firefox would be long to paint it */
 }
-:is(.tn-dust, .tn-low) {
+.tn-dust {
   left: calc(var(--tn-sheet) / -2);
   right: calc(var(--tn-sheet) / -2);
 }

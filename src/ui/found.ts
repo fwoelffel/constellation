@@ -1,4 +1,4 @@
-// What each star brings to the valley. The sentences name it and every style draws it, so they share this choice.
+// What each star brings to the valley. The sentences name it and the valley draws it, so they share this choice.
 import type { Goal } from "@/domain/goal";
 import { chance, seedOf } from "./chance";
 import { t } from "./language";

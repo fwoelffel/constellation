@@ -8,18 +8,9 @@ import type { Season } from "./season";
 /** The windows and the doors that a lamp lights, by home, from its foot. */
 export type Lamps = Partial<Record<Kind, readonly (readonly [x: number, y: number, w: number, h: number])[]>>;
 type Chimneys = Partial<Record<Kind, readonly [x: number, y: number]>>;
-const CHIMNEYS: Chimneys = { house: [33, -69], cottage: [24.5, -67] };
 /** Where leaves come off: how far on each side of the trunk, and between which heights. */
 type Crowns = Partial<Record<Kind, readonly [half: number, top: number, low: number]>>;
-const CROWNS: Crowns = {
-  oak: [40, -84, -46],
-  orchard: [56, -38, -16],
-  birches: [40, -88, -40],
-  poplars: [54, -76, -24],
-  willow: [40, -78, -36],
-};
-/** The petals and the leaves, in the air as in the grass. */
-export const FALLING = { spring: ["#fdf6e3", "#f0b9c8"], autumn: ["#c8642f", "#e0a04c", "#8f4526"] };
+const FALLING = { spring: ["#fdf6e3", "#f0b9c8"], autumn: ["#c8642f", "#e0a04c", "#8f4526"] };
 const fallingFrom = (kind: Kind, season: Season, crowns: Crowns) =>
   !crowns[kind] ? null : season === "autumn" ? FALLING.autumn : season === "spring" && kind === "orchard" ? FALLING.spring : null;
 
@@ -101,13 +92,12 @@ type LifeProps = {
   isHome: boolean;
   smoke: string;
   lamps: Lamps;
-  /** Where a style draws them elsewhere than the others. */
-  chimneys?: Chimneys;
-  crowns?: Crowns;
+  chimneys: Chimneys;
+  crowns: Crowns;
   /** This evening, the heron of the reeds flies away. */
   heron?: { tone: Plumage; to: Flight };
 };
-export const Life = ({ id, kind, seed, season, isFar, isHome, smoke, lamps, chimneys = CHIMNEYS, crowns = CROWNS, heron }: LifeProps) => {
+export const Life = ({ id, kind, seed, season, isFar, isHome, smoke, lamps, chimneys, crowns, heron }: LifeProps) => {
   const falling = fallingFrom(kind, season, crowns);
   return (
     <>

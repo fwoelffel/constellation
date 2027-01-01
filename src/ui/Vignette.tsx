@@ -1,8 +1,7 @@
-// The small round pictures of the menu: a valley in each style, stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, the same tree in the four seasons, and a land in each colour of the interface. In flat facets lit from the left, and in daylight but for the night.
+// The small round pictures of the menu: stars with their words or without, a house by a lake in the two ambiences, a home and firs for how much of the valley is there, and the same tree in the four seasons. In flat facets lit from the left, and in daylight but for the night.
 import type { ReactNode } from "react";
 import { chance } from "./chance";
 import { LIGHTS, mix, SEASONS, type Light, type Reveal, type Season } from "./season";
-import type { StyleName } from "./styles";
 
 const P = ({ c, d }: { c: string; d: string }) => <path fill={c} d={d} />;
 const Dots = ({ c, d, w }: { c: string; d: string; w: number }) => <path stroke={c} strokeWidth={w} strokeLinecap="round" d={d} />;
@@ -15,8 +14,6 @@ const PAINTS: Record<Season, { sky: readonly [string, string]; hills: readonly [
   summer: { sky: ["#8fcbee", "#c4e6f2"], hills: ["#9cc5a5", "#7fb095"], grass: ["#c0d88a", "#88b96c", "#73aa69"], leaves: ["#4b8b5a", "#74ac61", "#adcf74"] },
   autumn: { sky: ["#f3c9b4", "#fbe2c2"], hills: ["#d7b28e", "#c1987b"], grass: ["#efd592", "#d2ab68", "#bf9860"], leaves: ["#a34c33", "#d0793e", "#f0b461"] },
 };
-/** The colours of the interface, as paint. */
-const TINTS: Record<Season, string> = { winter: "#5f9fe0", spring: "#9fc060", summer: "#3f9a78", autumn: "#d0a060" };
 
 type Mass = readonly [x: number, y: number, rx: number, ry: number, seed: number];
 type Corner = readonly [x: number, y: number];
@@ -112,67 +109,9 @@ const Fir = ({ x, y, h, light, dark }: { x: number; y: number; h: number; light:
     );
   });
 
-/** Painted with one colour, more or less light. */
-function Land({ season }: { season: Season }) {
-  const up = (t: number) => mix(TINTS[season], "#ffffff", t);
-  const down = (t: number) => mix(TINTS[season], "#2a2558", t);
-  const lands: Record<Season, ReactNode> = {
-    winter: (
-      <>
-        <P c={up(0.38)} d="M0 28L9 15 18 27V40H0z" />
-        <P c={up(0.2)} d="M9 15L18 27 12 30z" />
-        <P c={up(0.1)} d="M8 40L24 7 25 40z" />
-        <P c={down(0.28)} d="M24 7L40 30V40H25z" />
-        <P c={INK.snow} d="M24 7L18.2 19 21.5 17.5 23.5 20.5 24.4 18zM9 15L5.5 20 8 19.2 9.8 21.2 12.8 20z" />
-        <P c={up(0.6)} d="M24 7L32 18.5 28.5 18 26.8 20.5 24.4 18z" />
-        <P c={up(0.55)} d="M0 34L16 31 40 36V40H0z" />
-      </>
-    ),
-    spring: (
-      <>
-        <P c={up(0.4)} d="M0 24L13 17 30 23 40 19V40H0z" />
-        <P c={up(0.12)} d="M0 28C10 23 20 24 28 31L20 40H0z" />
-        <P c={down(0.1)} d="M40 24C30 24 20 30 12 40H40z" />
-        <P c={down(0.32)} d="M40 31C33 32 27 35 24 40H40z" />
-        <P c={down(0.42)} d="M7 40L5 29 9.5 40zM10 40L11.5 26 13 40zM13.5 40L18.5 30 16.5 40z" />
-        <Dots c="#ffffff" w={2.2} d="M24 30h.1M31 28h.1M29 34h.1M35 34h.1" />
-        <Dots c={INK.gold} w={2.2} d="M20 34.5h.1M27.5 26.8h.1M35 28.5h.1" />
-      </>
-    ),
-    summer: (
-      <>
-        <P c={up(0.42)} d="M0 24L12 17 26 23 40 17V40H0z" />
-        <Fir x={6} y={33} h={19} light={up(0.28)} dark={up(0.1)} />
-        <Fir x={34} y={33} h={20} light={up(0.28)} dark={up(0.1)} />
-        <P c={down(0.2)} d="M0 33L20 31 40 33V40H0z" />
-        <Fir x={20} y={35} h={29} light={up(0.08)} dark={down(0.35)} />
-        <P c={down(0.42)} d="M20 31L40 33V40H24z" />
-      </>
-    ),
-    autumn: (
-      <>
-        <P c="#fff3d6" d="M11 6l3 1.2 1.2 3-1.2 3-3 1.2-3-1.2-1.2-3 1.2-3z" />
-        <P c={up(0.42)} d="M0 25C8 24 14 20 21 16 27 21 33 23 40 23V40H0z" />
-        <P c={up(0.16)} d="M21 16C27 21 33 23 40 23V28C30 28 20 24 21 16z" />
-        <P c={up(0.05)} d="M0 34C10 33 20 29 28 22 26 30 32 34 26 40H0z" />
-        <P c={down(0.3)} d="M28 22C32 27 36 30 40 31V40H26C32 34 26 30 28 22z" />
-        <path fill="none" stroke={up(0.35)} strokeWidth=".9" strokeLinecap="round" d="M5 37C11 36.5 16 35 20 32.5M12 39C17 38 20 36.5 23 34" />
-      </>
-    ),
-  };
-  return (
-    <>
-      <P c={up(0.62)} d="M0 0H40V40H0z" />
-      <P c={up(0.78)} d="M0 18L40 10V40H0z" />
-      {lands[season]}
-    </>
-  );
-}
-
 const LAKES: Record<Light, Record<"sky" | "hills" | "lake" | "grass" | "wall" | "roof", readonly [string, string]> & { pane: string }> = {
   day: { sky: PAINTS.summer.sky, hills: PAINTS.summer.hills, lake: ["#a9dcd6", "#6fb9c6"], grass: ["#c0d88a", "#88b96c"], wall: ["#fbeed6", "#dcc3a0"], roof: ["#d5836a", "#ad5843"], pane: "#5d8aa0" },
-  // A style can have a night of its own.
-  night: { sky: ["var(--tn-night-sky, #0b2540)", "var(--tn-night-sky-2, #1c4a63)"], hills: ["var(--tn-night-hills, #1f5a5c)", "var(--tn-night-hills-2, #16444b)"], lake: ["var(--tn-night-lake, #2b6b78)", "var(--tn-night-lake-2, #17475a)"], grass: ["var(--tn-night-grass, #2f6b52)", "var(--tn-night-grass-2, #1d4d42)"], wall: ["var(--tn-night-wall, #8d9a8a)", "var(--tn-night-wall-2, #566a66)"], roof: ["var(--tn-night-roof, #3f5164)", "var(--tn-night-roof-2, #283547)"], pane: "#ffd982" },
+  night: { sky: ["#0b2540", "#1c4a63"], hills: ["#1f5a5c", "#16444b"], lake: ["#2b6b78", "#17475a"], grass: ["#2f6b52", "#1d4d42"], wall: ["#8d9a8a", "#566a66"], roof: ["#3f5164", "#283547"], pane: "#ffd982" },
 };
 /** The sun is on the left and the moon on the right, to be seen both in the automatic one. */
 function Lake({ light }: { light: Light }) {
@@ -246,60 +185,6 @@ function Vale({ reveal }: { reveal: Reveal | null }) {
   );
 }
 
-/** The classic style: smooth hills and round leaves, in the greens of a summer night. */
-const Smooth = () => (
-  <>
-    <P c="#0b3b38" d="M0 0H40V40H0z" />
-    <P c="#205a4c" d="M0 15H40V40H0z" />
-    <P c="#fff2d4" d="M12 4.5l1.2 3.3 3.3 1.2-3.3 1.2L12 13.5l-1.2-3.3L7.5 9l3.3-1.2z" />
-    <P c="#174a40" d="M0 21Q9 14 20 19T40 16V40H0z" />
-    <P c="#437a60" d="M0 28Q12 21 25 26T40 25V40H0z" />
-    <P c="#7a8769" d="M27.2 20h1.8v9h-1.8z" />
-    <g fill="#6f9f86">
-      <circle cx="28" cy="16.5" r="5.5" />
-      <circle cx="24.5" cy="19.5" r="3.6" />
-      <circle cx="32" cy="19.5" r="3.6" />
-    </g>
-    <circle cx="26.4" cy="14.6" r="2.8" fill="#b4c79a" />
-    <P c="#0a2a27" d="M0 34Q14 28 27 33T40 33V40H0z" />
-  </>
-);
-
-/** The paper style: a small model in flat facets, at dusk. */
-const Folded = () => (
-  <>
-    <P c="#5b4d93" d="M0 0H40V40H0z" />
-    <P c="#91689c" d="M0 18L40 11V40H0z" />
-    <P c="#fff2d4" d="M12 4.5l1.2 3.3 3.3 1.2-3.3 1.2L12 13.5l-1.2-3.3L7.5 9l3.3-1.2z" />
-    <P c="#6b8f8a" d="M0 25L10 20 20 24 31 19 40 23V40H0z" />
-    <P c="#537a7c" d="M10 20L20 24 16 40H4zM31 19L40 23V40H35z" />
-    <P c="#7a4f3a" d="M27.2 21h1.8v9h-1.8z" />
-    <P c="#9cc58a" d="M28 9L34 15 28 18z" />
-    <P c="#bfdc9a" d="M28 9L22 15 28 18z" />
-    <P c="#74a67a" d="M34 15L32 23 28 24V18z" />
-    <P c="#8fb882" d="M22 15L24 23 28 24V18z" />
-    <P c="#3d3f78" d="M0 33L14 30 27 34 40 31V40H0z" />
-    <P c="#2f3167" d="M14 30L27 34 22 40H8z" />
-  </>
-);
-
-/** The diorama style: a wooden house by a round tree, near the lake. */
-const Cosy = () => (
-  <>
-    <P c="#a3ccdd" d="M0 0H40V40H0z" />
-    <P c="#8fae9c" d="M0 18L9 9 15 14 23 6 32 15 40 11V22H0z" />
-    <P c="#5fc0c4" d="M0 20H40V30H0z" />
-    <P c="#86ab4c" d="M0 27Q14 23 40 26V40H0z" />
-    <P c="#5b7078" d="M8 21L17 13 21 20V31H8z" />
-    <P c="#c9733f" d="M17 11L6 21 8 23 17 15.5 26 23 28 21z" />
-    <P c="#ffe9b8" d="M11 23h4v4h-4z" />
-    <P c="#5d3d2c" d="M17.5 24h3.6v7h-3.6zM31 25h2v8h-2z" />
-    <P c="#3f7a34" d="M32 11a7.5 7.5 0 0 1 5 13q-5 3-10 0a7.5 7.5 0 0 1 5-13z" />
-    <P c="#7fb348" d="M32 11a7.5 7.5 0 0 1 4 8q-5-3-10 1a7.5 7.5 0 0 1 6-9z" />
-    <P c="#b2d05e" d="M0 34Q16 29 40 35V40H0z" />
-  </>
-);
-
 /** Stars over the hills at night, with something written under each, or nothing. */
 function Words({ isHidden }: { isHidden: boolean }) {
   const { sky, hills } = LAKES.night;
@@ -339,10 +224,8 @@ const setOf = <T extends string>(all: readonly T[], draw: (one: T) => ReactNode)
 };
 // Made once: nothing in them ever changes.
 export const VIGNETTES = {
-  style: { classic: framed(<Smooth />), paper: framed(<Folded />), diorama: framed(<Cosy />) } satisfies Record<StyleName, ReactNode>,
   goals: { automatic: framed(<Words isHidden={false} />), hidden: framed(<Words isHidden />) },
   ambience: setOf(LIGHTS, (light) => <Lake light={light} />),
   valley: { automatic: framed(<Vale reveal={null} />), colours: framed(<Vale reveal="colours" />), life: framed(<Vale reveal="life" />) },
   season: setOf(SEASONS, (season) => <Tree season={season} />),
-  accent: setOf(SEASONS, (season) => <Land season={season} />),
 };

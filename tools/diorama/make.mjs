@@ -1,4 +1,4 @@
-// Draws the pictures of the diorama style into `src/ui/styles/diorama/`: `npm install` here once, then `node make.mjs [part of a name] [passes]`. A few minutes, on a computer with a graphics card.
+// Draws the pictures of the valley into `src/ui/diorama/`: `npm install` here once, then `node make.mjs [part of a name] [passes]`. A few minutes, on a computer with a graphics card.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { markOfSources } from "./sources.mjs";
 
 const here = import.meta.dirname;
-const out = path.join(here, "../../src/ui/styles/diorama");
+const out = path.join(here, "../../src/ui/diorama");
 const [only = "", passes = "96"] = process.argv.slice(2);
 /** Written here rather than in a file: the development server of the app looks for its dependencies in every HTML page of the repository. */
 const PAGE = `<!doctype html>

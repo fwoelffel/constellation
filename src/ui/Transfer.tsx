@@ -1,18 +1,16 @@
-// What is not needed every evening, folded in a menu: whether the goals can be read, day or night, how much of the valley is there, the season of the valley, the colour of the interface, the language, the sky in a file, and what this app is.
+// What is not needed every evening, folded in a menu: whether the goals can be read, day or night, how much of the valley is there, its season, the language, the sky in a file, and what this app is.
 import { useRef, useState, type ReactNode } from "react";
 import type { SkyFormat, StoredSky } from "@/application/ports";
 import type { SkyState } from "@/application/sky-session";
-import type { Dressing } from "./dressing";
 import { t } from "./language";
 import { Mark, Path, Word, Wrong, type Hands } from "./sentence";
 import { LIGHTS, REVEALS, SEASONS, SECRETS, type Light, type Reveal, type Season, type Secret } from "./season";
-import { STYLE_NAMES, type StyleName } from "./styles";
 import { VIGNETTES } from "./Vignette";
 import { longDate } from "./wording";
 import { sayReplace, type Told } from "./words";
 
 type MenuProps = {
-  dressing: Dressing;
+  onOpen(): void;
   file: SkyFormat;
   /** Before anything: false if what is written is refused, and stays. */
   leave(): boolean;
@@ -22,9 +20,6 @@ type MenuProps = {
   /** The season chosen; null: the one of the date. */
   chosen: Season | null;
   onSeason(season: Season | null): void;
-  /** The season whose colours the interface takes; null: the one of the valley. */
-  accent: Season | null;
-  onAccent(accent: Season | null): void;
   /** The ambience chosen; null: the one of the system. */
   ambience: Light | null;
   onAmbience(ambience: Light | null): void;
@@ -38,7 +33,7 @@ type MenuProps = {
 /** `T` has null in it when one of the pictures is for nothing chosen. */
 type ChoiceProps<T> = { of: keyof typeof VIGNETTES; all: readonly T[]; chosen: T; onChoose(one: T): void };
 /** Pictures on one line: the name of the one that is chosen, or pointed at, is written above. */
-function Choice<T extends Light | Reveal | Season | Secret | StyleName | null>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
+function Choice<T extends Light | Reveal | Season | Secret | null>({ of, all, chosen, onChoose }: ChoiceProps<T>) {
   const [pointed, setPointed] = useState<T>();
   const nameOf = (one: T) => t(`${of}.${one ?? "automatic"}` as "season.automatic");
   const pictures: Partial<Record<string, ReactNode>> = VIGNETTES[of];
@@ -83,7 +78,7 @@ const About = () => {
     </dialog>
   );
 };
-export function Menu({ dressing, file, leave, onPick, onExport, onLanguage, chosen, onSeason, accent, onAccent, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
+export function Menu({ onOpen, file, leave, onPick, onExport, onLanguage, chosen, onSeason, ambience, onAmbience, reveal, onReveal, secret, onSecret }: MenuProps) {
   const picker = useRef<HTMLInputElement>(null);
   const read = async (input: HTMLInputElement) => {
     const picked = input.files![0];
@@ -101,7 +96,7 @@ export function Menu({ dressing, file, leave, onPick, onExport, onLanguage, chos
         id="tn-menu"
         className="tn-menu"
         popover="auto"
-        onToggle={(event) => event.newState === "open" && dressing.prepare()}
+        onToggle={(event) => event.newState === "open" && onOpen()}
         // It stays open to try one season after the other.
         onClick={(event) => (event.target as Element).closest("button") && event.currentTarget.hidePopover()}
       >
@@ -129,18 +124,10 @@ export function Menu({ dressing, file, leave, onPick, onExport, onLanguage, chos
           {t("language.otherName")}
         </button>
         <div className="tn-choices">
-          {/* With one style only, there is nothing to choose. */}
-          {STYLE_NAMES.length > 1 && (
-            <>
-              <Choice of="style" all={STYLE_NAMES} chosen={dressing.chosen} onChoose={dressing.choose} />
-              {dressing.hasFailed && <p className="tn-wrong" role="alert">{t("style.failed")}</p>}
-            </>
-          )}
           <Choice of="goals" all={[null, ...SECRETS]} chosen={secret} onChoose={onSecret} />
           <Choice of="ambience" all={[null, ...LIGHTS]} chosen={ambience} onChoose={onAmbience} />
           <Choice of="valley" all={[null, ...REVEALS]} chosen={reveal} onChoose={onReveal} />
           <Choice of="season" all={[null, ...SEASONS]} chosen={chosen} onChoose={onSeason} />
-          <Choice of="accent" all={[null, ...SEASONS]} chosen={accent} onChoose={onAccent} />
         </div>
         <button type="button" className="tn-do" popoverTarget="tn-about">
           {t("about.name")}

@@ -1,7 +1,7 @@
-// The pictures of this style, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is downloaded for the season and the light that are shown, and for the others once the menu is open.
+// The pictures of the valley, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is downloaded for the season and the light that are shown, and for the others once the menu is open.
 import { useEffect, useState } from "react";
 import { isPhone } from "@/ui/layout";
-import { between, type Light, type Look, type Season } from "@/ui/season";
+import { between, SEASONS, type Light, type Look, type Season } from "@/ui/season";
 import type { Kind } from "@/ui/found";
 import places from "./places.json";
 
@@ -56,11 +56,26 @@ export const picturesOf = (look: Look, phone: boolean) => {
     rest: [...new Set([...urlsOf(["hill"]), ...[goes, comes].map((season) => urlOf(sheetOf(season, look.light))), urlOf(`waiting-${look.light}`)])],
   };
 };
-/** Downloads what this season and light need. */
-export const ready = async (look: Look) => {
+/** Downloads what this season and light need. It never fails. */
+const ready = async (look: Look) => {
   const { ground, rest } = picturesOf(look, isPhone({ w: innerWidth, h: innerHeight }));
   await Promise.all([load(ground, "high"), load(rest)]);
 };
+/** Downloads the other seasons, then the other light, one after the other: the menu is open, and one of them may be chosen. */
+export const prepare = async ({ time, light }: Look) => {
+  for (const season of SEASONS.keys()) await ready({ time: season, light });
+  await ready({ time, light: light === "day" ? "night" : "day" });
+};
+/** The season and the light that are on the page: those before stay until the pictures of the next ones are there. */
+export function useShown(look: Look): Look {
+  const [shown, show] = useState(look);
+  useEffect(() => {
+    let isLast = true;
+    void ready(look).then(() => isLast && show(look));
+    return () => void (isLast = false);
+  }, [look]);
+  return shown;
+}
 /** Whether these pictures are there, for the valley to come in two times, its ground then the rest, rather than piece by piece. */
 export function useLoaded(urls: Iterable<string>) {
   const [, look] = useState(0);
