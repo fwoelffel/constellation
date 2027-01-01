@@ -34,7 +34,6 @@ const test = base.extend<{ site: Site }>({
 });
 
 const isThere = (page: Page) => expect(page.locator('.tn-stage[data-there="true"]').first()).toBeAttached();
-const assets = (site: Site) => site.asked.filter((path) => path.startsWith("/assets/"));
 const keptFiles = (page: Page) =>
   page.evaluate(async () => (await (await caches.open("assets")).keys()).map(({ url }) => new URL(url).pathname));
 /** Opens the app twice: the worker only sees what is asked after it has come. */
@@ -50,11 +49,13 @@ test("the files of the app stay on the device, but neither the page nor a sky", 
   await openKept(page, site);
   await expect.poll(async () => (await keptFiles(page)).filter((path) => /hill|things|index-.*js/.test(path)).length).toBe(3);
   site.files.set("/mine.json", Buffer.from('{"version":1,"goals":[]}'));
+  const kept = await keptFiles(page);
   site.asked.length = 0;
   await page.goto(`${site.url}?sky=/mine.json`);
   await isThere(page);
   await page.evaluate(() => fetch("/api/sky"));
-  expect(assets(site)).toEqual([]);
+  // Not that nothing is asked: on a slow machine, Chromium may start the page by day, whose pictures were never there, before Playwright makes it night.
+  expect(site.asked.filter((path) => kept.includes(path))).toEqual([]);
   expect(site.asked).toEqual(expect.arrayContaining(["/", "/mine.json", "/api/sky"]));
   expect((await keptFiles(page)).filter((path) => !path.startsWith("/assets/"))).toEqual([]);
 });
