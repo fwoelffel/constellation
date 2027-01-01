@@ -6,6 +6,7 @@ import { skyOf, type Galaxy, type GalaxyId } from "@/domain/galaxy";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
 import { t } from "./language";
 import { Dust, Snow } from "./Air";
+import { useBack } from "./back";
 import { useSky, type Evening } from "./evening";
 import { EveryStar } from "./EveryStar";
 import { foundOf } from "./found";
@@ -449,6 +450,11 @@ export function Visit({
     });
   };
 
+  const close = () => (page ? closePage() : closeStar());
+  // The first evening begins with writing: nothing is under it to go back to.
+  const pages = [page, open && isFromWish && "wish"].filter((one) => one && !(one === "wish" && isFirstEvening));
+  useBack(pages.length + (open ? 1 : 0), close);
+
   /** Nothing that tells a goal stays open. The visit starts again, whichever way it goes. */
   const chooseSecret = (next: Secret | null) => {
     if (!leave()) return;
@@ -678,8 +684,7 @@ export function Visit({
       const turn = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
       if (event.key === "Escape") {
         if (drafts.some((one) => one.current?.drop())) return;
-        if (page) closePage();
-        else if (open) closeStar();
+        if (page || open) close();
         else if (sheet > 0 && document.activeElement?.closest(".tn-index")) closeList();
       } else if (isUnread || (secret && (event.key === "i" || event.key === "n"))) return;
       else if (event.key === "i") {
