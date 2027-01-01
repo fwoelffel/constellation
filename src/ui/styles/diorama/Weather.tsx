@@ -1,7 +1,7 @@
-// What falls in front of the valley: petals in spring, leaves in autumn, larger flakes by day, a shower now and then. One tile in three sizes, painted once, that slides like the snow.
-import { useMemo } from "react";
+// What falls in front of the valley: petals in spring, leaves in autumn, larger flakes by day, a shower now and then. One tile in three sizes, painted once, that slides like the snow. Behind it all, on a clear night, a shooting star from time to time.
+import { useMemo, useState } from "react";
 import type { IsoDate } from "@/domain/goal";
-import { chance } from "@/ui/chance";
+import { chance, seedOf } from "@/ui/chance";
 import { comesOn, shareOf, type Look } from "@/ui/season";
 import type { WeatherProps } from "@/ui/styles";
 import { useSpare, type Spare } from "./pace";
@@ -64,14 +64,45 @@ const falling = (kind: Kind, isDim: boolean) => {
   return [blown(40, isLeaf ? 7 : 4.5, colors, isLeaf, isDim), blown(26, isLeaf ? 9 : 6, colors, isLeaf, isDim), blown(9, isLeaf ? 13 : 8, colors, isLeaf, isDim)];
 };
 
-export function Weather({ today, look }: WeatherProps) {
+const kindOn = (today: IsoDate, look: Look): Kind | null => {
   const { time, light } = look;
-  const spare = useSpare();
-  if (isRainy(today, look)) return <Falling kind="rain" isDim={light === "night"} spare={spare} />;
+  if (isRainy(today, look)) return "rain";
   // By day only: by night, they would look like stars.
-  if (light === "day" && shareOf(time, "winter") > 0.5 && comesOn(today, "snowfall", 0.6)) return <Falling kind="flakes" isDim={false} spare={spare} />;
-  if (shareOf(time, "spring") > 0.5 && comesOn(today, "petals", 0.7)) return <Falling kind="petals" isDim={light === "night"} spare={spare} />;
-  return shareOf(time, "autumn") > 0.5 && comesOn(today, "leaves", 0.7) && <Falling kind="leaves" isDim={light === "night"} spare={spare} />;
+  if (light === "day" && shareOf(time, "winter") > 0.5 && comesOn(today, "snowfall", 0.6)) return "flakes";
+  if (shareOf(time, "spring") > 0.5 && comesOn(today, "petals", 0.7)) return "petals";
+  return shareOf(time, "autumn") > 0.5 && comesOn(today, "leaves", 0.7) ? "leaves" : null;
+};
+
+export function Weather({ today, look }: WeatherProps) {
+  const spare = useSpare();
+  const [kind, isNight] = [kindOn(today, look), look.light === "night"];
+  return (
+    <>
+      {isNight && kind !== "rain" && spare < 2 && <ShootingStar today={today} />}
+      {kind && <Falling kind={kind} isDim={isNight} spare={spare} />}
+    </>
+  );
+}
+
+/** One at a time, 30 to 90 s after the last one, each with its own place and slope. */
+function ShootingStar({ today }: { today: IsoDate }) {
+  const [nth, setNth] = useState(0);
+  const [x, y, slope, way, wait] = [1, 2, 3, 4, 5].map((i) => chance(seedOf(today) + nth * 7 + i)) as [number, number, number, number, number];
+  const angle = 18 + 20 * slope;
+  return (
+    <i
+      key={nth}
+      className="tn-shooting"
+      aria-hidden="true"
+      onAnimationEnd={() => setNth(nth + 1)}
+      style={{
+        left: `${20 + 60 * x}%`,
+        top: `calc(var(--tn-horizon) * ${0.06 + 0.34 * y})`,
+        rotate: `${way < 0.5 ? angle : 180 - angle}deg`,
+        animationDelay: `${30 + 60 * wait}s`,
+      }}
+    />
+  );
 }
 
 function Falling({ kind, isDim, spare }: { kind: Kind; isDim: boolean; spare: Spare }) {

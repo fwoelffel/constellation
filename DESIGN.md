@@ -98,6 +98,7 @@ What this page says holds for every style, but for the colours above and the sha
 - **What waits for its star** is a dark shape by night, whose windows are not lit, and a white model with pencil edges by day. The ground it stands on is dark too by night, until the light of its star reaches it.
 - **The hill** is a tile of grass bent along its edge on a canvas. It fades to one colour under the words, which keep their contrast. By night, the lantern lights what stands next to it.
 - **The weather** has petals in spring, leaves in autumn, large flakes by day in winter and a shower one day in six the rest of the year, whose sky stays pale enough for the words. By night, petals, leaves and flakes stay under the hills or small: they must not pass for stars.
+- **A shooting star** crosses the sky on a clear night, every minute or so: a thin cold trail without a head, for less than a second, behind the stars and the mountains.
 - **When the device is slow**, after a rotation under 30 frames a second, there is less rain and fewer fireflies, then none, and the hill is less fine (`pace.ts`). What stands in the valley stays.
 
 Its values are in `diorama.css` for the light and the words, in `palette.ts` for the sky and the hill, in `tools/diorama/look.js` for the pictures.
