@@ -1770,7 +1770,7 @@ nav.tn-count {
   /* Without its word, it keeps the width of a finger, over the space around it. */
   .tn-edge:has(.tn-dots, .tn-count) .tn-undo {
     width: 44px;
-    margin-inline: -14px;
+    margin-inline: -14px -18px; /* up to the next word: some systems write it wider */
     text-align: center;
     outline-offset: -3px;
   }
