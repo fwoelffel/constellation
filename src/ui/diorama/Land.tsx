@@ -133,7 +133,7 @@ export const Land = memo(function Land(props: LandProps) {
     );
     const found = new Map([...fixed].filter(([, thing]) => room.keep(thing)));
     const rankOf = ({ kind }: Thing) => (kind === "bridge" ? 0 : isByWater(kind) ? 1 : LAMPS[kind] ? 2 : 3);
-    for (const thing of all.filter((one) => !found.has(one)).toSorted((a, b) => rankOf(a) - rankOf(b))) found.set(thing, room.place(wanted(thing)));
+    for (const thing of all.filter((one) => !found.has(one)).toSorted((a, b) => rankOf(a) - rankOf(b))) found.set(thing, room.place(fixed.get(thing) ?? wanted(thing), fixed.get(thing)?.y));
     return all.map((thing) => found.get(thing)!);
   };
   const clearings = (host: Thing) =>

@@ -76,6 +76,8 @@ export function roomOn({ s, up, down, shore, sizeAt, low, sides, painted, afloat
     if (ends.some((x) => feet.bottom > low(x, thing.stop))) wrong += 2;
     if (thing.kind !== "bridge" && isWet(feet)) wrong += 2;
     if (isOnShore(thing)) {
+      const way = { left: thing.x - 78 * thing.k, top: thing.y - 60 * thing.k }; // of somebody who jumps from a jetty
+      if (thing.kind === "jetty" && (way.left < from + 16 * s || feet.right > to - 16 * s || afloat.some(({ x, y, half }) => x + half > way.left && x - half < feet.right && y > way.top))) cost += 150 * s;
       cost += 3 * Math.abs(shore(feet.left) - shore(feet.right)) + 2.5 * Math.max(0, down(592) - shore(thing.x)); // rather where the lake comes in
       wrong += afloat.filter(({ x, y, half, high }) => feet.right > x - half && feet.left < x + half && Math.min(feet.top, feet.high) < y && feet.bottom > y - high).length;
     } else if (ends.some((x) => feet.top < shore(x) + 2 * s)) wrong += 2;
@@ -94,7 +96,7 @@ export function roomOn({ s, up, down, shore, sizeAt, low, sides, painted, afloat
     const step = Math.max(4, (to - from) / 160);
     return [wanted, ...Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + (i + 0.5) * step)].toSorted((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
   };
-  const place = (wanted: Thing) => {
+  const place = (wanted: Thing, lowest: number) => {
     let [found, least] = [wanted, Infinity];
     const back = wanted.y - shore(wanted.x);
     for (const x of columns(wanted)) {
@@ -105,8 +107,9 @@ export function roomOn({ s, up, down, shore, sizeAt, low, sides, painted, afloat
         ? [top + back]
         : isByWater(wanted.kind)
           ? [1, 1.5, 2, 3].map((far) => top + far * back)
-          : [wanted.y, ...Array.from({ length: 12 }, (_, i) => top + (room * (i + 1)) / 12)];
+          : [wanted.y, ...Array.from({ length: 20 }, (_, i) => top + (room * (i + 1)) / 20)];
       for (const y of heights) {
+        if (y > lowest) continue;
         const one = moved(wanted, x, y);
         const cost = costOf(wanted, one);
         if (cost < least) [found, least] = [one, cost];
@@ -166,8 +169,9 @@ export function roomOn({ s, up, down, shore, sizeAt, low, sides, painted, afloat
       if (isGood) put(thing);
       return isGood;
     },
-    place: (thing: Thing) => {
-      const found = thing.kind === "bridge" ? bridge(thing) : place(thing);
+    /** `lowest`: what is in front of this height is kept free. */
+    place: (thing: Thing, lowest = Infinity) => {
+      const found = thing.kind === "bridge" ? bridge(thing) : place(thing, lowest);
       put(found);
       return found;
     },

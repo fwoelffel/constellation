@@ -283,6 +283,8 @@ function faultsOf(sky: Sky, size: Size, whole: boolean, day: IsoDate) {
     if (/tn-fallen|tn-row|tn-stroke|tn-leap/.test(scene)) continue; // on the lake
     const [{ x, y }, [long = 0]] = [spot(scene), isWalk(scene) ? far(scene) : []];
     const slope = Math.tan((Number(/skewY\((-?[\d.]+)/.exec(scene)?.[1] ?? 0) * Math.PI) / 180);
+    const other = things.find((one) => !isWalk(scene) && one.kind !== "bridge" && x > one.left && x < one.right && y > one.top && y < one.bottom);
+    if (other) faults.push(`people at ${Math.round(x)},${Math.round(y)} are in the ${other.kind}`);
     for (let at = -1; at <= 1; at += 0.1) {
       const [u, v] = [x + at * long, y + at * long * slope];
       const isWet = waterAt(v).some(({ from, to }) => u > from && u < to);
