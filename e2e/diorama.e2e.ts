@@ -60,3 +60,31 @@ test("it rains in the diorama on some evenings, but not when motion is reduced",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(rain).toBeHidden();
 });
+
+test("the season before stays until the pictures of the next one are there, which the menu downloads beforehand", async ({ page }) => {
+  let send = () => {};
+  const isSent = new Promise<void>((resolve) => (send = resolve));
+  const asked: string[] = [];
+  await page.route("**/*-autumn-night.webp*", async (route) => {
+    if (route.request().resourceType() !== "image") return route.continue();
+    asked.push(route.request().url());
+    await isSent;
+    await route.continue();
+  });
+  await dress(page);
+  await expect(stage(page)).toHaveAttribute("data-there", "true");
+  expect(asked).toEqual([]);
+  await button(page, "Menu").click();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+
+  const autumn = page.getByRole("group", { name: "Season" }).getByRole("radio", { name: "Autumn" });
+  await autumn.click();
+  await expect(autumn).toBeChecked();
+  const ground = page.locator(".tn-scene:not([inert]) .tn-ground image").first();
+  await page.waitForTimeout(500); // nothing moves
+  await expect(ground).toHaveAttribute("href", /winter/);
+  await expect(page.locator(".tn-app")).toHaveAttribute("data-season", "winter");
+  send();
+  await expect(ground).toHaveAttribute("href", /autumn/);
+  await expect(page.locator(".tn-app")).toHaveAttribute("data-season", "autumn");
+});

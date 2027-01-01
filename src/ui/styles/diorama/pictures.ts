@@ -1,5 +1,6 @@
-// The pictures of this style, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is only downloaded once it is drawn.
+// The pictures of this style, drawn once by `tools/diorama`, and where each thing is on its sheet. A picture is downloaded for the season and the light that are shown, and for the others once the menu is open.
 import { useEffect, useState } from "react";
+import { isPhone } from "@/ui/layout";
 import { between, type Light, type Look, type Season } from "@/ui/season";
 import type { Kind } from "@/ui/found";
 import places from "./places.json";
@@ -29,18 +30,45 @@ export const placeOf = (sheet: string, name: string) => {
 };
 
 const here = new Set<string>();
-/** Whether these pictures are there, for the valley to come at once rather than piece by piece. One that cannot be downloaded is not waited for. */
+const coming = new Map<string, Promise<unknown>>();
+/** Downloads these pictures, each once. One that cannot be downloaded is not waited for. */
+const load = (urls: readonly string[], fetchPriority: "high" | "auto" = "auto") =>
+  Promise.all(
+    urls.map((src) => {
+      const known = coming.get(src);
+      if (known) return known;
+      const one = Object.assign(new Image(), { fetchPriority, src })
+        .decode()
+        .catch(() => {})
+        .then(() => here.add(src));
+      coming.set(src, one);
+      return one;
+    }),
+  );
+/** All that the valley and its hill show in this season and light, the ground first. */
+export const picturesOf = (look: Look, phone: boolean) => {
+  const pieces = ["far", "meadow", "brook", ...(phone ? [] : ["glen"])]; // a phone has no room for the glen
+  const names = look.light === "night" ? pieces.flatMap((name) => [name, `${name}-dark`]) : pieces;
+  const [goes, comes] = between(look.time);
+  const urlsOf = (all: readonly string[]) => all.flatMap((name) => groundsOf(name, look).map(({ url }) => url));
+  return {
+    ground: urlsOf(names),
+    rest: [...new Set([...urlsOf(["hill"]), ...[goes, comes].map((season) => urlOf(sheetOf(season, look.light))), urlOf(`waiting-${look.light}`)])],
+  };
+};
+/** Downloads what this season and light need. */
+export const ready = async (look: Look) => {
+  const { ground, rest } = picturesOf(look, isPhone({ w: innerWidth, h: innerHeight }));
+  await Promise.all([load(ground, "high"), load(rest)]);
+};
+/** Whether these pictures are there, for the valley to come in two times, its ground then the rest, rather than piece by piece. */
 export function useLoaded(urls: Iterable<string>) {
   const [, look] = useState(0);
   const missing = [...urls].filter((url) => !here.has(url)).join(" ");
   useEffect(() => {
     if (!missing) return;
     let isWaiting = true;
-    const all = missing.split(" ");
-    void Promise.allSettled(all.map((src) => Object.assign(new Image(), { src }).decode())).then(() => {
-      for (const url of all) here.add(url);
-      if (isWaiting) look((n) => n + 1);
-    });
+    void load(missing.split(" ")).then(() => isWaiting && look((n) => n + 1));
     return () => void (isWaiting = false);
   }, [missing]);
   return missing === "";

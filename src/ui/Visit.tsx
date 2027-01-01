@@ -13,7 +13,7 @@ import { useNights, waveOf } from "./nights";
 import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
 import { nameOf, SEASONS, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
-import type { Dressing } from "./dressing";
+import { useShown, type Dressing } from "./dressing";
 import { WriteLine } from "./Lines";
 import { Mark, Path, pressNearest, Say, Wrong, type Hands } from "./sentence";
 import { Story } from "./Story";
@@ -757,8 +757,13 @@ export function Visit({
     return () => clearTimeout(rest);
   }, [day]);
   const exact = timeIn(chosen, showDay);
-  const [time, setTime] = useState(exact);
-  if (rested === day ? time !== exact : wholeOf(time) !== wholeOf(exact)) setTime(rested === day ? exact : wholeOf(exact));
+  const [awaited, setAwaited] = useState(exact);
+  if (rested === day ? awaited !== exact : wholeOf(awaited) !== wholeOf(exact)) setAwaited(rested === day ? exact : wholeOf(exact));
+  // `light` is already the one on the page: only the season can still be on its way.
+  const { time } = useShown(
+    useMemo(() => ({ time: awaited, light }), [awaited, light]),
+    dressed.style,
+  );
   const look = useMemo(() => ({ time, light }), [time, light]);
   const spoken = useMemo(() => new Set(speech.flatMap((part) => starOf(part)?.id ?? [])), [speech]);
   // The visit is over: what this evening has shown on the ground comes back, one thing after the other.

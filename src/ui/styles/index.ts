@@ -31,6 +31,8 @@ export type Style = Readonly<{
   Land: ComponentType<LandProps>;
   Hill: ComponentType<HillProps>;
   Weather?: ComponentType<WeatherProps>;
+  /** Downloads what it needs for this season and light: what was there before stays until then. It never fails. */
+  ready?(look: Look): Promise<void>;
   /** The background of the sky, for CSS. The weather can change it from one day to the next. */
   skyIn(look: Look, today: IsoDate): string;
   /** The colour of the browser around the page. */

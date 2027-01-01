@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import type { FlagStore, ChoiceStore, SkyFormat, Visits, VisitStore } from "@/application/ports";
 import type { SkySession } from "@/application/sky-session";
 import { Air } from "./Air";
-import { useDressing } from "./dressing";
+import { useDressing, useShown } from "./dressing";
 import { useEvening, useSky } from "./evening";
 import { planSky, sheetOf, type Size } from "./layout";
 import type { Written } from "./pages";
@@ -57,10 +57,11 @@ export function App({ opening, styleStore, session, visits, visitStore, seasonSt
   const [reveal, chooseReveal] = useChoice(REVEALS, valleyStore);
   const [secret, chooseSecret] = useChoice(SECRETS, goalsStore);
   const ofSystem = useTheme();
-  const light = ambience ?? ofSystem;
-  const dressing = useDressing(opening, styleStore);
+  const asked = ambience ?? ofSystem;
+  const wanted = useMemo(() => ({ time: timeIn(chosen, today), light: asked }), [chosen, today, asked]);
+  const dressing = useDressing(opening, styleStore, wanted);
+  const { time, light } = useShown(wanted, dressing.dressed.style);
   const { css, skyIn, themeIn, glow } = dressing.dressed.style;
-  const time = timeIn(chosen, today);
   const [evening, begin] = useEvening(session, visits);
 
   // Both outlive the evening, which may end before the server answers.

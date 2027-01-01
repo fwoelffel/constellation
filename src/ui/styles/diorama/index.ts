@@ -5,12 +5,14 @@ import { Hill } from "./Hill";
 import { Land } from "./Land";
 import { Weather } from "./Weather";
 import { hillIn, interfaceIn, skyIn, zenithIn } from "./palette";
+import { ready } from "./pictures";
 
 export const style: Style = {
   css,
   Land,
   Hill,
   Weather,
+  ready,
   skyIn,
   themeIn: zenithIn,
   interfaceIn,

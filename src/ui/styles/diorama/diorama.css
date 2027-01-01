@@ -163,11 +163,13 @@
     transform: rotate(11deg) translateY(600px);
   }
 }
-/* The valley comes once its pictures are there. */
-.tn-stage {
+/* The ground comes once its pictures are there, then what stands on it. */
+.tn-stage,
+.tn-stage > .tn-layer {
   transition: opacity 0.6s;
 }
-.tn-stage:not([data-there]) {
+.tn-stage:not([data-ground]),
+.tn-stage:not([data-there]) > .tn-layer:not(.tn-ground) {
   opacity: 0;
 }
 /* By day, the clothes of the people, drawn for the night, take brighter colours. */

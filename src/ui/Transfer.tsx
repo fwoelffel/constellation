@@ -101,6 +101,7 @@ export function Menu({ dressing, file, leave, onPick, onExport, onLanguage, chos
         id="tn-menu"
         className="tn-menu"
         popover="auto"
+        onToggle={(event) => event.newState === "open" && dressing.prepare()}
         // It stays open to try one season after the other.
         onClick={(event) => (event.target as Element).closest("button") && event.currentTarget.hidePopover()}
       >
