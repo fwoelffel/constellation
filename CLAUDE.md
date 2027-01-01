@@ -21,6 +21,7 @@ Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `tools/diorama/` — draws the pictures of the valley with Three.js, in a browser with a graphics card. Neither the build nor the CI runs it. `look.js` holds the colours and the light, `homes.js`, `plants.js` and `things.js` the models, `valley.js` the grounds, `render.js` takes the pictures. `drawn.json` marks what each picture was drawn from, written by `make.mjs`: a unit test fails when the scene has changed since.
 - `src/server/` — the server: the app and `/api/sky`. Nothing imports it; it reuses `parseSky`.
 - `src/main.tsx` — assembly.
+- `src/service-worker.js` — keeps the fingerprinted files on the device, in browser mode only. `vite.config.ts` writes the list of the files in it and builds it as `sw.js`; `npm run dev` has none.
 - `public/` — the icons and the manifest, for the home screen of a phone, and the licence of the typeface.
 
 ## URL parameter
@@ -51,3 +52,4 @@ Commit format, branches, code, tests and what to check before merging:
 - 2027-01-01 · A galaxy looked at alone is its goals and all that helps them, as a sky of its own (`skyOf`), whose links to the rest are cut: with its goals only, a star could say “two of three” with the third out of sight; with whole constellations, one shared star would bring back another galaxy. It is never kept: a part of the sky, found weeks later, would pass for all of it.
 - 2027-01-01 · One look, the diorama: the classic and paper ones are deleted, and the choice of a style and of a colour with them. They had served to compare, and each change of the valley had to be drawn and checked three times.
 - 2027-01-01 · The pictures of the valley in AVIF, without WebP beside: a third lighter, and the browsers that cannot read it cannot open the menu either (`popover`). Only the tool needs sharp to write them.
+- 2027-01-01 · A service worker written by hand, in browser mode: GitHub Pages only lets a file be kept for ten minutes, then Safari asks for each picture again. It never answers for the page nor for a sky, so a new version is not held back. The server mode does without, as its server already lets the files be kept for good. To remove it one day, publish a `sw.js` that unregisters itself: without the file, the browsers would keep the old one.

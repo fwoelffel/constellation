@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -17,6 +17,17 @@ const skyApi: Plugin = {
   },
 };
 
+/** The service worker of the browser mode, with the list of its files. The server mode does without: its server already lets them be kept for good. */
+const serviceWorker: Plugin = {
+  name: "service-worker",
+  apply: (_, { command, mode }) => command === "build" && mode !== "server",
+  generateBundle(_, bundle) {
+    const files = JSON.stringify(Object.keys(bundle).map((name) => `/${name}`));
+    const source = readFileSync(new URL("./src/service-worker.js", import.meta.url), "utf8").replace("__FILES__", () => files);
+    this.emitFile({ type: "asset", fileName: "sw.js", source });
+  },
+};
+
 /** The tag or, without one, the commit, with "-dirty" when files have changed since. */
 function nameBuild() {
   const { GITHUB_REF_TYPE, GITHUB_REF_NAME, GITHUB_SHA } = process.env; // of the CI: its Docker image is built without Git
@@ -30,7 +41,7 @@ function nameBuild() {
 }
 
 export default defineConfig({
-  plugins: [react(), skyApi],
+  plugins: [react(), skyApi, serviceWorker],
   define: {
     "import.meta.env.BUILD_NAME": JSON.stringify(nameBuild()),
     "import.meta.env.BUILD_DAY": JSON.stringify(new Date().toISOString().slice(0, 10)),
