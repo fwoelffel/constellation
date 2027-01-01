@@ -1,6 +1,6 @@
 // A visit under the sky: what the nights did, one constellation after the other, then the whole sky.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import type { FlagStore, SkyFormat, StoredSky } from "@/application/ports";
+import type { DraftStore, FlagStore, SkyFormat, StoredSky, Written } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { skyOf, type Galaxy, type GalaxyId } from "@/domain/galaxy";
 import { daysUntil, type Goal, type GoalId, type IsoDate, type Sky } from "@/domain/goal";
@@ -12,7 +12,7 @@ import { EveryStar } from "./EveryStar";
 import { foundOf } from "./found";
 import { isLone, isPhone, liftOf, voiceTop, type Plan, type Stop } from "./layout";
 import { useNights, waveOf } from "./nights";
-import { lightOn, useOnceShown, withUndo, type Answer, type Change, type Draft, type WritingProps, type Written } from "./pages";
+import { lightOn, useOnceShown, withDraft, withUndo, type Answer, type Change, type Draft, type WritingProps } from "./pages";
 import { Scene, Turning, type Wave } from "./Scene";
 import { nameOf, timeIn, wholeOf, type Light, type Reveal, type Season, type Secret } from "./season";
 import { Hill } from "./diorama/Hill";
@@ -82,6 +82,7 @@ type VisitProps = WritingProps & {
   sheet: number; // px taken by every star, on its page beside the sky
   onList: ((isOpen: boolean, then?: () => void) => void) | false; // `then`: once it is there, or gone; false: no room beside the sky, the page covers it
   pauseStore: FlagStore;
+  draftStore: DraftStore;
   file: SkyFormat;
   isShared: boolean;
   onNewDay(today: IsoDate): void;
@@ -107,6 +108,7 @@ export function Visit({
   sheet,
   onList,
   pauseStore,
+  draftStore,
   file,
   isShared,
   onNewDay,
@@ -638,7 +640,9 @@ export function Visit({
   // An installed app stays open for weeks: seen again on another day, it tells the return.
   useEffect(() => {
     const onSeen = () => {
-      if (document.visibilityState !== "visible") return;
+      // It may be loaded again, or closed for good by the phone, without another word.
+      if (document.visibilityState !== "visible")
+        return draftStore.save(drafts.reduce((stars, { current }) => withDraft(stars, current), lost));
       session.refreshDay();
       const now = session.getState().today;
       if (now !== evening.day && leave()) onNewDay(now);

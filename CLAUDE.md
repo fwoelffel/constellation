@@ -11,7 +11,7 @@ Vite, React, i18next, TypeScript, Vitest, Playwright. No account, no environment
 Hexagonal: dependencies point towards the domain, and Oxlint enforces it.
 - `src/domain/` — goals, links, rules of the graph, progress and journal. No framework.
 - `src/application/` — use cases and ports.
-- `src/adapters/` — implementations of the ports (memory, localStorage, server).
+- `src/adapters/` — implementations of the ports (memory, localStorage, sessionStorage, server).
 - `src/ui/` — React components; does not know the adapters. The sky is told in sentences, whose words are the controls. A phone shows one constellation per screen, whose list is a drawer over a low hill (`Handle` in `Tour.tsx`, `liftOf` in `layout.ts`); “Every star” writes them all on one page, which stays beside the sky from 1000px wide.
   - `App.tsx` measures the page, `Visit.tsx` leads the evening, `Scene.tsx` draws the sky. `layout.ts` says where everything stands, `turn.ts` how the sky turns. `back.ts` lets the Back button of the browser close what is open. `Light.tsx` draws the light of a star, the same in the sky, in a list and in a sentence; `milk.ts` paints the Milky Way along the links by night, once. `found.ts` chooses what each star brings to the valley, `season.ts` knows the seasons.
   - `words.ts` writes the sentences, `sentence.tsx` makes their words work. `language.ts` holds the language of the interface, `locales/` its texts.

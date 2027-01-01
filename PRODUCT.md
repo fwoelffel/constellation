@@ -78,7 +78,7 @@ No testimonial, usage figure, customer or outside signal: do not make any up.
 1. **You find your way back after weeks.** The state of the sky can be understood without remembering the last visit.
 2. **A pleasure, never a debt.** You come back because it is pleasant, not because the app asks for it.
 3. **See before managing.** Links and progress are read at a glance; there is as little to enter as possible.
-4. **Nothing is lost in silence.** A refused entry stays in its field, taking out a star or replacing the sky asks first, any change can be undone until the next one, and a save that fails is reported.
+4. **Nothing is lost in silence.** A refused entry stays in its field, taking out a star or replacing the sky asks first, any change can be undone until the next one, and a save that fails is reported. A star being written is still there when its tab is loaded again.
 
 ## Accessibility & Inclusion
 

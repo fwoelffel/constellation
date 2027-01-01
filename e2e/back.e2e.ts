@@ -1,6 +1,6 @@
-// The Back button of the browser.
+// The Back button of the browser, and what is being written when the page goes.
 import { expect, test, type Page } from "@playwright/test";
-import { alert, begin, button, goal, heading, ink, inSky, named, open, pickInMenu, sky, trip } from "./helpers";
+import { alert, begin, button, goal, heading, ink, inSky, kept, line, named, open, pickInMenu, sky, trip } from "./helpers";
 
 // Where the app was opened from: Firefox has no step for the blank page it starts with.
 const BEFORE = "/icon.svg";
@@ -10,6 +10,7 @@ const expectToLeave = async (page: Page) => {
   await page.goBack();
   await expect(page).toHaveURL(BEFORE);
 };
+const again = (page: Page, title: string) => page.getByText(`To write again in New star: “${title}”.`);
 
 test("Back closes the open star, then leaves the app", async ({ page }) => {
   await open(page, sky);
@@ -66,6 +67,14 @@ test("Back goes from a star to the writing it was opened from, then to the sky",
   await expect(ink(page, "New star")).toHaveCount(0);
   await expect(inSky(page, "Garden")).toBeVisible();
   await expectToLeave(page);
+});
+
+test("the first evening begins with writing: Back leaves the app, and the first star waits", async ({ page }) => {
+  await open(page, []);
+  await ink(page, "New star").fill("Learn to sail");
+  await expectToLeave(page);
+  await page.goForward();
+  await expect(ink(page, "New star")).toHaveText("Learn to sail");
 });
 
 test("the button that goes forward opens nothing again, and Back still leaves", async ({ page }) => {
@@ -126,4 +135,60 @@ test("Back still works once the evening, or the page, has started again with a s
   await expect(heading(page)).toHaveCount(0);
   await expect(inSky(page, "Piano")).toBeVisible();
   await expectToLeave(page);
+});
+
+test("a new star being written survives the page, as often as it goes, until it is in the sky", async ({ page }) => {
+  await open(page, sky);
+  await button(page, "New star").click();
+  await ink(page, "New star").fill("Learn to sail");
+  await page.reload();
+  await expect(again(page, "Learn to sail")).toBeVisible();
+  await button(page, "New star").click();
+  await expect(ink(page, "New star")).toHaveText("Learn to sail");
+  await ink(page, "New star").fill("Learn to sail alone");
+  await page.reload();
+  await expect(again(page, "Learn to sail alone")).toBeVisible();
+  await button(page, "New star").click();
+  await ink(page, "New star").press("Enter");
+  await expect(page.getByText("“Learn to sail alone” is in the sky.")).toBeVisible();
+  expect(await kept(page)).toContain("Learn to sail alone");
+  await page.reload();
+  await expect(begin(page)).toBeVisible();
+  await expect(page.getByText("To write again")).toHaveCount(0);
+});
+
+test("so does a star written in the list, with its day, and one that helps another", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, [goal("p", "Piano")]);
+  await button(page, "Every star").click();
+  await ink(page, "New star").fill("Learn to sail by 20 August");
+  await page.reload();
+  await expect(again(page, "Learn to sail")).toBeVisible();
+  await button(page, "Every star").click();
+  await line(page, "Piano").click();
+  await button(page, "add a star that helps it").click();
+  await ink(page, "A star that helps it").fill("Find a teacher");
+  await page.reload();
+  await expect(page.getByText("To write again in New star: “Learn to sail” and “Find a teacher”.")).toBeVisible();
+});
+
+test("a star that was given up does not come back", async ({ page }) => {
+  await open(page, sky);
+  await button(page, "New star").click();
+  await ink(page, "New star").fill("Learn to sail");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(begin(page)).toBeVisible();
+  await expect(page.getByText("To write again")).toHaveCount(0);
+});
+
+test("with a sky from elsewhere, no star being written is kept", async ({ page }) => {
+  await page.route((url) => url.pathname === "/shared.json", (route) => route.fulfill({ json: { version: 1, goals: sky } }));
+  await page.goto("/?sky=/shared.json");
+  await button(page, "New star").click();
+  await ink(page, "New star").fill("Learn to sail");
+  await page.reload();
+  await expect(begin(page)).toBeVisible();
+  await expect(page.getByText("To write again")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });

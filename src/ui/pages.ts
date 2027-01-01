@@ -1,5 +1,6 @@
 // What the pages share: a star, a new one, the list of them all.
 import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import type { Written } from "@/application/ports";
 import type { Outcome, SkySession, SkyState } from "@/application/sky-session";
 import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import type { Hands } from "./sentence";
@@ -12,12 +13,17 @@ export function lightOn(session: SkySession, goal: Goal, day?: IsoDate): Outcome
   return lit.ok && day ? session.setDoneOn(goal.id, day) : lit;
 }
 
-/** A star written here. The words of one that could not join the sky go back to where new stars are written. */
-export type Written = Readonly<{ id: GoalId | null; title: string; due: string; serves: string }>;
+/** The words of a star that could not join the sky go back to where new stars are written. */
 export type WritingProps = { onWritten(star: Written): void; setLost: Dispatch<SetStateAction<readonly Written[]>> };
 
-/** What is being written. Going elsewhere keeps it, or stays there if it is refused; Escape gives it up, if there is anything to give up. `star`: what is lost if its page goes first. */
-export type Draft = Readonly<{ keep(): boolean; drop(): boolean; star?: Written | false }>;
+/** What is being written. Going elsewhere keeps it, or stays there if it is refused; Escape gives it up, if there is anything to give up. `star`: what is lost if its page goes first, in place of `was` if it had been lost already. */
+export type Draft = Readonly<{ keep(): boolean; drop(): boolean; star?: Written | false; was?: Written | null }>;
+/** The stars to write again, with the one being written. */
+export const withDraft = (lost: readonly Written[], draft: Draft | null): readonly Written[] => {
+  const { star, was } = draft ?? {};
+  if (!star) return lost;
+  return was ? lost.map((one) => (one === was ? star : one)) : [...lost, star];
+};
 /** What the last change says, for as long as nobody looks elsewhere. `canUndo`: false once it is undone. */
 export type Answer = Readonly<{ said: Told; about: GoalId | null; canUndo: boolean }>;
 /** Makes a change, and answers it with what `tell` says. */

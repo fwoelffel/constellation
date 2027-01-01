@@ -1,9 +1,8 @@
 // What is said when the sky cannot be read, or not kept.
 import { useEffect, useRef, useState } from "react";
-import type { SkyFormat } from "@/application/ports";
+import type { SkyFormat, Written } from "@/application/ports";
 import type { SkySession, SkyState } from "@/application/sky-session";
 import { t } from "./language";
-import type { Written } from "./pages";
 import { Mark, Path, Word } from "./sentence";
 import { sayLost, sayTrouble, sayUnread } from "./words";
 
