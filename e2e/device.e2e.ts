@@ -71,9 +71,9 @@ test("an error is not kept: the file is asked again", async ({ page, site }) => 
   await expect.poll(() => keptFiles(page)).toContain(sheet);
 });
 
-/** WebKit sometimes refuses the files of the device to a worker that takes over. */
-const REFUSED = `{ const open = caches.open.bind(caches); let isFirst = true; caches.open = (name) => (isFirst ? ((isFirst = false), Promise.reject(new TypeError("Internal error"))) : open(name)); }`;
-for (const [when, before] of [["", ""], [", even when the browser refuses at first", REFUSED]] as const)
+/** With no tab open, WebKit sometimes shows an empty cache to the worker that takes over. */
+const EMPTY = `{ const open = caches.open.bind(caches); let isFirst = true; caches.open = (name) => open(isFirst ? ((isFirst = false), "empty") : name); }`;
+for (const [when, before] of [["", ""], [", even when the worker first sees none of them", EMPTY]] as const)
   test(`a new version shows at once, and the files of the one before go once its tabs are closed${when}`, async ({ browserName, playwright, site }) => {
     // A real profile: in a private window, WebKit keeps nothing more once the worker has changed.
     const context = await playwright[browserName].launchPersistentContext(mkdtempSync(join(tmpdir(), "constellation-profile-")));

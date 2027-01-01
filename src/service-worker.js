@@ -5,23 +5,19 @@
 const FILES = new Set(__FILES__);
 const FINGERPRINTED = /^\/assets\/[^/]+-[\w-]{8}\.(js|css|avif|woff2)$/;
 
-let cleaning;
-/** Removes the files of the versions before. WebKit sometimes refuses it while the worker takes over: it is then tried again with the next file asked. */
-const clean = () =>
-  (cleaning ??= (async () => {
-    const cache = await caches.open("assets");
-    const old = (await cache.keys()).filter(({ url }) => !FILES.has(new URL(url).pathname));
-    await Promise.all(old.map((request) => cache.delete(request)));
-  })().catch(() => (cleaning = undefined)));
-
-// A new worker only takes over once every tab of the version before is closed: none of them still needs its files.
-addEventListener("activate", (event) => event.waitUntil(clean()));
+/** Removes the files of the versions before, which no tab needs: a new worker only takes over once they are all closed. */
+async function clean() {
+  const cache = await caches.open("assets");
+  const old = (await cache.keys()).filter(({ url }) => !FILES.has(new URL(url).pathname));
+  await Promise.all(old.map((request) => cache.delete(request)));
+}
 
 addEventListener("fetch", (event) => {
   const { request } = event;
   const { origin, pathname, search } = new URL(request.url);
   if (request.method !== "GET" || origin !== location.origin || search || !FINGERPRINTED.test(pathname)) return;
-  event.waitUntil(clean());
+  // Each time a page of this version opens, and not on "activate": with no tab open, WebKit may show the worker an empty cache, refuse it, or lose what is removed.
+  if (pathname.endsWith(".js") && FILES.has(pathname)) event.waitUntil(clean().catch(() => {}));
   const answer = async () => {
     const cache = await caches.open("assets").catch(() => null); // a browser may refuse it
     const kept = await cache?.match(request, { ignoreVary: true });
