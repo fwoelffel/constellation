@@ -71,43 +71,46 @@ test("an error is not kept: the file is asked again", async ({ page, site }) => 
   await expect.poll(() => keptFiles(page)).toContain(sheet);
 });
 
-test("a new version shows at once, and the files of the one before go once its tabs are closed", async ({ browserName, playwright, site }) => {
-  // A real profile: in a private window, WebKit keeps nothing more once the worker has changed.
-  const context = await playwright[browserName].launchPersistentContext(mkdtempSync(join(tmpdir(), "constellation-profile-")));
-  const page = await context.newPage();
-  await openKept(page, site);
-  const old = [...site.files.keys()].find((path) => /index-.*\.js$/.test(path))!;
-  await expect.poll(() => keptFiles(page)).toContain(old);
+/** WebKit sometimes refuses the files of the device to a worker that takes over. */
+const REFUSED = `{ const open = caches.open.bind(caches); let isFirst = true; caches.open = (name) => (isFirst ? ((isFirst = false), Promise.reject(new TypeError("Internal error"))) : open(name)); }`;
+for (const [when, before] of [["", ""], [", even when the browser refuses at first", REFUSED]] as const)
+  test(`a new version shows at once, and the files of the one before go once its tabs are closed${when}`, async ({ browserName, playwright, site }) => {
+    // A real profile: in a private window, WebKit keeps nothing more once the worker has changed.
+    const context = await playwright[browserName].launchPersistentContext(mkdtempSync(join(tmpdir(), "constellation-profile-")));
+    const page = await context.newPage();
+    await openKept(page, site);
+    const old = [...site.files.keys()].find((path) => /index-.*\.js$/.test(path))!;
+    await expect.poll(() => keptFiles(page)).toContain(old);
 
-  const next = "/assets/index-version2.js";
-  const renamed = (path: string) => Buffer.from(site.files.get(path)!.toString().replaceAll(old, next));
-  site.files.set("/index.html", renamed("/index.html")).set("/sw.js", renamed("/sw.js")).set(next, site.files.get(old)!).delete(old);
-  const other = await context.newPage();
-  await other.goto(site.url);
-  await isThere(other);
-  await expect(other.locator(`script[src="${next}"]`)).toBeAttached();
-  await other.evaluate(async () => {
-    const registration = (await navigator.serviceWorker.getRegistration())!;
-    await registration.update();
-    const coming = registration.installing;
-    if (coming) await new Promise((done) => coming.addEventListener("statechange", done));
+    const next = "/assets/index-version2.js";
+    const renamed = (path: string) => Buffer.from(site.files.get(path)!.toString().replaceAll(old, next));
+    site.files.set("/index.html", renamed("/index.html")).set("/sw.js", Buffer.from(before + renamed("/sw.js"))).set(next, site.files.get(old)!).delete(old);
+    const other = await context.newPage();
+    await other.goto(site.url);
+    await isThere(other);
+    await expect(other.locator(`script[src="${next}"]`)).toBeAttached();
+    await other.evaluate(async () => {
+      const registration = (await navigator.serviceWorker.getRegistration())!;
+      await registration.update();
+      const coming = registration.installing;
+      if (coming) await new Promise((done) => coming.addEventListener("statechange", done));
+    });
+    // The tab of the version before is still open: what it needs is no longer on the site, but still here.
+    expect(await page.evaluate(async (path) => (await fetch(path)).status, old)).toBe(200);
+
+    const last = await context.newPage();
+    await last.goto("about:blank");
+    await page.close();
+    await other.close();
+    await expect(async () => {
+      await last.goto(site.url);
+      const files = await keptFiles(last);
+      await last.goto("about:blank"); // or this tab would hold the worker of before
+      expect(files).toContain(next);
+      expect(files).not.toContain(old);
+    }).toPass();
+    await context.close();
   });
-  // The tab of the version before is still open: what it needs is no longer on the site, but still here.
-  expect(await page.evaluate(async (path) => (await fetch(path)).status, old)).toBe(200);
-
-  const last = await context.newPage();
-  await last.goto("about:blank");
-  await page.close();
-  await other.close();
-  await expect(async () => {
-    await last.goto(site.url);
-    const files = await keptFiles(last);
-    await last.goto("about:blank"); // or this tab would hold the worker of before
-    expect(files).toContain(next);
-    expect(files).not.toContain(old);
-  }).toPass();
-  await context.close();
-});
 
 test.describe("when the browser refuses the worker", () => {
   test.use({ serviceWorkers: "block" });
