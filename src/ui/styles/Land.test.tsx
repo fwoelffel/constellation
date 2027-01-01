@@ -123,19 +123,20 @@ describe.each([["classic", Classic], ["paper", Paper], ["diorama", Diorama]] as 
       let count = 0;
       for (const seed of SEEDS) {
         const sky = skyOf(seed);
-        const lakeside = sky.map(foundOf).filter((what) => /jetty|boat|reeds|water/.test(what));
-        if (lakeside.length !== 1 || !lakeside[0]!.includes("jetty")) continue;
-        const { things, scenes } = see(sky, "2027-01-18");
-        const jetty = things.toSorted((a, b) => a.y - b.y)[0]!;
+        const { html, things, scenes } = see(sky, "2027-01-18");
+        // Without walkers, only the jetties are drawn behind the people.
+        const jetties = things.slice(0, html.split("tn-people")[0]!.split('<g class="tn-find"').length - 1);
+        expect(jetties.length, `sky ${seed}`).toBe(sky.map(foundOf).filter((what) => what.includes("jetty")).length);
         for (const rink of scenes.filter(isSkating)) {
           const [{ x, y }, [rx = 0, ry = 0]] = [spot(rink), far(rink)];
           // The deck, from its foot to its end, 50 units further.
-          for (let at = 0; at <= 50; at += 5)
-            for (const side of [-20, 16]) {
-              const [dx, dy] = [jetty.x + side * jetty.k - x, jetty.y - at * jetty.k - y];
-              expect(Math.hypot(dx / rx, dy / ry), `sky ${seed}`).toBeGreaterThan(1);
-            }
-          count++;
+          for (const jetty of jetties)
+            for (let at = 0; at <= 50; at += 5)
+              for (const side of [-20, 16]) {
+                const [dx, dy] = [jetty.x + side * jetty.k - x, jetty.y - at * jetty.k - y];
+                expect(Math.hypot(dx / rx, dy / ry), `sky ${seed}`).toBeGreaterThan(1);
+              }
+          if (jetties.length > 0) count++;
         }
       }
       expect(count).toBeGreaterThan(1);
