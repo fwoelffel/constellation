@@ -7,6 +7,7 @@ import { Land as Diorama } from "./diorama/Land";
 import { Land as Paper } from "./paper/Land";
 import { crest, planSky, type Size } from "@/ui/layout";
 import { timeOf, type Light, type Reveal } from "@/ui/season";
+import { spotOf } from "@/ui/valley";
 
 const DESKTOP = { w: 1440, h: 860 };
 const PHONE = { w: 390, h: 844 };
@@ -30,6 +31,14 @@ const spot = (text: string) => {
 const far = (text: string) => [...text.matchAll(/--tn-far:(-?[\d.]+)px/g)].map(([, value]) => Number(value));
 const isWalk = (scene: string) => scene.includes("skewY");
 const isSkating = (scene: string) => scene.includes("tn-fallen");
+
+it("stands the things of the hill before its slope, at every size", () => {
+  for (const size of [DESKTOP, PHONE, { w: 640, h: 900 }, { w: 768, h: 1024 }, { w: 1024, h: 600 }, { w: 1920, h: 1080 }, { w: 2560, h: 1300 }]) {
+    const { spot, small } = spotOf(size);
+    // The widest to the right is the boulder of the diorama: 65 px.
+    for (const aside of [-50, 0, 35, 65]) expect(crest(size, spot + aside * small) - crest(size, spot), `${aside} at ${size.w}`).toBeLessThan(14);
+  }
+});
 
 describe.each([["classic", Classic], ["paper", Paper], ["diorama", Diorama]] as const)("the valley of the %s style", (_, Land) => {
   /** What the valley shows on this day: what the stars bring, and the drawing of each scene with people. */
