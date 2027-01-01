@@ -94,7 +94,7 @@ What this page says holds for every style, but for the colours above and the sha
 **Paper** is a small model of the same valley, in flat facets without an outline, lit from the left: the left side of a thing is lighter than the right, and `facets.ts` cuts small facets along larger folds. It is pastel by day and dusk by night: a sky from indigo to mauve, words and outlines in lavender by night, in dark violet by day. The valley is painted once, in daylight; the season changes its paint, the ambience its light. What no star has lit is a bare model in the dark by night, and a drawing in pencil by day, where only the edge of the crowns and the roofs is drawn, not each facet. Its values are in `paper.css` for the light and the words, in `palette.ts` for the rest.
 
 **Diorama** is a cosy model seen from 27 m up: simple shapes in many shades, a light cel shading, wooden houses in detail, and plants that stay low and thick, so as not to hide the view. The sun comes from the left by day, the moon by night. It is made of pictures: the scene is rendered in 3D once, by `tools/diorama`, and the app only places and slides them, as one block.
-- **The ground** is a stage 1440 px wide that fits the height of the page: the far shore, a meadow that goes round, and a glen with a river, a path and a clearing. The home of a main star stands in the glen on a computer; a phone, which has less room, only has the meadow, whose bank goes higher over the lake.
+- **The ground** is a stage 1440 px wide that fits the height of the page: the far shore, a meadow that goes round, and a glen with a river, a path and a clearing. The home of a main star stands in the glen on a computer; a phone, which has less room, only has the meadow, whose bank goes higher over the lake. On a tall phone the horizon is lower, as the meadow is only drawn 258 units deep.
 - **What waits for its star** is a dark shape by night, whose windows are not lit, and a white model with pencil edges by day. The ground it stands on is dark too by night, until the light of its star reaches it.
 - **The hill** is a tile of grass bent along its edge on a canvas. It fades to one colour under the words, which keep their contrast. By night, the lantern lights what stands next to it.
 - **The weather** has petals in spring, leaves in autumn, large flakes by day in winter and a shower one day in six the rest of the year, whose sky stays pale enough for the words. By night, petals, leaves and flakes stay under the hills or small: they must not pass for stars.
@@ -121,7 +121,7 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 - **Arrival, rest and end** show the whole sky. The **visit** turns towards one constellation at a time.
 - **Every star** is a page of its own. From 1000px, it stays beside the sky and takes up to 42% of the width.
-- **Below 640px**, a phone: one constellation per screen, whose stars are also written under it.
+- **Below 640px**, a phone: one constellation per screen, whose stars are also written under it. The hill stays low, for the valley to be seen at every step: its words take 210px, and the list is a **drawer** that slides up over the sky. A short line on its edge says that there is more, and opens it. The hill only comes higher for what does not fit: the page of a star, one being written, a long sentence.
 
 ### Named Rules
 **The Forty-Four Rule.** What can be touched offers 44px. Where stars are close, each keeps the place around it, so that a press on one never opens another.
@@ -167,7 +167,7 @@ The menu says how much of it is there without waiting for the stars, by day and 
 - **Full of life**: all of it, whatever is lit.
 
 ### Hidden goals
-The sky and the valley stay as they are, without names on the stars. One sentence says that the goals are hidden and where to show them again, with a word to turn to the constellations or back to the whole sky. The top edge only keeps the name and “Menu” or, on a phone, the dots, which number the constellations instead of naming them, and the hill is low under the whole sky.
+The sky and the valley stay as they are, without names on the stars. One sentence says that the goals are hidden and where to show them again, with a word to turn to the constellations or back to the whole sky. The top edge only keeps the name and “Menu” or, on a phone, the dots, which number the constellations instead of naming them. On a computer, the hill is low under the whole sky.
 
 ### Pictures of the menu
 The style, once there are two of them, whether the goals can be read, the ambiences, how much of the valley is there, the seasons and the colours are chosen among small round landscapes, one line for each: a valley in each style, stars with something written under them or not, a house by a lake, by day and by night, a home and firs, with their star, in colour or with somebody, the same tree through the year, and a land painted with one colour. The automatic one is a slice of each, where there is one. A ring marks the one that is chosen, and its name is written above. They are drawn in flat facets, and in daylight but for the night and the stars, unlike the valley (`Vignette.tsx`).
