@@ -62,6 +62,10 @@ type Place<T> = Readonly<{ at: T; box: Box; host: string }>;
 export type Ground = Readonly<{
   /** The edge of the lake. */
   shore: (x: number) => number;
+  /** Where the lake starts, at the foot of the far shore. */
+  lake?: number;
+  /** Whether a tree of the ground stands before the lake there. */
+  isHidden?: (x: number) => boolean;
   /** The ground between the lake (`t` = 0) and the bottom of the screen (1). */
   fold: (t: number, x: number) => number;
   /** The scale of what stands at this height, for ten units a metre. */
@@ -81,7 +85,7 @@ export type Ground = Readonly<{
 
 export function valleyOf(
   { plan, today, look: { time }, reveal }: LandProps,
-  { shore, fold, sizeAt, lamps, glow, arrange = (all) => all, clearings = () => [], isRough = () => false, isOut = () => true }: Ground,
+  { shore, lake, isHidden = () => false, fold, sizeAt, lamps, glow, arrange = (all) => all, clearings = () => [], isRough = () => false, isOut = () => true }: Ground,
 ) {
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
@@ -212,9 +216,9 @@ export function valleyOf(
   const isFree = (box: Box) =>
     taken.every((one) => box.left > one.right || box.right < one.left || box.top > one.bottom || box.bottom < one.top);
   const decks = things.filter(({ kind }) => kind === "jetty");
-  /** A part of the lake beside one of these, off the banks and the jetties, `reach` as wide on each side, for something `half` as long. */
+  /** A part of the lake beside one of these, off the banks, their trees and the jetties, `reach` as wide on each side, for something `half` as long. */
   const rinkOf = (hosts: readonly Thing[], reach = 150, half = 6): Place<Rink> | null => {
-    const top = horizon + 9;
+    const top = lake ?? horizon + 9;
     for (const part of [1, 0.7, 0.5])
       for (const thing of hosts)
         for (const off of [0.75, -0.75, 0, 1.25, -1.25, 1.5, -1.5]) {
@@ -229,7 +233,8 @@ export function valleyOf(
             const dy = Math.max(deck.y - 50 * deck.k - y, 0, y - deck.y);
             return Math.hypot(dx / (rx + half * s), dy / ry) < 1;
           });
-          if (deep < 16 || isOnDeck || !isFree(box) || !isSeen(x - rx, thing.stop) || !isSeen(x + rx, thing.stop)) continue;
+          const isBehindTree = Array.from({ length: 41 }, (_, i) => box.left + (i / 40) * (box.right - box.left)).some(isHidden);
+          if (deep < 16 || isOnDeck || isBehindTree || !isFree(box) || !isSeen(x - rx, thing.stop) || !isSeen(x + rx, thing.stop)) continue;
           if ([-1, 0, 1].every((at) => isAboveHill({ x: x + at * rx, y: y + ry }, thing.stop))) return { at: { x, y, rx, ry, k: s }, box, host: thing.key };
         }
     return null;

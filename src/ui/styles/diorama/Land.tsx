@@ -147,7 +147,7 @@ export const Land = memo(function Land(props: LandProps) {
       return slot ? settle(thing, slot, left) : leave(lift(thing));
     });
   };
-  const { things, company, homes, views, isBehind, flightOf, moves, isFrozen } = valleyOf(props, { shore, fold, sizeAt, lamps: LAMPS, glow: `url(#${id}-lamp)`, arrange, clearings, isRough, isOut });
+  const { things, company, homes, views, isBehind, flightOf, moves, isFrozen } = valleyOf(props, { shore, lake: down(STAGE.lake), isHidden, fold, sizeAt, lamps: LAMPS, glow: `url(#${id}-lamp)`, arrange, clearings, isRough, isOut });
   const brooks = things.filter(({ kind, y }) => kind === "bridge" && y !== down(SLOTS.ford[1])); // that one has the river
 
   /** Places drawn at random, the same at each drawing. */
