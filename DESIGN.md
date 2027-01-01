@@ -121,6 +121,7 @@ The sky takes the top of the page, the lake and the valley its middle, and the h
 
 - **Arrival, rest and end** show the whole sky. The **visit** turns towards one constellation at a time.
 - **Every star** is a page of its own. From 1000px, it stays beside the sky and takes up to 42% of the width.
+- **One galaxy** keeps the same views. A sentence above the others names it, with the way back to all of them.
 - **Below 640px**, a phone: one constellation per screen, whose stars are also written under it.
 
 ### Named Rules
