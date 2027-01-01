@@ -1,16 +1,28 @@
-// Where everything stands in the valley, and who comes there this evening: the same in every style, on the ground each one draws.
+// Where everything stands in the valley, and who comes there this evening, on the ground that `diorama/Land.tsx` draws.
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { Goal } from "@/domain/goal";
+import type { Goal, GoalId, IsoDate, Sky } from "@/domain/goal";
 import { companyOf, type Company } from "./company";
 import { isByWater, kindOf, type Kind } from "./found";
 import { windowsOf, type Lamps } from "./Life";
-import { crest, isPhone, type Size, type Spot } from "./layout";
+import { crest, isPhone, type Plan, type Size, type Spot } from "./layout";
 import { Bathers, Campfire, Jumper, Kite, Picnic, Rower, Skaters, Sledge, Snowman, Walkers, type Patch, type Rink, type Run, type Walk } from "./People";
 import { isStill } from "./Scene";
-import { comesOn, shareOf, type Season } from "./season";
-import type { LandProps } from "./styles";
+import { comesOn, shareOf, type Look, type Reveal, type Season } from "./season";
 
-/** For the paths: a tenth of a pixel is enough, and thousands of points stay light. */
+export type LandProps = {
+  plan: Plan;
+  sky: Sky;
+  delays: ReadonlyMap<GoalId, number>;
+  tonight: ReadonlyMap<GoalId, number> | null;
+  today: IsoDate;
+  look: Look;
+  /** What is there without waiting for the stars; null: what they show only. */
+  reveal: Reveal | null;
+  /** It comes after another season or light: what this evening has already shown again is not played once more. */
+  hasTurned: boolean;
+};
+
+/** A tenth of a pixel is enough. */
 const n = (value: number) => value.toFixed(1);
 
 /** What people like to have a picnic by, the best first. */
@@ -36,19 +48,6 @@ function curve(points: readonly Spot[]) {
   }
   return way;
 }
-/** A way through the points, as wide as its distance allows and flattened by it. */
-function ribbon(points: readonly Spot[], width: (y: number) => number, isFromLake = false) {
-  const way = curve(points);
-  const side = (sign: number) =>
-    way.map(({ x, y }, i) => {
-      const [before, after] = [way[Math.max(0, i - 1)]!, way[Math.min(way.length - 1, i + 1)]!];
-      const [dx, dy] = [after.x - before.x, after.y - before.y];
-      const long = Math.hypot(dx, dy) || 1;
-      const w = width(y) * sign * (isFromLake ? Math.min(1, 0.25 + i / 26) : 1);
-      return `${n(x - (dy / long) * w)} ${n(y + (dx / long) * w * 0.36)}`;
-    });
-  return way.length > 0 ? `M${side(1).join("L")}L${side(-1).toReversed().join("L")}z` : "";
-}
 
 /** What a star shows on the ground. `k`: its scale; `depth`: from 0 on the far side of the lake to 1 at your feet; `isHome`: the home of a main star, large in the open. */
 export type Thing = { key: string; stop: number; goal: Goal; kind: Kind; x: number; y: number; k: number; depth: number; isHome: boolean };
@@ -58,14 +57,14 @@ type Box = Readonly<{ left: number; right: number; top: number; bottom: number }
 /** Where people can be, near what a star shows. */
 type Place<T> = Readonly<{ at: T; box: Box; host: string }>;
 
-/** What a style says of its ground. */
+/** What is said of the ground. */
 export type Ground = Readonly<{
   /** The edge of the lake. */
   shore: (x: number) => number;
   /** Where the lake starts, at the foot of the far shore. */
-  lake?: number;
+  lake: number;
   /** Whether a tree of the ground stands before the lake there. */
-  isHidden?: (x: number) => boolean;
+  isHidden: (x: number) => boolean;
   /** The ground between the lake (`t` = 0) and the bottom of the screen (1). */
   fold: (t: number, x: number) => number;
   /** The scale of what stands at this height, for ten units a metre. */
@@ -74,18 +73,18 @@ export type Ground = Readonly<{
   /** The light of a lamp, for who carries one: the id of a gradient. */
   glow: string;
   /** Moves some of it where the ground has a place for it. */
-  arrange?: (things: readonly Thing[]) => readonly Thing[];
+  arrange: (things: readonly Thing[]) => readonly Thing[];
   /** Where the ground keeps room for a few people, and near what they are; asked once `arrange` is done. */
-  clearings?: (host: Thing) => readonly Patch[];
+  clearings: (host: Thing) => readonly Patch[];
   /** Where the ground is too full for people to stay. */
-  isRough?: (at: Spot) => boolean;
+  isRough: (at: Spot) => boolean;
   /** Who can be out today. */
-  isOut?: (who: Company) => boolean;
+  isOut: (who: Company) => boolean;
 }>;
 
 export function valleyOf(
   { plan, today, look: { time }, reveal }: LandProps,
-  { shore, lake, isHidden = () => false, fold, sizeAt, lamps, glow, arrange = (all) => all, clearings = () => [], isRough = () => false, isOut = () => true }: Ground,
+  { shore, lake, isHidden, fold, sizeAt, lamps, glow, arrange, clearings, isRough, isOut }: Ground,
 ) {
   const { size, width, horizon, scale: k, whole } = plan;
   const { w: W, h: H } = size;
@@ -184,7 +183,6 @@ export function valleyOf(
           }),
           { x: width + 80, y: fold(0.36, width) },
         ];
-  const path = road.length > 0 ? ribbon(road, (y) => 7.5 * sizeAt(y)) : "";
   const track = curve(road);
   const isOnRoad = ({ x, y }: Spot) => {
     const i = track.findIndex((one) => one.x > x);
@@ -218,14 +216,13 @@ export function valleyOf(
   const decks = things.filter(({ kind }) => kind === "jetty");
   /** A part of the lake beside one of these, off the banks, their trees and the jetties, `reach` as wide on each side, for something `half` as long. */
   const rinkOf = (hosts: readonly Thing[], reach = 150, half = 6): Place<Rink> | null => {
-    const top = lake ?? horizon + 9;
     for (const part of [1, 0.7, 0.5])
       for (const thing of hosts)
         for (const off of [0.75, -0.75, 0, 1.25, -1.25, 1.5, -1.5]) {
           const rx = Math.min(reach * k, W * 0.2) * part;
           const x = thing.x + off * rx;
-          const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - top;
-          const [y, ry] = [top + deep * 0.55, deep * 0.32];
+          const deep = Math.min(...Array.from({ length: 13 }, (_, i) => shore(x + (i / 6 - 1) * rx))) - lake;
+          const [y, ry] = [lake + deep * 0.55, deep * 0.32];
           const s = near(thing, y);
           const box = { left: x - rx - half * s, right: x + rx + half * s, top: y - ry - 17 * s, bottom: y + ry };
           const isOnDeck = decks.some((deck) => {
@@ -395,24 +392,7 @@ export function valleyOf(
     const more = 40 + Math.max(0, plan.stops[stop]!.w - W) / 2; // the view turns to the ends of a wide constellation
     return { x: (seen < W / 2 ? W - seen + more : -seen - more) / s, y: (horizon - 45 * k - y) / s };
   };
-  const streams = things
-    .filter(({ kind }) => kind === "bridge")
-    .map(({ x, y, k: s }) =>
-      ribbon(
-        [
-          { x: x + 10 * s, y: shore(x + 10 * s) - 1 },
-          { x: x - 6 * s, y: (shore(x) + y) / 2 },
-          { x, y: y - 2 * s },
-          { x: x + 34 * s, y: y + 30 * s },
-          { x: x - 10 * s, y: y + 74 * s },
-          { x: x + 40 * s, y: H + 40 },
-        ],
-        (at) => 17 * sizeAt(at),
-        true,
-      ),
-    );
-
-  return { things, path, streams, company, homes, views, isBehind, flightOf, moves, isFrozen };
+  return { things, company, homes, views, isBehind, flightOf, moves, isFrozen };
 }
 
 /** All of the ground, instead of the stars that light it. */
@@ -432,13 +412,11 @@ export function useLights({ sky, delays, tonight, look: { light }, reveal, hasTu
   /** Whether what this star brings lives: its lamp, its reflection, its people. */
   const isOn = (goal: Goal) => goal.done || isLively;
   const shareLit = (count: number) => count / Math.max(1, sky.length);
-  const share = shareLit(sky.filter(isOn).length);
   const isBack = !tonight || tonight === back || isStill();
   /** The stars that light the ground, in one string: it only fades to another drawing when they change. */
   const lit = JSON.stringify(sky.filter((g) => g.done && (isBack || !tonight.has(g.id))).map((g) => g.id));
   /** By day, the ground does not wait for the stars. */
   const ground = light === "day" || reveal ? ALL : lit;
-  const shareIn = (by: string) => (by === ALL ? 1 : shareLit(JSON.parse(by).length));
   const delay = (goal: Goal, more = 0) =>
     ({ "--tn-delay": `${(tonight?.get(goal.id) ?? delays.get(goal.id) ?? 0) + 200 + more}ms` }) as CSSProperties;
   const flags = (goal: Goal) => ({
@@ -447,5 +425,5 @@ export function useLights({ sky, delays, tonight, look: { light }, reveal, hasTu
   });
   /** Lit just now: in a layer it has just come to, it would be lit at once. */
   const isNew = (goal: Goal) => !isLively && goal.done && delays !== played.delays && delays.has(goal.id);
-  return { isOn, isNew, ground, share, shareLit, shareIn, delay, flags };
+  return { isNew, ground, shareLit, delay, flags };
 }

@@ -506,14 +506,6 @@
     "stop": "Constellation {{number}} of {{total}}",
     "said": "The goals are hidden. The menu shows them again."
   },
-  "style": {
-    "name": "Style",
-    "classic": "Classic",
-    "paper": "Paper",
-    "diorama": "Diorama",
-    "failed": "This style could not be downloaded. Nothing has changed.",
-    "none": "The app could not be downloaded in full. Your goals are safe: try again later."
-  },
   "ambience": {
     "name": "Ambience",
     "automatic": "Like the system",
@@ -533,14 +525,6 @@
     "spring": "Spring",
     "summer": "Summer",
     "autumn": "Autumn"
-  },
-  "accent": {
-    "name": "Colour",
-    "automatic": "Like the season",
-    "winter": "Frost",
-    "spring": "Meadow",
-    "summer": "Forest",
-    "autumn": "Sand"
   },
   "about": {
     "name": "About",

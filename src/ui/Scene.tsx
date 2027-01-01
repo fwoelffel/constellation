@@ -27,11 +27,11 @@ import {
   type Plan,
   type Spot,
 } from "./layout";
+import { Land } from "./diorama/Land";
 import { quote, t } from "./language";
 import { Fallen, Lit, raysOf, Unlit } from "./Light";
 import { BEND, countFor, DRAWINGS, grainsOf, paintAhead, pieceFor, type Hue } from "./milk";
 import type { Light, Look, Reveal } from "./season";
-import type { Loaded, Style } from "./styles";
 import { drawTrails, facing, held, paceOf, recounted, seenAt, towards, turnOf, type Grip, type Moment, type Perch, type Wheel } from "./turn";
 import { dayAfter, sayDay, sayNumber, statusLine } from "./words";
 
@@ -78,7 +78,7 @@ const placed = new WeakMap<Element, string>();
 const isMoved = (el: Element, where: string) => placed.get(el) !== where && Boolean(placed.set(el, where));
 
 /** Puts stars, names and links in their place. By hand: drawing the scene again for each frame would make the passing nights stutter. */
-function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel, milk: Style["milk"]) {
+function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel) {
   for (const el of scene.querySelectorAll<HTMLElement>("[data-at]")) {
     const spot = spots.get(el.dataset["at"]!)!;
     const turn = turnOf(wheel, spot.hill);
@@ -113,7 +113,7 @@ function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel, milk:
     const [dx, dy] = [b.x - a.x, b.y - a.y];
     const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
     for (const image of el.querySelectorAll<SVGImageElement>(".tn-milk")) {
-      const piece = pieceFor(milk, image.dataset["hue"] as Hue, long, Number(image.dataset["length"]), Number(el.dataset["drawing"]));
+      const piece = pieceFor(image.dataset["hue"] as Hue, long, Number(image.dataset["length"]), Number(el.dataset["drawing"]));
       if (image.dataset["piece"] !== piece.key) {
         image.dataset["piece"] = piece.key;
         image.dataset["length"] = `${piece.length}`;
@@ -134,27 +134,23 @@ function place(scene: HTMLElement, plan: Plan, spots: Spots, wheel: Wheel, milk:
 }
 
 /** Where the stars are drawn now. The turn of the sky and the glide of its stars both move them, without drawing the scene again. */
-function createSight(first: Style) {
-  let style = first;
+function createSight() {
   let shown: Spots = new Map();
   let wheel: Wheel = { at: 0, sides: new Map() };
   return {
     spotsNow: () => shown,
     wheelNow: () => wheel,
-    dress(next: Style) {
-      style = next;
-    },
     move(scene: HTMLElement, plan: Plan, spots: Spots) {
       shown = spots;
-      place(scene, plan, shown, wheel, style.milk);
+      place(scene, plan, shown, wheel);
     },
     /** Without a scene, it was never drawn. */
     turn(scene: HTMLElement | null, plan: Plan, next: Wheel) {
       const moved = next.at - wheel.at;
       wheel = next;
       if (!scene) return;
-      place(scene, plan, shown, wheel, style.milk);
-      if (!plan.whole) drawTrails(scene.parentElement!, plan, wheel, shown.values(), moved, style.dust);
+      place(scene, plan, shown, wheel);
+      if (!plan.whole) drawTrails(scene.parentElement!, plan, wheel, shown.values(), moved);
     },
   };
 }
@@ -250,7 +246,7 @@ const landAt = ({ width, size: { w: W } }: Plan, cam: number, grip: Grip | null)
   Math.min(Math.max(grip ? grip.land + cam - grip.from : cam, W / 2), width - W / 2);
 
 /** Only what is in view moves: hundreds of animations at once make a slow device stutter, even out of sight. The reflections also wait for the sky to rest. */
-function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, look, reveal, dressed }: Pick<SceneProps, "plan" | "sky" | "today" | "look" | "reveal" | "dressed">, land: number, isShown: boolean, isHeld: boolean) {
+function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, look, reveal }: Pick<SceneProps, "plan" | "sky" | "today" | "look" | "reveal">, land: number, isShown: boolean, isHeld: boolean) {
   useLayoutEffect(() => {
     const all = [...(scene.current?.querySelectorAll<SVGGElement>("[data-x]") ?? [])];
     /** `data-reach`: how far it goes from its middle, in px. */
@@ -268,7 +264,7 @@ function useMoves(scene: RefObject<HTMLDivElement | null>, { plan, sky, today, l
       if (isShown) scene.current?.setAttribute("data-rests", "");
     }, TURN.duration);
     return () => clearTimeout(rest);
-  }, [scene, plan, land, isShown, isHeld, sky, today, look, reveal, dressed]); // each of them can draw some again
+  }, [scene, plan, land, isShown, isHeld, sky, today, look, reveal]); // each of them can draw some again
 }
 
 function Glyph({
@@ -359,12 +355,11 @@ type StarsProps = {
   wave: Wave | null;
   delays: ReadonlyMap<GoalId, number>;
   light: Light;
-  dressed: Loaded;
 };
 /** Drawn when the sky changes, never because a star moves. */
-const Stars = memo(function Stars({ plan, sky, links, open, wave, delays, light, dressed: { name, style: { milk } } }: StarsProps) {
+const Stars = memo(function Stars({ plan, sky, links, open, wave, delays, light }: StarsProps) {
   const { size, radii } = plan;
-  useEffect(() => (light === "night" ? paintAhead(milk) : undefined), [light, milk]);
+  useEffect(() => (light === "night" ? paintAhead() : undefined), [light]);
   const first = wave && sky.find((g) => g.parentIds.length === 0 && wave.delays.has(g.id) && g.done);
   const landing = (id: GoalId) => Math.max(0, ...(wave?.runs.filter((run) => run.to === id).map((run) => run.delay + RUN) ?? []));
   return (
@@ -406,7 +401,7 @@ const Stars = memo(function Stars({ plan, sky, links, open, wave, delays, light,
             style={{ "--tn-delay": `${run?.delay ?? 0}ms` } as CSSProperties}
           >
             {light === "night" && !goal.failed && (
-              <g className="tn-milky" key={name}>
+              <g className="tn-milky">
                 {(!goal.done || run) && <image className={run ? "tn-milk tn-cools" : "tn-milk"} data-hue="cold" />}
                 {goal.done && <image className="tn-milk" data-hue="warm" data-run={run && true} />}
               </g>
@@ -589,8 +584,6 @@ type SceneProps = {
   look: Look;
   /** What the valley shows without waiting for its stars. */
   reveal: Reveal | null;
-  /** The style everything is drawn in. */
-  dressed: Loaded;
   /** Without a name on any star, even for a screen reader, nor a way to open it. */
   isSecret: boolean;
   /** Counted from today, and a fraction while the days go by. */
@@ -636,7 +629,7 @@ export function Scene({ cam: given, grip = null, onOpen, onReach, ...shown }: Sc
     if (given !== undefined) scene.current.parentElement!.querySelector<HTMLElement>(".tn-hills")!.style.transitionTimingFunction = easing;
   }, [isDrawn, plan, half, cam, given, grip]);
   useMoves(scene, shown, landAt(plan, cam, grip), isShown && isDrawn, grip !== null);
-  const [sight] = useState(() => createSight(shown.dressed.style));
+  const [sight] = useState(createSight);
   useTurn(scene, sight, plan, cam, isShown && isDrawn, grip, moments);
 
   // What the view calls stays the same from one frame to the next, or a drag would draw it again.
@@ -692,7 +685,6 @@ const View = memo(
     today,
     look,
     reveal,
-    dressed,
     isSecret,
     day,
     isLive,
@@ -711,8 +703,6 @@ const View = memo(
     const { size, whole } = plan;
     const phone = isPhone(size);
     const target = useMemo(() => spotsOf(plan, sky, day, today), [plan, sky, day, today]);
-    const { Land } = dressed.style;
-    useLayoutEffect(() => sight.dress(dressed.style), [sight, dressed]); // before anything is put in its place
     useGlide(scene, sight, plan, target, isLive);
     const delays = useMemo(() => wave?.delays ?? new Map<GoalId, number>(), [wave]);
 
@@ -857,7 +847,7 @@ const View = memo(
 
     return (
       <div className="tn-scene" ref={scene} data-whole={whole || undefined} data-off={!isShown || undefined} inert={!isShown}>
-        <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} light={look.light} dressed={dressed} />
+        <Stars plan={plan} sky={sky} links={links} open={open} wave={wave} delays={delays} light={look.light} />
         <div className="tn-land" data-land>
           <Turning of={look}>
             {(of, turn) => (
@@ -899,9 +889,9 @@ const View = memo(
       </div>
     );
   },
-  // Not drawn again while hidden, nor in a window without a size: what was there stays, but for a style that is left, which would keep its memory.
+  // Not drawn again while hidden, nor in a window without a size: what was there stays.
   (a, b) =>
-    (!a.isShown && !b.isShown && a.dressed === b.dressed) ||
+    (!a.isShown && !b.isShown) ||
     !hasRoom(b.plan.size) ||
     (Object.keys(b) as (keyof ViewProps)[]).every((key) => a[key] === b[key]),
 );

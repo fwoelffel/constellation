@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import type { IsoDate } from "@/domain/goal";
 import { chance } from "@/ui/chance";
 import { comesOn, shareOf, type Look } from "@/ui/season";
-import type { WeatherProps } from "@/ui/styles";
 import { useSpare, type Spare } from "./pace";
 
 /** The side of a tile, as in the style sheet. */
@@ -64,7 +63,8 @@ const falling = (kind: Kind, isDim: boolean) => {
   return [blown(40, isLeaf ? 7 : 4.5, colors, isLeaf, isDim), blown(26, isLeaf ? 9 : 6, colors, isLeaf, isDim), blown(9, isLeaf ? 13 : 8, colors, isLeaf, isDim)];
 };
 
-export function Weather({ today, look }: WeatherProps) {
+/** Behind the hill. The snow of the night is that of `Air.tsx`. */
+export function Weather({ today, look }: { today: IsoDate; look: Look }) {
   const { time, light } = look;
   const spare = useSpare();
   if (isRainy(today, look)) return <Falling kind="rain" isDim={light === "night"} spare={spare} />;

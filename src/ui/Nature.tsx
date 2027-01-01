@@ -73,7 +73,7 @@ export const Mist = ({ i, x, y, k, fill }: { i: number; x: number; y: number; k:
 /** The colours of a heron: its legs, its body, its wings. */
 export type Plumage = Readonly<Record<"wood" | "pale" | "shade", string>>;
 /** The heron of the reeds, 1.1 m high. */
-export const Heron = ({ tone }: { tone: Plumage }) => (
+const Heron = ({ tone }: { tone: Plumage }) => (
   <g transform="scale(.18)">
     <path d="M1 6V-18M6 6V-18" stroke={tone.wood} strokeWidth="3" />
     <path

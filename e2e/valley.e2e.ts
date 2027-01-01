@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { begin, button, goal, kept, open, sky, undo, type StoredGoal } from "./helpers";
+import { backToTheSky, begin, button, goal, kept, open, sky, undo, type StoredGoal } from "./helpers";
 
 test("the season turns with the days: the old one fades, then goes; “Reduce motion” changes it at once", async ({ page }) => {
   const days = page.getByRole("slider", { name: "Let the days pass" });
   const season = (name: string) => page.locator(`.tn-visit[data-season="${name}"]`);
   const gone = page.locator(".tn-season[data-gone]");
+  await page.emulateMedia({ colorScheme: "light" }); // the sky of the night is the same all year
   await open(page, sky);
   await button(page, "Look around on my own").click();
   await expect(season("winter")).toBeVisible();
@@ -55,30 +56,6 @@ test("the season chosen in the menu stays, whatever the day, until it follows th
   expect(await kept(page, "constellation:season")).toBeNull();
 });
 
-test("the colour chosen in the menu stays, whatever the season, until it follows it again", async ({ page }) => {
-  const choice = (group: string, name: string) => page.getByRole("group", { name: group }).getByRole("radio", { name });
-  const isPainted = (color: string) => expect(page.locator(".tn-menu")).toHaveCSS("background-color", color);
-  const [winter, summer] = ["rgb(19, 39, 53)", "rgb(6, 41, 42)"];
-  await open(page, sky, "2027-01-09");
-  await button(page, "Menu").click();
-  await expect(choice("Colour", "Like the season")).toBeChecked();
-  await isPainted(winter);
-  await choice("Colour", "Forest").click();
-  await isPainted(summer);
-  await expect(page.locator('.tn-visit[data-season="winter"]')).toBeVisible(); // the valley does not change
-  await choice("Season", "Autumn").click();
-  await isPainted(summer);
-
-  await page.reload();
-  await button(page, "Menu").click();
-  await expect(choice("Colour", "Forest")).toBeChecked();
-  await isPainted(summer);
-  await choice("Season", "Winter").click();
-  await choice("Colour", "Like the season").click();
-  await isPainted(winter);
-  expect(await kept(page, "constellation:accent")).toBeNull();
-});
-
 test("day and night follow the theme of the system, until one of them is chosen in the menu", async ({ page }) => {
   const light = (name: string) => page.locator(`.tn-app[data-light="${name}"]`);
   const choice = (name: string) => page.getByRole("group", { name: "Ambience" }).getByRole("radio", { name });
@@ -86,7 +63,7 @@ test("day and night follow the theme of the system, until one of them is chosen 
   await expect(light("night")).toBeVisible();
   await page.emulateMedia({ colorScheme: "light" });
   await expect(light("day")).toBeVisible();
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#a9d2ee");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#9cc1da");
 
   await button(page, "Menu").click();
   await expect(choice("Like the system")).toBeChecked();
@@ -102,7 +79,7 @@ test("day and night follow the theme of the system, until one of them is chosen 
   expect(await kept(page, "constellation:ambience")).toBeNull();
 });
 
-test("the ambiences, the valley, the seasons and the colours are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
+test("the ambiences, the valley and the seasons are pictures on one line each, under the name of the one chosen or pointed at", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, sky, "2027-01-09");
   await button(page, "Menu").click();
@@ -111,7 +88,6 @@ test("the ambiences, the valley, the seasons and the colours are pictures on one
     ["Ambience", 3, "Like the system", "Day", "Night"],
     ["Valley", 3, "As the stars light up", "In full colour", "Full of life"],
     ["Season", 5, "Automatic", "Summer", "Autumn"],
-    ["Colour", 5, "Like the season", "Forest", "Sand"],
   ] as const) {
     const line = page.getByRole("group", { name: group });
     const choices = line.getByRole("radio");
@@ -161,7 +137,7 @@ test("the light of a star spreads on the ground by fading one drawing into anoth
   const pools = ground.and(page.locator(":not([data-gone])")).locator("mask ellipse");
   await open(page, [goal("p", "Piano"), goal("j", "Japan")]);
   await begin(page).click();
-  await expect(ground).toHaveCount(2); // the far shore and the near one
+  await expect(ground).toHaveCount(1);
   await expect(pools).toHaveCount(0);
 
   await button(page, "light it").click();
@@ -171,7 +147,7 @@ test("the light of a star spreads on the ground by fading one drawing into anoth
     document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest("mask, .tn-ground svg")).length);
   expect(inside).toBe(0);
   await expect(pools).not.toHaveCount(0);
-  await expect(ground).toHaveCount(2);
+  await expect(ground).toHaveCount(1);
 
   // Taken back, the light goes.
   await undo(page).click();
@@ -311,9 +287,10 @@ for (const [day, name, there, isFrozen] of [
   test(`one scene an evening: ${name} in its season, only near a lit star, and there without moving with “Reduce motion”`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const lit = { done: true, doneOn: "2026-12-20", parentIds: ["m1"] };
-    // An oak on the way of the walkers, an orchard and a jetty for the others.
-    const more = name === "walkers" ? [goal("m27", "Plant trees", lit)] : [goal("m29", "Plant trees", lit), goal("m10", "Learn to swim", lit)];
-    await seeValley(page, day, ...more);
+    /** What they come near: a gate, flowers, a jetty, an oak or an orchard. */
+    const near = { walkers: ["m3", "m27"], "a sledge": ["m3", "m4"], skaters: ["m27"], bathers: ["m27"], "a rowing boat": ["m10"] }[name as string] ?? ["m29", "m10"];
+    await seeValley(page, day, ...near.map((id) => goal(id, `Star ${id}`, lit)));
+    if (name === "a sledge") await button(page, "The whole sky").click(); // its slope is only free from afar
     await expect(inValley(page, there)).not.toHaveCount(0);
     for (const other of SCENES.filter((one) => one !== there)) await expect(inValley(page, other)).toHaveCount(0);
     await expect(inValley(page, "[data-frozen]")).toHaveCount(isFrozen ? 1 : 0);
@@ -336,7 +313,7 @@ for (const [name, day, there, moves, ...gone] of [
   ["swallows", "2027-04-02", ".tn-wild .tn-deep", "tn-deep", "2027-04-01"],
   ["geese", "2027-10-02", ".tn-flock", "tn-flock", "2027-10-01", "2027-07-04"],
   ["fireflies", "2027-07-03", ".tn-firefly", "tn-firefly", "2027-10-01"],
-  ["mist", "2027-10-01", ".tn-wild ellipse.tn-across", "tn-across", "2027-10-03", "2027-07-01"],
+  ["mist", "2027-10-01", ".tn-wild ellipse.tn-across", "tn-across", "2027-10-03", "2027-04-01"],
   ["the heron of lit reeds", "2027-10-11", ".tn-flies", "tn-flies", "2027-10-01"],
 ] as const)
   test(`${name} on some evenings, which hold still when asked and leave with “Reduce motion” nothing moving`, async ({ page }) => {
@@ -405,7 +382,8 @@ test("a cat sits on the bench once in a while", async ({ page }) => {
 });
 
 test("a snowman is made once, then stays with those who made it", async ({ page }) => {
-  await seeValley(page, "2027-01-21");
+  const lit = { done: true, doneOn: "2026-12-20", parentIds: ["m1"] };
+  await seeValley(page, "2027-01-21", goal("m29", "Plant trees", lit), goal("m10", "Learn to swim", lit));
   await expect.poll(() => life(page, "running", ["tn-roll", "tn-put"])).toEqual(["tn-put", "tn-roll"]);
   await page.evaluate(() => {
     for (const one of document.getAnimations()) if (["tn-roll", "tn-put", "tn-walker", "tn-back"].includes((one as CSSAnimation).animationName)) one.finish();
@@ -467,7 +445,7 @@ test("the lake, its shore and what stands there go by together when the view tur
       return { count: lefts.length, first: lefts[0]!, gap: Math.max(...lefts) - Math.min(...lefts) };
     });
   const before = await gaps();
-  expect(before.count).toBeGreaterThan(3);
+  expect(before.count).toBeGreaterThan(2);
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await gaps()).first).toBeLessThan(before.first - 500);
   expect((await gaps()).gap).toBeLessThan(10); // on the way, each is measured a moment after the other
@@ -490,6 +468,7 @@ test("people hold still when asked, and are there when the valley was already he
   await button(page, "Hold the valley still").click();
   await expect.poll(() => life(page, "running", moves)).toEqual([]);
 
+  await backToTheSky(page).click(); // beside the list, the valley has less room for them
   await page.reload();
   await button(page, "Look around on my own").click();
   await expect(inValley(page, ".tn-come")).toHaveCSS("opacity", "1", { timeout: 15_000 });
@@ -506,7 +485,7 @@ for (const scheme of ["light", "dark"] as const)
     await button(page, "Next: Sail").click();
     await button(page, "See the whole sky").click();
     const part = (name: string) => page.locator(`.tn-scene:not([data-off]) .tn-find[data-lit] ${name}`).first();
-    await expect(part(".tn-lamp")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+    if (scheme === "dark") await expect(part(".tn-lamp")).toHaveCSS("opacity", "1", { timeout: 15_000 }); // no lamp is lit by day
     await expect(part(".tn-shown")).toHaveCSS("opacity", "1", { timeout: 15_000 });
     const thing = await part(".tn-shown").evaluateHandle((one) => one.closest(".tn-find")!);
     await button(page, "Menu").click();
