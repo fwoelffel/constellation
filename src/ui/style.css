@@ -180,7 +180,7 @@ h2:focus-visible,
 .tn-scene[data-whole][data-off] {
   scale: 1.5;
 }
-/* Drawn the first time it is shown, it comes in as it does the other times. */
+/* Shown before it could be drawn ahead, it comes in as it does the other times. */
 @starting-style {
   .tn-scene:not([data-whole]) {
     opacity: 0;

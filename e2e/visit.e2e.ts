@@ -126,7 +126,19 @@ test("the first stop of a visit leads back to what the return told", async ({ pa
   }
 });
 
-test("the words at the top are a landmark", async ({ page }) => {
+test("the near sky is drawn before the visit begins, out of sight, for the first step not to wait", async ({ page }) => {
+  await open(page, sky, EIGHT_WEEKS_AGO);
+  const near = page.locator(".tn-scene:not([data-whole])");
+  await expect(near.locator(".tn-stage")).toBeAttached({ timeout: 15_000 });
+  await expect(near).toBeHidden();
+  await expect(near).toHaveAttribute("inert");
+  await expect(begin(page)).toBeVisible();
+  await begin(page).click();
+  await expect(near).toBeVisible();
+  await expect(near).not.toHaveAttribute("inert");
+});
+
+test("the words at the top are a landmark",async ({ page }) => {
   await open(page, sky);
   const top = page.getByRole("navigation", { name: "Main" });
   for (const name of ["Every star", "New star", "Menu"]) await expect(top.getByRole("button", { name, exact: true })).toBeVisible();
