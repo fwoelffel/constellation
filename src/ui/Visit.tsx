@@ -348,6 +348,7 @@ export function Visit({
     const last = tour.findLastIndex((id) => stopAt(id) >= 0);
     if (mode === "visit") {
       if (previousAt >= 0) visitAt(previousAt);
+      else go("arrival"); // what it told can be read again
     } else if (last < 0) begin();
     else if (mode === "end" && others.length > 0) go("rest");
     else visitAt(last);
@@ -1152,11 +1153,9 @@ export function Visit({
                       t(galaxy ? "galaxy.seeAll" : "visit.seeAll")
                     )}
                   </Path>
-                  {previousAt >= 0 && (
-                    <Path to="back" onPress={goBack}>
-                      {t("visit.turnBack")}
-                    </Path>
-                  )}
+                  <Path to="back" onPress={goBack}>
+                    {t("visit.turnBack")}
+                  </Path>
                   <Path onPress={() => go("around", stop)}>{t("visit.leave")}</Path>
                   {!hasTurned && !answer && end > 0 && (
                     <span className="tn-hint">

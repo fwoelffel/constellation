@@ -112,6 +112,20 @@ test("a letter alone does nothing: a voice that dictates would press it", async 
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 
+test("the first stop of a visit leads back to what the return told", async ({ page }) => {
+  await open(page, sky, EIGHT_WEEKS_AGO);
+  const told = page.locator("[data-speech]").filter({ hasText: "You were last here on 15 November 2026." });
+  await expect(told).toBeVisible();
+  for (const back of [() => button(page, "Turn back").click(), () => page.keyboard.press("ArrowLeft")]) {
+    await begin(page).click();
+    await expect(page.locator("[data-speech]")).not.toContainText("You were last here");
+    await expect(page.locator("[data-speech]")).toBeFocused();
+    await back();
+    await expect(told).toBeVisible();
+    await expect(told).toBeFocused();
+  }
+});
+
 test("nothing is asked of another site, not even the typeface", async ({ page, baseURL }) => {
   const asked: string[] = [];
   page.on("request", (request) => asked.push(request.url()));
