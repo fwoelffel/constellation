@@ -127,11 +127,12 @@ export function App({ session, visits, visitStore, seasonStore, ambienceStore, v
     move.ready.catch(() => {}); // skipped, another one took its place, or the page is hidden: it is drawn all the same
   };
   // `hasFont` counts: the widths of the titles depend on it.
-  const plans = useMemo(() => {
-    if (!size || !hasFont) return null;
-    const view = { w: size.w - sheet, h: size.h };
-    return { near: planSky(shown, view, false), whole: planSky(shown, view, true) };
-  }, [shown, size, sheet, hasFont]);
+  // Apart from the sky: the hill is painted again with each new size, and would blink when a star is lit.
+  const view = useMemo(() => size && { w: size.w - sheet, h: size.h }, [size, sheet]);
+  const plans = useMemo(
+    () => (view && hasFont ? { near: planSky(shown, view, false), whole: planSky(shown, view, true) } : null),
+    [shown, view, hasFont],
+  );
   return (
     <div className="tn-app" data-light={light} data-season={nameOf(time)} style={{ background: skyIn({ time, light }, today) }} ref={root}>
       <meta name="theme-color" content={zenithIn({ time, light }, today)} />

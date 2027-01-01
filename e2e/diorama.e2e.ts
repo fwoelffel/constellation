@@ -60,6 +60,39 @@ test("it rains on some evenings, but not when motion is reduced", async ({ page 
   await expect(rain).toBeHidden();
 });
 
+test("the hill is not painted again when a star is lit: its grass and its bench would vanish for a moment", async ({ page }) => {
+  await open(page, [goal("a", "Alpha"), goal("b", "Beta", { parentIds: ["a"] })]);
+  await button(page, "Look around on my own").click();
+  await page.evaluate(() => {
+    const painted = new MutationObserver((all) => (document.body.dataset["painted"] = String(all.length)));
+    for (const canvas of document.querySelectorAll(".tn-hill canvas")) painted.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] });
+  });
+  await inSky(page, "Beta").click();
+  await page.getByRole("button", { name: "Light it" }).first().click();
+  await expect(page.locator("main").getByText("“Beta” is lit.")).toBeVisible();
+  await expect(page.locator(".tn-hill canvas")).not.toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute("data-painted");
+});
+
+test("the far shore has no edge along the horizon: the sky goes on between its hills", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["green-day", "autumn-day", "winter-day", "green-night", "autumn-night", "winter-night", "dark-green-night", "dark-autumn-night", "dark-winter-night"]) {
+    const share = await page.evaluate(async (src) => {
+      const image = Object.assign(new Image(), { src });
+      await image.decode();
+      const [w, k] = [image.width, image.height / 224];
+      const pen = Object.assign(document.createElement("canvas"), { width: w, height: image.height }).getContext("2d")!;
+      pen.drawImage(image, 0, 0);
+      const row = (y: number) => pen.getImageData(0, y * k, w, 1).data;
+      const [above, under] = [row(482 - 376 - 1 / k), row(482 - 376)]; // on each side of the horizon of the stage
+      let cut = 0;
+      for (let x = 3; x < w * 4; x += 4) if (under[x]! - above[x]! > 200) cut++;
+      return cut / w;
+    }, `/src/ui/diorama/images/far-${name}.avif`);
+    expect(share, name).toBeLessThan(0.05); // only a few crests are right there
+  }
+});
+
 test("a shooting star crosses the clear nights, each time elsewhere, unless the valley is held", async ({ page }) => {
   await visit(page);
   const shooting = page.locator(".tn-shooting");

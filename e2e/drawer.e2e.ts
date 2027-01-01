@@ -32,6 +32,7 @@ test("the drawer opens with the keyboard", async ({ page }) => {
   await open(page, long, "2027-01-09");
   await begin(page).click();
   await expect(heading(page)).toBeFocused();
+  await expect(handle(page)).toBeVisible(); // it comes once the words are measured
   await page.keyboard.press("Shift+Tab");
   await expect(handle(page)).toBeFocused();
   await page.keyboard.press("Enter");
